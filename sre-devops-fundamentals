@@ -1,0 +1,947 @@
+# SRE & DevOps Fundamentals
+
+A concise technical handbook focused on SRE and DevOps fundamentals, industry best practices, and technical interview preparation.
+
+## Table of Contents
+
+1. DevOps Fundamentals
+2. SRE Fundamentals
+3. Agile, Scrum and Kanban
+4. Lean Principles
+5. ITIL and ITSM
+6. CI/CD
+7. SLI, SLO and SLA
+8. Error Budgets
+9. Toil and Automation
+10. Monitoring and Observability
+11. Incident Management
+12. Reliability and Resilience
+13. Disaster Recovery
+14. Capacity and Performance
+15. Deployment Strategies
+16. Infrastructure as Code
+17. DevSecOps
+18. DORA Metrics
+19. Interview Questions
+
+---
+
+## 1. DevOps Fundamentals
+
+DevOps is a culture and set of practices that combines development and operations to deliver software faster, more reliably, and efficiently.
+
+### Main Objectives
+
+- Faster software delivery.
+- Improved collaboration.
+- Continuous improvement.
+- Automation.
+- Reliable and repeatable deployments.
+- Reduced operational risks.
+- Shared ownership.
+
+### CALMS Framework
+
+| Principle | Description |
+|---|---|
+| Culture | Collaboration and shared responsibility. |
+| Automation | Reduce manual and repetitive tasks. |
+| Lean | Eliminate waste and improve efficiency. |
+| Measurement | Use metrics to drive improvements. |
+| Sharing | Share knowledge and best practices. |
+
+### SDLC - Software Development Life Cycle
+
+1. Planning
+2. Design
+3. Development
+4. Testing
+5. Deployment
+6. Operations
+7. Monitoring and feedback
+
+---
+
+## 2. SRE Fundamentals
+
+Site Reliability Engineering (SRE) applies software engineering principles to infrastructure and operations to build scalable and reliable systems.
+
+### Core SRE Principles
+
+- Embrace risk.
+- Define service level objectives.
+- Manage error budgets.
+- Eliminate toil.
+- Automate operational tasks.
+- Monitor distributed systems.
+- Manage incidents effectively.
+- Promote blameless postmortems.
+- Balance reliability and innovation.
+
+### SRE vs DevOps
+
+| DevOps | SRE |
+|---|---|
+| Culture and practices. | Engineering discipline. |
+| Focuses on collaboration and delivery. | Focuses on reliability and scalability. |
+| Promotes automation. | Uses engineering to reduce operational work. |
+| Improves development and operations. | Measures reliability through SLOs. |
+
+SRE can be considered a concrete implementation of many DevOps principles.
+
+---
+
+## 3. Agile, Scrum and Kanban
+
+### Agile
+
+Agile is an iterative approach to software development focused on collaboration, adaptability, customer value, and continuous improvement.
+
+### Agile Values
+
+- Individuals and interactions over processes and tools.
+- Working software over comprehensive documentation.
+- Customer collaboration over contract negotiation.
+- Responding to change over following a plan.
+
+### Scrum
+
+Scrum is an Agile framework that organizes work into short iterations called sprints.
+
+| Concept | Description |
+|---|---|
+| Sprint | Fixed-length iteration of one month or less. |
+| Product Backlog | Ordered list of product improvements. |
+| Sprint Backlog | Sprint goal, selected work and delivery plan. |
+| Daily Scrum | Daily event to inspect progress and adapt the plan. |
+| Sprint Planning | Define the sprint goal and planned work. |
+| Sprint Review | Inspect the sprint outcome with stakeholders. |
+| Retrospective | Identify ways to improve effectiveness. |
+
+### Scrum Accountabilities
+
+- Product Owner.
+- Scrum Master.
+- Developers.
+
+### Kanban
+
+Kanban is a method for managing and improving workflow through visualization and limiting work in progress.
+
+### Scrum vs Kanban
+
+| Scrum | Kanban |
+|---|---|
+| Fixed-length sprints. | Continuous workflow. |
+| Defined accountabilities. | No mandatory roles. |
+| Sprint planning. | Work pulled based on capacity. |
+| Sprint goals. | Flow optimization. |
+
+### WIP - Work in Progress
+
+The amount of work currently being performed.
+
+Limiting WIP helps reduce bottlenecks and improve delivery efficiency.
+
+---
+
+## 4. Lean Principles
+
+Lean focuses on maximizing customer value while minimizing waste.
+
+### Five Lean Principles
+
+1. Identify value.
+2. Map the value stream.
+3. Create flow.
+4. Establish pull.
+5. Pursue perfection.
+
+### Common Types of Waste
+
+- Defects.
+- Overproduction.
+- Waiting.
+- Unused talent.
+- Transportation.
+- Inventory.
+- Motion.
+- Extra processing.
+
+### Kaizen
+
+Continuous improvement through small, incremental changes.
+
+### Value Stream Mapping
+
+A technique used to visualize workflows, identify bottlenecks, and eliminate waste.
+
+### Shift Left
+
+Moving testing, security, and quality checks earlier in the development lifecycle.
+
+---
+
+## 5. ITIL and ITSM
+
+### ITSM - IT Service Management
+
+The practices used to design, deliver, manage, and improve IT services.
+
+### ITIL - Information Technology Infrastructure Library
+
+A framework of best practices for IT service management.
+
+### ITIL Practices
+
+| Practice | Description |
+|---|---|
+| Incident Management | Restore normal service as quickly as possible. |
+| Problem Management | Identify and manage underlying causes of incidents. |
+| Change Enablement | Assess and manage the risks of changes. |
+| Service Request Management | Handle standard user requests. |
+| Release Management | Make new or changed services available for use. |
+| Availability Management | Ensure services meet availability requirements. |
+| Capacity and Performance Management | Ensure sufficient capacity and performance. |
+| Knowledge Management | Maintain and share organizational knowledge. |
+
+### Incident vs Problem vs Change
+
+- Incident: An unplanned interruption or degradation of service.
+- Problem: A cause or potential cause of one or more incidents.
+- Change: An addition, modification, or removal that may affect services.
+
+### Types of Changes
+
+- Standard Change: Low-risk, documented, and pre-authorized.
+- Normal Change: Requires assessment and authorization.
+- Emergency Change: Requires expedited assessment and authorization.
+
+### CAB - Change Advisory Board
+
+A group that advises on change assessment, prioritization, and authorization when appropriate.
+
+---
+
+## 6. CI/CD
+
+### CI - Continuous Integration
+
+Frequently integrating code changes into a shared repository and validating them through automated builds and tests.
+
+### Continuous Delivery
+
+Ensures software is always in a deployable state. Production deployment may require manual approval.
+
+### Continuous Deployment
+
+Automatically deploys every change that successfully passes the required validations into production.
+
+### CI/CD Pipeline
+
+    Code Commit
+        |
+        v
+    Build
+        |
+        v
+    Automated Testing
+        |
+        v
+    Security Scanning
+        |
+        v
+    Artifact Creation
+        |
+        v
+    Staging Deployment
+        |
+        v
+    Production Deployment
+        |
+        v
+    Monitoring and Feedback
+
+### Common CI/CD Tools
+
+- Jenkins
+- GitHub Actions
+- GitLab CI/CD
+- Tekton
+- Argo CD
+- Azure DevOps
+
+### GitOps
+
+An operational model that uses Git as the source of truth for declarative infrastructure and application configuration, with automated reconciliation.
+
+### Artifact
+
+A versioned output generated during the build process.
+
+Examples:
+
+- Container images.
+- Binary files.
+- Helm charts.
+- Application packages.
+
+---
+
+## 7. SLI, SLO and SLA
+
+### SLI - Service Level Indicator
+
+A quantitative measurement of service performance or reliability.
+
+Examples:
+
+- Availability.
+- Request success rate.
+- Latency.
+- Error rate.
+
+### SLO - Service Level Objective
+
+A target value or range for an SLI over a defined period.
+
+Example:
+
+99.9% of valid requests must succeed over 30 days.
+
+### SLA - Service Level Agreement
+
+A formal agreement defining service commitments and potential consequences if those commitments are not met.
+
+### Comparison
+
+| Concept | Meaning | Example |
+|---|---|---|
+| SLI | Actual measurement. | 99.95% successful requests. |
+| SLO | Reliability target. | 99.9% successful requests. |
+| SLA | Formal commitment. | 99.5% availability. |
+
+### Availability
+
+    Availability = Uptime / Total Time x 100
+
+### Availability Targets
+
+Assuming a time-based SLI and a 30-day month:
+
+| Availability | Allowed Downtime |
+|---|---|
+| 99% | 7 hours 12 minutes |
+| 99.9% | 43 minutes 12 seconds |
+| 99.95% | 21 minutes 36 seconds |
+| 99.99% | 4 minutes 19 seconds |
+| 99.999% | 26 seconds |
+
+---
+
+## 8. Error Budgets
+
+An error budget defines how much unreliability a service can tolerate while meeting its SLO.
+
+### Formula
+
+    Error Budget = 100% - SLO
+
+Example:
+
+    SLO = 99.9%
+    Error Budget = 0.1%
+
+### Purpose
+
+- Balance reliability and innovation.
+- Manage operational risk.
+- Guide release decisions.
+- Prioritize reliability improvements.
+
+### Error Budget Policy
+
+Defines the actions a team should take when its error budget is being consumed or has been exhausted.
+
+For example:
+
+- Restrict risky deployments.
+- Prioritize reliability improvements.
+- Investigate recurring failures.
+- Address technical debt.
+
+### Burn Rate
+
+The rate at which a service consumes its error budget relative to the sustainable consumption rate.
+
+    Burn Rate = Observed Error Rate / Allowed Error Rate
+
+Example:
+
+    Allowed Error Rate = 0.1%
+    Observed Error Rate = 1%
+    Burn Rate = 10x
+
+---
+
+## 9. Toil and Automation
+
+Toil is operational work that is manual, repetitive, automatable, tactical, provides no enduring value, and tends to scale linearly with service growth.
+
+### Characteristics of Toil
+
+- Manual.
+- Repetitive.
+- Automatable.
+- Tactical.
+- No enduring value.
+- Scales linearly.
+
+### Examples
+
+- Manually restarting failed services.
+- Repeatedly cleaning disk space.
+- Manually executing routine backups.
+- Performing repetitive health checks.
+- Manually provisioning infrastructure.
+
+### Google SRE 50/50 Rule
+
+Google SRE aims to spend:
+
+- At least 50% of time on engineering work.
+- No more than 50% on operational work.
+
+### How to Reduce Toil
+
+- Automation.
+- Self-healing systems.
+- Infrastructure as Code.
+- Automated remediation.
+- Improved system design.
+- Eliminating recurring operational problems.
+
+### Toil vs Technical Debt
+
+- Toil: Repetitive operational work.
+- Technical Debt: Future engineering cost caused by previous design or implementation decisions.
+
+---
+
+## 10. Monitoring and Observability
+
+### Monitoring
+
+Collecting and analyzing predefined metrics to detect known problems and system behavior.
+
+### Observability
+
+The ability to understand the internal state of a system based on its external outputs.
+
+### Three Common Pillars of Observability
+
+| Pillar | Description |
+|---|---|
+| Metrics | Numerical measurements over time. |
+| Logs | Records of events and system activity. |
+| Traces | Request execution across distributed services. |
+
+### Four Golden Signals
+
+| Signal | Description |
+|---|---|
+| Latency | Time required to process a request. |
+| Traffic | Demand placed on the system. |
+| Errors | Rate of failed requests. |
+| Saturation | How close resources are to their limits. |
+
+### RED Method
+
+Commonly used for request-driven services.
+
+- Rate: Requests per second.
+- Errors: Failed requests.
+- Duration: Request processing time.
+
+### USE Method
+
+Commonly used for infrastructure resources.
+
+- Utilization: Percentage of time a resource is busy.
+- Saturation: Amount of queued work.
+- Errors: Resource-related failures.
+
+### Black-box vs White-box Monitoring
+
+- Black-box: Monitors externally visible behavior.
+- White-box: Monitors internal system metrics and components.
+
+### Common Tools
+
+- Prometheus
+- Grafana
+- Alertmanager
+- OpenTelemetry
+- Datadog
+- Elasticsearch
+- Loki
+- Jaeger
+
+### Alert Fatigue
+
+Desensitization caused by excessive, repetitive, or non-actionable alerts.
+
+---
+
+## 11. Incident Management
+
+An incident is an unplanned event that interrupts or degrades a service.
+
+### Incident Lifecycle
+
+1. Detection
+2. Triage
+3. Investigation
+4. Mitigation
+5. Recovery
+6. Postmortem
+7. Follow-up actions
+
+### Incident Roles
+
+- Incident Commander.
+- Technical Lead.
+- Communications Lead.
+- Subject Matter Expert.
+
+### Incident Severity
+
+| Severity | Typical Impact |
+|---|---|
+| SEV1 | Critical outage or major customer impact. |
+| SEV2 | Significant service degradation. |
+| SEV3 | Limited customer impact. |
+| SEV4 | Minor operational issue. |
+
+Severity definitions vary by organization.
+
+### Incident Metrics
+
+| Metric | Description |
+|---|---|
+| MTTD | Mean Time to Detect. |
+| MTTA | Mean Time to Acknowledge. |
+| MTTR | Mean Time to Restore, Recover, Repair, or Resolve, depending on the definition. |
+| MTBF | Mean Time Between Failures. |
+| MTTF | Mean Time to Failure. |
+
+### RCA - Root Cause Analysis
+
+A structured investigation to identify underlying causes and contributing factors of an incident.
+
+### Blameless Postmortem
+
+A review focused on understanding failures and improving systems rather than blaming individuals.
+
+### Postmortem Components
+
+- Incident summary.
+- Customer impact.
+- Timeline.
+- Root causes and contributing factors.
+- Mitigation and recovery.
+- Lessons learned.
+- Corrective actions.
+- Action owners and deadlines.
+
+### Runbook vs Playbook
+
+- Runbook: Step-by-step operational instructions.
+- Playbook: Broader response strategy for a specific scenario.
+
+### Mitigation vs Resolution
+
+- Mitigation: Reduces or stops immediate customer impact.
+- Resolution: Restores the service to an acceptable operational state.
+
+Permanent corrective actions may be completed after incident resolution.
+
+---
+
+## 12. Reliability and Resilience
+
+| Concept | Description |
+|---|---|
+| Reliability | Ability to perform correctly over time. |
+| Availability | Ability to provide service when required. |
+| Resilience | Ability to withstand and recover from failures. |
+| Fault Tolerance | Ability to continue operating despite component failures. |
+| High Availability | Architecture designed to minimize downtime. |
+| Redundancy | Additional components that reduce failure impact. |
+| Durability | Ability to preserve data over time. |
+| Self-healing | Automatic detection and recovery from failures. |
+| SPOF | Single Point of Failure. |
+
+### Reliability Patterns
+
+- Load balancing.
+- Health checks.
+- Automatic failover.
+- Circuit breakers.
+- Retries with exponential backoff and jitter.
+- Timeouts.
+- Rate limiting.
+- Bulkheads.
+- Graceful degradation.
+- Load shedding.
+
+### Blast Radius
+
+The scope of impact caused by a failure or change.
+
+### Cascading Failure
+
+A failure in one component that triggers failures in other dependent components.
+
+### Chaos Engineering
+
+Controlled experimentation designed to validate system resilience under failure conditions.
+
+### CAP Theorem
+
+During a network partition, a distributed system must trade off between consistency and availability as defined by the theorem.
+
+- Consistency.
+- Availability.
+- Partition Tolerance.
+
+---
+
+## 13. Disaster Recovery
+
+Disaster Recovery (DR) focuses on restoring services and data after major failures.
+
+### RPO - Recovery Point Objective
+
+The maximum acceptable amount of data loss measured in time.
+
+Example:
+
+RPO of 15 minutes means losing up to 15 minutes of data may be acceptable.
+
+### RTO - Recovery Time Objective
+
+The target maximum time to restore a service after a disruption.
+
+Example:
+
+RTO of 1 hour means the service should be restored within 1 hour.
+
+### Disaster Recovery Strategies
+
+| Strategy | Description |
+|---|---|
+| Backup and Restore | Restore infrastructure and data from backups. |
+| Pilot Light | Minimal critical infrastructure remains running. |
+| Warm Standby | Reduced-capacity environment remains operational. |
+| Active-Active | Multiple environments serve traffic simultaneously. |
+
+### Backup Types
+
+- Full Backup.
+- Incremental Backup.
+- Differential Backup.
+
+### Failover vs Failback
+
+- Failover: Switch operations to a secondary system.
+- Failback: Return operations to the original or recovered system.
+
+### Backup vs Replication
+
+- Backup: Recoverable copy of data from a specific point in time.
+- Replication: Copies data between systems to improve availability or recovery.
+
+Replication does not replace backups.
+
+---
+
+## 14. Capacity and Performance
+
+| Concept | Description |
+|---|---|
+| Latency | Time required to complete an operation. |
+| Throughput | Amount of work completed per unit of time. |
+| Utilization | Percentage of available resources being used. |
+| Saturation | Degree to which demand approaches or exceeds capacity. |
+| Scalability | Ability to handle increasing workloads. |
+| Elasticity | Ability to adjust resources dynamically to demand. |
+| Capacity Planning | Forecasting future resource requirements. |
+| Bottleneck | Component limiting overall system performance. |
+
+### Vertical vs Horizontal Scaling
+
+- Vertical Scaling: Increase resources on an existing instance.
+- Horizontal Scaling: Increase the number of instances.
+
+### Latency Percentiles
+
+- P50: 50% of requests complete within this value.
+- P95: 95% of requests complete within this value.
+- P99: 99% of requests complete within this value.
+
+Percentiles help identify slow requests that averages may hide.
+
+### Performance Testing
+
+- Load Testing: Expected workload.
+- Stress Testing: Workload beyond normal capacity.
+- Spike Testing: Sudden traffic increases.
+- Soak Testing: Sustained workload over an extended period.
+
+---
+
+## 15. Deployment Strategies
+
+| Strategy | Description |
+|---|---|
+| Recreate | Replace the old version with the new version. |
+| Rolling Update | Gradually replace existing instances. |
+| Blue-Green | Switch traffic between two environments. |
+| Canary | Release to a small subset before expanding. |
+| A/B Testing | Compare different versions using selected user groups. |
+| Shadow Deployment | Mirror traffic to a new version without serving its responses to users. |
+
+### Rollback vs Roll Forward
+
+- Rollback: Return to a previous stable version.
+- Roll Forward: Deploy a new fix to resolve the issue.
+
+### Feature Flags
+
+Enable or disable application functionality without requiring a new deployment.
+
+### Deployment vs Release
+
+- Deployment: Install a software version into an environment.
+- Release: Make functionality available to users.
+
+---
+
+## 16. Infrastructure as Code
+
+Infrastructure as Code (IaC) manages infrastructure through version-controlled, machine-readable configuration.
+
+### Benefits
+
+- Repeatability.
+- Consistency.
+- Automation.
+- Version control.
+- Auditability.
+- Reduced configuration errors.
+
+### Declarative vs Imperative
+
+- Declarative: Defines the desired final state.
+- Imperative: Defines the steps required to reach a state.
+
+### Idempotency
+
+Applying the same operation multiple times produces the same intended final state.
+
+### Configuration Drift
+
+Differences between the actual infrastructure configuration and its expected configuration.
+
+### Immutable Infrastructure
+
+Infrastructure components are replaced instead of modified in place.
+
+### Common Tools
+
+- Terraform
+- OpenTofu
+- Ansible
+- AWS CloudFormation
+- Pulumi
+- Helm
+
+---
+
+## 17. DevSecOps
+
+DevSecOps integrates security practices throughout the software development and operations lifecycle.
+
+### Core Principles
+
+- Shift-left security.
+- Least privilege.
+- Defense in depth.
+- Zero Trust.
+- Automated security testing.
+- Continuous vulnerability management.
+- Secure software supply chain.
+
+### Security Concepts
+
+| Concept | Description |
+|---|---|
+| Authentication | Verifies identity. |
+| Authorization | Determines allowed actions. |
+| RBAC | Role-Based Access Control. |
+| Encryption at Rest | Protects stored data. |
+| Encryption in Transit | Protects transmitted data. |
+| Secrets Management | Secure storage and access to credentials. |
+| CVE | Common Vulnerabilities and Exposures identifier. |
+| CVSS | Common Vulnerability Scoring System. |
+| SBOM | Software Bill of Materials. |
+| SAST | Static Application Security Testing. |
+| DAST | Dynamic Application Security Testing. |
+| SCA | Software Composition Analysis. |
+
+### Zero Trust
+
+A security model based on explicit verification, least-privilege access, and avoiding implicit trust based on network location.
+
+---
+
+## 18. DORA Metrics
+
+DORA metrics measure software delivery performance.
+
+| Metric | Description |
+|---|---|
+| Deployment Frequency | How often changes are deployed. |
+| Change Lead Time | Time from code commit to production deployment. |
+| Change Fail Rate | Percentage of deployments requiring immediate intervention. |
+| Failed Deployment Recovery Time | Time required to recover from a failed deployment. |
+| Deployment Rework Rate | Proportion of unplanned deployments resulting from production incidents. |
+
+### Objectives
+
+- Improve delivery speed.
+- Reduce deployment failures.
+- Improve recovery time.
+- Balance throughput and stability.
+
+---
+
+## 19. Technical Interview Questions
+
+### DevOps and SRE
+
+- What is DevOps?
+- What is SRE?
+- What is the difference between SRE and DevOps?
+- What is the CALMS framework?
+- What is toil?
+- How do you reduce operational toil?
+- What is the SRE 50/50 rule?
+- How do you balance reliability and innovation?
+
+### Reliability
+
+- What is the difference between SLI, SLO, and SLA?
+- What is an error budget?
+- What is burn rate?
+- What happens when an error budget is exhausted?
+- What is the difference between availability and reliability?
+- What is the difference between high availability and fault tolerance?
+- What is a single point of failure?
+- How do you prevent cascading failures?
+- What is graceful degradation?
+- What is a circuit breaker?
+
+### Monitoring and Observability
+
+- What is the difference between monitoring and observability?
+- What are the Four Golden Signals?
+- What are the three common pillars of observability?
+- What is the RED method?
+- What is the USE method?
+- What is alert fatigue?
+- What is the difference between P95 and P99 latency?
+- How do you design actionable alerts?
+
+### Incident Management
+
+- How do you handle a production outage?
+- What is the difference between an incident and a problem?
+- What is a blameless postmortem?
+- What is Root Cause Analysis?
+- What is the difference between mitigation and resolution?
+- What is MTTR?
+- What is MTTD?
+- What is the role of an Incident Commander?
+
+### CI/CD and Automation
+
+- What is Continuous Integration?
+- What is the difference between Continuous Delivery and Continuous Deployment?
+- What is GitOps?
+- What is Infrastructure as Code?
+- What is idempotency?
+- What is configuration drift?
+- What is immutable infrastructure?
+- What are the DORA metrics?
+
+### Disaster Recovery and Performance
+
+- What is the difference between RPO and RTO?
+- What is the difference between backup and replication?
+- What is the difference between failover and failback?
+- What is horizontal scaling?
+- What is vertical scaling?
+- What is the difference between scalability and elasticity?
+- What is capacity planning?
+
+### Agile, Lean and ITIL
+
+- What is Agile?
+- What is the difference between Scrum and Kanban?
+- What is Lean?
+- What is Kaizen?
+- What is ITIL?
+- What is ITSM?
+- What is the difference between standard, normal, and emergency changes?
+
+### Scenario-Based Questions
+
+- A production service is experiencing high latency. How would you investigate?
+- A deployment causes an increase in error rates. What would you do?
+- A service has exhausted its error budget. What actions would you take?
+- A production database is running out of disk space. How would you respond?
+- A Kubernetes application keeps restarting. How would you troubleshoot it?
+- A critical service fails in one availability zone. How would you recover it?
+- Your team spends most of its time performing manual operations. How would you reduce toil?
+- A backup completes successfully, but restoration fails. How would you address this?
+- How would you design a highly available and resilient service?
+- How would you reduce MTTR for a critical production service?
+
+---
+
+## References
+
+- [Google SRE Book](https://sre.google/sre-book/table-of-contents/)
+- [Google SRE Workbook](https://sre.google/workbook/table-of-contents/)
+- [Google SRE Resources](https://sre.google/)
+- [DORA](https://dora.dev/)
+- [Agile Manifesto](https://agilemanifesto.org/)
+- [Scrum Guide](https://scrumguides.org/)
+- [Lean Enterprise Institute](https://www.lean.org/)
+- [PeopleCert - ITIL](https://www.peoplecert.org/)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [OpenTelemetry](https://opentelemetry.io/)
+- [CNCF](https://www.cncf.io/)
+- [Kubernetes Documentation](https://kubernetes.io/docs/)
+
+---
+
+## Author
+
+Jeffry Jimenez
+
+Site Reliability Engineer | DevOps | Cloud Infrastructure | Kubernetes | Automation
+
+[GitHub Profile](https://github.com/jeffryjjimenez)
