@@ -95,24 +95,20 @@ SRE can be considered a concrete implementation of many DevOps principles.
 
 ### Agile
 
-Agile is an iterative approach to software development focused on collaboration, adaptability, customer value, and continuous improvement.
 
-### Agile Values
-
-- Individuals and interactions over processes and tools.
-- Working software over comprehensive documentation.
-- Customer collaboration over contract negotiation.
-- Responding to change over following a plan.
+Agile is a way of working that focuses on delivering software in small increments, getting feedback, and adapting to changes.
+**Example:** Instead of waiting six months to release a complete application, the team delivers small improvements every two weeks.
 
 ### Scrum
 
-Scrum is an Agile framework that organizes work into short iterations called sprints.
+Scrum is an Agile framework that helps teams organize, plan, and deliver work in short cycles called sprints.
+**Example:** A team plans its tasks for a two-week sprint, works on them, reviews the results, and identifies improvements for the next sprint.
 
 | Concept | Description |
 |---|---|
 | Sprint | Fixed-length iteration of one month or less. |
 | Product Backlog | Ordered list of product improvements. |
-| Sprint Backlog | Sprint goal, selected work and delivery plan. |
+| Sprint Backlog | The sprint goal, the tasks selected for the sprint, and the plan to complete them. |
 | Daily Scrum | Daily event to inspect progress and adapt the plan. |
 | Sprint Planning | Define the sprint goal and planned work. |
 | Sprint Review | Inspect the sprint outcome with stakeholders. |
@@ -120,8 +116,8 @@ Scrum is an Agile framework that organizes work into short iterations called spr
 
 ### Scrum Accountabilities
 
-- Product Owner.
-- Scrum Master.
+- Product Owner. Defines priorities and maximizes product value.
+- Scrum Master. Helps the team follow Scrum, remove obstacles, and improve continuously.
 - Developers.
 
 ### Kanban
@@ -133,8 +129,6 @@ Kanban is a method for managing and improving workflow through visualization and
 | Scrum | Kanban |
 |---|---|
 | Fixed-length sprints. | Continuous workflow. |
-| Defined accountabilities. | No mandatory roles. |
-| Sprint planning. | Work pulled based on capacity. |
 | Sprint goals. | Flow optimization. |
 
 ### WIP - Work in Progress
@@ -147,15 +141,8 @@ Limiting WIP helps reduce bottlenecks and improve delivery efficiency.
 
 ## 4. Lean Principles
 
-Lean focuses on maximizing customer value while minimizing waste.
+Lean is a way of working that focuses on delivering value to customers by eliminating waste and improving efficiency.
 
-### Five Lean Principles
-
-1. Identify value.
-2. Map the value stream.
-3. Create flow.
-4. Establish pull.
-5. Pursue perfection.
 
 ### Common Types of Waste
 
@@ -172,21 +159,12 @@ Lean focuses on maximizing customer value while minimizing waste.
 
 Continuous improvement through small, incremental changes.
 
-### Value Stream Mapping
-
-A technique used to visualize workflows, identify bottlenecks, and eliminate waste.
-
-### Shift Left
-
-Moving testing, security, and quality checks earlier in the development lifecycle.
-
----
 
 ## 5. ITIL and ITSM
 
 ### ITSM - IT Service Management
 
-The practices used to design, deliver, manage, and improve IT services.
+ITSM is the way organizations manage, deliver, support, and improve IT services to meet customer needs.
 
 ### ITIL - Information Technology Infrastructure Library
 
@@ -217,12 +195,6 @@ A framework of best practices for IT service management.
 - Normal Change: Requires assessment and authorization.
 - Emergency Change: Requires expedited assessment and authorization.
 
-### CAB - Change Advisory Board
-
-A group that advises on change assessment, prioritization, and authorization when appropriate.
-
----
-
 ## 6. CI/CD
 
 ### CI - Continuous Integration
@@ -231,7 +203,7 @@ Frequently integrating code changes into a shared repository and validating them
 
 ### Continuous Delivery
 
-Ensures software is always in a deployable state. Production deployment may require manual approval.
+Ensures software is always in a deployable state.
 
 ### Continuous Deployment
 
@@ -242,7 +214,7 @@ Automatically deploys every change that successfully passes the required validat
     Code Commit
         |
         v
-    Build
+    Build (build is the process of transforming source code into an executable or deployable artifact).
         |
         v
     Automated Testing
@@ -267,13 +239,12 @@ Automatically deploys every change that successfully passes the required validat
 - Jenkins
 - GitHub Actions
 - GitLab CI/CD
-- Tekton
 - Argo CD
 - Azure DevOps
 
 ### GitOps
 
-An operational model that uses Git as the source of truth for declarative infrastructure and application configuration, with automated reconciliation.
+An operational model that uses Git as the source of truth for declarative infrastructure and application configuration.
 
 ### Artifact
 
@@ -292,7 +263,7 @@ Examples:
 
 ### SLI - Service Level Indicator
 
-A quantitative measurement of service performance or reliability.
+A  measurement of service performance or reliability.
 
 Examples:
 
@@ -311,7 +282,7 @@ Example:
 
 ### SLA - Service Level Agreement
 
-A formal agreement defining service commitments and potential consequences if those commitments are not met.
+An SLA is an agreement between a service provider and a customer that defines the guaranteed level of service and the consequences of not meeting it.
 
 ### Comparison
 
@@ -325,23 +296,11 @@ A formal agreement defining service commitments and potential consequences if th
 
     Availability = Uptime / Total Time x 100
 
-### Availability Targets
-
-Assuming a time-based SLI and a 30-day month:
-
-| Availability | Allowed Downtime |
-|---|---|
-| 99% | 7 hours 12 minutes |
-| 99.9% | 43 minutes 12 seconds |
-| 99.95% | 21 minutes 36 seconds |
-| 99.99% | 4 minutes 19 seconds |
-| 99.999% | 26 seconds |
-
 ---
 
 ## 8. Error Budgets
 
-An error budget defines how much unreliability a service can tolerate while meeting its SLO.
+An error budget defines how much a service is allowed to fail without violating its SLO.
 
 ### Formula
 
@@ -372,7 +331,7 @@ For example:
 
 ### Burn Rate
 
-The rate at which a service consumes its error budget relative to the sustainable consumption rate.
+Burn Rate measures how fast a service is consuming its error budget.
 
     Burn Rate = Observed Error Rate / Allowed Error Rate
 
@@ -386,16 +345,13 @@ Example:
 
 ## 9. Toil and Automation
 
-Toil is operational work that is manual, repetitive, automatable, tactical, provides no enduring value, and tends to scale linearly with service growth.
+Toil is manual, repetitive operational work that can be automated.
 
 ### Characteristics of Toil
 
 - Manual.
 - Repetitive.
 - Automatable.
-- Tactical.
-- No enduring value.
-- Scales linearly.
 
 ### Examples
 
@@ -404,13 +360,6 @@ Toil is operational work that is manual, repetitive, automatable, tactical, prov
 - Manually executing routine backups.
 - Performing repetitive health checks.
 - Manually provisioning infrastructure.
-
-### Google SRE 50/50 Rule
-
-Google SRE aims to spend:
-
-- At least 50% of time on engineering work.
-- No more than 50% on operational work.
 
 ### How to Reduce Toil
 
@@ -432,19 +381,20 @@ Google SRE aims to spend:
 
 ### Monitoring
 
-Collecting and analyzing predefined metrics to detect known problems and system behavior.
+
+Monitoring is the process of tracking system health and performance to detect problems.
 
 ### Observability
 
-The ability to understand the internal state of a system based on its external outputs.
+Observability is the ability to understand how a system behaves and why problems occur by analyzing metrics, logs, and traces.
 
 ### Three Common Pillars of Observability
 
-| Pillar | Description |
-|---|---|
-| Metrics | Numerical measurements over time. |
-| Logs | Records of events and system activity. |
-| Traces | Request execution across distributed services. |
+| Pillar | Description | Example |
+|---|---|---|
+| Metrics | Numbers that measure system health and performance. | CPU usage, memory usage, error rate. |
+| Logs | Records of what happened in a system. | Error messages, application events. |
+| Traces | Track the journey of a request across multiple services. | API -> Backend -> Database. 
 
 ### Four Golden Signals
 
@@ -453,39 +403,25 @@ The ability to understand the internal state of a system based on its external o
 | Latency | Time required to process a request. |
 | Traffic | Demand placed on the system. |
 | Errors | Rate of failed requests. |
-| Saturation | How close resources are to their limits. |
+| Saturation | How close a system is to reaching its maximum capacity. |
 
-### RED Method
 
-Commonly used for request-driven services.
-
-- Rate: Requests per second.
-- Errors: Failed requests.
-- Duration: Request processing time.
-
-### USE Method
-
-Commonly used for infrastructure resources.
-
-- Utilization: Percentage of time a resource is busy.
-- Saturation: Amount of queued work.
-- Errors: Resource-related failures.
 
 ### Black-box vs White-box Monitoring
 
-- Black-box: Monitors externally visible behavior.
-- White-box: Monitors internal system metrics and components.
+- **Black-box:** Monitors a service from the outside, from the user's perspective.
+- **White-box:** Monitors the internal health, metrics, and components of a system.
 
 ### Common Tools
 
-- Prometheus
-- Grafana
-- Alertmanager
-- OpenTelemetry
-- Datadog
-- Elasticsearch
-- Loki
-- Jaeger
+- **Prometheus:** Collects, stores, and queries system and application metrics.
+- **Grafana:** Visualizes metrics, logs, and traces through dashboards.
+- **Alertmanager:** Manages, groups, and routes alerts to notification channels.
+- **OpenTelemetry:** Collects and exports metrics, logs, and traces from applications and systems.
+- **Datadog:** An all-in-one monitoring and observability platform.
+- **Elasticsearch:** Stores, searches, and analyzes large amounts of data, including logs.
+- **Loki:** Collects, stores, and queries logs.
+- **Jaeger:** Tracks requests across distributed services to identify performance issues.
 
 ### Alert Fatigue
 
