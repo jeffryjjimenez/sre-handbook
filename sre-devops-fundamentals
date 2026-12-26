@@ -164,7 +164,8 @@ Continuous improvement through small, incremental changes.
 
 ### ITSM - IT Service Management
 
-ITSM is the way organizations manage, deliver, support, and improve IT services to meet customer needs.
+
+ITSM is a set of practices used to manage, support, and improve IT services.
 
 ### ITIL - Information Technology Infrastructure Library
 
@@ -244,7 +245,7 @@ Automatically deploys every change that successfully passes the required validat
 
 ### GitOps
 
-An operational model that uses Git as the source of truth for declarative infrastructure and application configuration.
+A model that uses Git as the source of truth for declarative infrastructure and application configuration.
 
 ### Artifact
 
@@ -416,7 +417,7 @@ Observability is the ability to understand how a system behaves and why problems
 
 - **Prometheus:** Collects, stores, and queries system and application metrics.
 - **Grafana:** Visualizes metrics, logs, and traces through dashboards.
-- **Alertmanager:** Manages, groups, and routes alerts to notification channels.
+- **Alertmanager:** Manages alerts and sends notifications to the appropriate teams.
 - **OpenTelemetry:** Collects and exports metrics, logs, and traces from applications and systems.
 - **Datadog:** An all-in-one monitoring and observability platform.
 - **Elasticsearch:** Stores, searches, and analyzes large amounts of data, including logs.
@@ -425,7 +426,7 @@ Observability is the ability to understand how a system behaves and why problems
 
 ### Alert Fatigue
 
-Desensitization caused by excessive, repetitive, or non-actionable alerts.
+Alert fatigue occurs when engineers receive too many alerts and start ignoring them, increasing the risk of missing critical issues.
 
 ---
 
@@ -543,14 +544,6 @@ A failure in one component that triggers failures in other dependent components.
 
 Controlled experimentation designed to validate system resilience under failure conditions.
 
-### CAP Theorem
-
-During a network partition, a distributed system must trade off between consistency and availability as defined by the theorem.
-
-- Consistency.
-- Availability.
-- Partition Tolerance.
-
 ---
 
 ## 13. Disaster Recovery
@@ -584,9 +577,9 @@ RTO of 1 hour means the service should be restored within 1 hour.
 
 ### Backup Types
 
-- Full Backup.
-- Incremental Backup.
-- Differential Backup.
+- **Full Backup:** Backs up all data.
+- **Incremental Backup:** Backs up only changes since the last backup.
+- **Differential Backup:** Backs up all changes since the last full backup.
 
 ### Failover vs Failback
 
@@ -613,20 +606,13 @@ Replication does not replace backups.
 | Scalability | Ability to handle increasing workloads. |
 | Elasticity | Ability to adjust resources dynamically to demand. |
 | Capacity Planning | Forecasting future resource requirements. |
-| Bottleneck | Component limiting overall system performance. |
+| Bottleneck | A component that limits the performance of the entire system. |
 
 ### Vertical vs Horizontal Scaling
 
 - Vertical Scaling: Increase resources on an existing instance.
 - Horizontal Scaling: Increase the number of instances.
 
-### Latency Percentiles
-
-- P50: 50% of requests complete within this value.
-- P95: 95% of requests complete within this value.
-- P99: 99% of requests complete within this value.
-
-Percentiles help identify slow requests that averages may hide.
 
 ### Performance Testing
 
@@ -644,7 +630,7 @@ Percentiles help identify slow requests that averages may hide.
 | Recreate | Replace the old version with the new version. |
 | Rolling Update | Gradually replace existing instances. |
 | Blue-Green | Switch traffic between two environments. |
-| Canary | Release to a small subset before expanding. |
+| Canary | Gradually releases a new version to a small percentage of users before a full rollout. |
 | A/B Testing | Compare different versions using selected user groups. |
 | Shadow Deployment | Mirror traffic to a new version without serving its responses to users. |
 
@@ -697,7 +683,6 @@ Infrastructure components are replaced instead of modified in place.
 ### Common Tools
 
 - Terraform
-- OpenTofu
 - Ansible
 - AWS CloudFormation
 - Pulumi
@@ -711,7 +696,6 @@ DevSecOps integrates security practices throughout the software development and 
 
 ### Core Principles
 
-- Shift-left security.
 - Least privilege.
 - Defense in depth.
 - Zero Trust.
@@ -719,47 +703,6 @@ DevSecOps integrates security practices throughout the software development and 
 - Continuous vulnerability management.
 - Secure software supply chain.
 
-### Security Concepts
-
-| Concept | Description |
-|---|---|
-| Authentication | Verifies identity. |
-| Authorization | Determines allowed actions. |
-| RBAC | Role-Based Access Control. |
-| Encryption at Rest | Protects stored data. |
-| Encryption in Transit | Protects transmitted data. |
-| Secrets Management | Secure storage and access to credentials. |
-| CVE | Common Vulnerabilities and Exposures identifier. |
-| CVSS | Common Vulnerability Scoring System. |
-| SBOM | Software Bill of Materials. |
-| SAST | Static Application Security Testing. |
-| DAST | Dynamic Application Security Testing. |
-| SCA | Software Composition Analysis. |
-
-### Zero Trust
-
-A security model based on explicit verification, least-privilege access, and avoiding implicit trust based on network location.
-
----
-
-## 18. DORA Metrics
-
-DORA metrics measure software delivery performance.
-
-| Metric | Description |
-|---|---|
-| Deployment Frequency | How often changes are deployed. |
-| Change Lead Time | Time from code commit to production deployment. |
-| Change Fail Rate | Percentage of deployments requiring immediate intervention. |
-| Failed Deployment Recovery Time | Time required to recover from a failed deployment. |
-| Deployment Rework Rate | Proportion of unplanned deployments resulting from production incidents. |
-
-### Objectives
-
-- Improve delivery speed.
-- Reduce deployment failures.
-- Improve recovery time.
-- Balance throughput and stability.
 
 ---
 
@@ -767,117 +710,495 @@ DORA metrics measure software delivery performance.
 
 ### DevOps and SRE
 
-- What is DevOps?
-- What is SRE?
-- What is the difference between SRE and DevOps?
-- What is the CALMS framework?
-- What is toil?
-- How do you reduce operational toil?
-- What is the SRE 50/50 rule?
-- How do you balance reliability and innovation?
+**1. What is DevOps?**
+
+DevOps is a culture and set of practices that bring development and operations together to deliver software faster, safely, and reliably through collaboration and automation.
+
+**2. What is SRE?**
+
+Site Reliability Engineering is an engineering discipline that applies software engineering principles to operations to build reliable, scalable, and efficient systems.
+
+**3. What is the difference between SRE and DevOps?**
+
+DevOps focuses on collaboration, automation, and software delivery. SRE applies engineering practices to achieve reliability using SLOs, error budgets, and automation.
+
+**4. What is the CALMS framework?**
+
+CALMS represents five key principles of DevOps:
+
+- Culture: Collaboration and shared responsibility.
+- Automation: Reduce manual work.
+- Lean: Eliminate waste.
+- Measurement: Use data to improve.
+- Sharing: Share knowledge and responsibilities.
+
+**5. What is toil?**
+
+Toil is manual, repetitive, and automatable operational work that provides no lasting value.
+
+**6. How do you reduce operational toil?**
+
+I identify repetitive tasks, measure their operational impact, and automate them using scripts, APIs, Infrastructure as Code, and CI/CD pipelines.
+
+**7. What is the SRE 50/50 rule?**
+
+Google's SRE model aims to spend no more than 50% of an SRE's time on operational work and at least 50% on engineering activities that improve reliability and reduce toil.
+
+**8. How do you balance reliability and innovation?**
+
+I use SLOs and error budgets. When reliability targets are being met, teams can continue releasing features. When reliability is at risk, we prioritize stability and reliability improvements.
+
+---
 
 ### Reliability
 
-- What is the difference between SLI, SLO, and SLA?
-- What is an error budget?
-- What is burn rate?
-- What happens when an error budget is exhausted?
-- What is the difference between availability and reliability?
-- What is the difference between high availability and fault tolerance?
-- What is a single point of failure?
-- How do you prevent cascading failures?
-- What is graceful degradation?
-- What is a circuit breaker?
+**9. What is the difference between SLI, SLO, and SLA?**
+
+- SLI: A measurement of service performance.
+- SLO: A reliability target.
+- SLA: A formal agreement with customers that defines service expectations and potential consequences.
+
+Example:
+
+- SLI: 99.95% measured availability.
+- SLO: 99.9% availability target.
+- SLA: 99.5% guaranteed availability.
+
+**10. What is an error budget?**
+
+An error budget is the amount of failure a service can tolerate without violating its SLO.
+
+Error Budget = 100% - SLO
+
+**11. What is burn rate?**
+
+Burn rate measures how quickly a service consumes its error budget.
+
+Burn Rate = Actual Error Rate / Allowed Error Rate
+
+A burn rate of 10x means the error budget is being consumed ten times faster than allowed.
+
+**12. What happens when an error budget is exhausted?**
+
+We follow the error budget policy, typically restricting risky releases and prioritizing reliability improvements until the service returns to an acceptable reliability level.
+
+**13. What is the difference between availability and reliability?**
+
+Availability measures whether a service is accessible when needed. Reliability measures its ability to operate correctly and consistently over time.
+
+**14. What is the difference between high availability and fault tolerance?**
+
+High availability minimizes downtime through redundancy and failover. Fault tolerance allows a system to continue operating without interruption when a component fails.
+
+**15. What is a single point of failure?**
+
+A single point of failure is a component whose failure can cause the entire service to become unavailable.
+
+**16. How do you prevent cascading failures?**
+
+I use timeouts, bounded retries with exponential backoff and jitter, circuit breakers, rate limiting, load shedding, and failure isolation.
+
+**17. What is graceful degradation?**
+
+Graceful degradation allows a system to continue providing essential functionality when some components or features fail.
+
+**18. What is a circuit breaker?**
+
+A circuit breaker temporarily stops requests to a failing dependency to prevent repeated failures and protect the rest of the system. It periodically allows test requests to determine whether the dependency has recovered.
+
+---
 
 ### Monitoring and Observability
 
-- What is the difference between monitoring and observability?
-- What are the Four Golden Signals?
-- What are the three common pillars of observability?
-- What is the RED method?
-- What is the USE method?
-- What is alert fatigue?
-- What is the difference between P95 and P99 latency?
-- How do you design actionable alerts?
+**19. What is the difference between monitoring and observability?**
+
+Monitoring tracks system health and detects problems. Observability helps engineers understand system behavior and investigate why problems occur using telemetry.
+
+**20. What are the Four Golden Signals?**
+
+- Latency: How long requests take.
+- Traffic: How much demand the system receives.
+- Errors: How often requests fail.
+- Saturation: How close resources are to their capacity limits.
+
+**21. What are the three common pillars of observability?**
+
+- Metrics: Numerical measurements over time.
+- Logs: Records of system events.
+- Traces: Track requests across distributed services.
+
+**22. What is the RED method?**
+
+RED is a monitoring method focused on request-driven services.
+
+- Rate: Number of requests per second.
+- Errors: Number or percentage of failed requests.
+- Duration: Time required to process requests.
+
+**23. What is the USE method?**
+
+USE is a monitoring method focused on system resources.
+
+- Utilization: How busy a resource is.
+- Saturation: How much work is waiting for the resource.
+- Errors: Resource-related failures.
+
+**24. What is alert fatigue?**
+
+Alert fatigue occurs when engineers receive too many alerts and start ignoring them, increasing the risk of missing critical issues.
+
+**25. What is the difference between P95 and P99 latency?**
+
+P95 means 95% of requests complete within that latency value. P99 means 99% complete within that value.
+
+P99 helps identify tail latency and performance issues affecting the slowest requests.
+
+**26. How do you design actionable alerts?**
+
+I focus on customer impact, SLO violations, and error budget burn rates. Every paging alert should have a clear owner, severity, actionable information, and a runbook.
+
+I also group duplicate alerts and avoid unnecessary notifications.
+
+---
 
 ### Incident Management
 
-- How do you handle a production outage?
-- What is the difference between an incident and a problem?
-- What is a blameless postmortem?
-- What is Root Cause Analysis?
-- What is the difference between mitigation and resolution?
-- What is MTTR?
-- What is MTTD?
-- What is the role of an Incident Commander?
+**27. How do you handle a production outage?**
+
+I assess customer impact, determine severity, establish communication, and prioritize service restoration.
+
+After mitigation, I investigate the contributing causes, validate recovery, and conduct a blameless postmortem.
+
+**28. What is the difference between an incident and a problem?**
+
+An incident is an interruption or degradation of a service. A problem is the underlying cause or potential cause of one or more incidents.
+
+**29. What is a blameless postmortem?**
+
+A blameless postmortem is a structured review of an incident that focuses on understanding what happened, identifying contributing factors, and preventing recurrence without blaming individuals.
+
+**30. What is Root Cause Analysis?**
+
+Root Cause Analysis is a structured process used to identify the underlying causes and contributing factors of an incident and prevent it from happening again.
+
+**31. What is the difference between mitigation and resolution?**
+
+Mitigation reduces or stops the immediate impact of an incident. Resolution restores normal service operation.
+
+A permanent fix for the underlying cause may require additional follow-up work.
+
+**32. What is MTTR?**
+
+MTTR commonly means Mean Time to Restore or Recover in SRE.
+
+It measures the average time required to restore a service after a failure.
+
+MTTR = Total Recovery Time / Number of Incidents
+
+**33. What is MTTD?**
+
+Mean Time to Detect measures the average time required to detect an incident after it begins.
+
+MTTD = Total Detection Time / Number of Incidents
+
+**34. What is the role of an Incident Commander?**
+
+The Incident Commander coordinates the incident response, assigns responsibilities, manages priorities, facilitates communication, and ensures the team remains focused on service recovery.
+
+---
 
 ### CI/CD and Automation
 
-- What is Continuous Integration?
-- What is the difference between Continuous Delivery and Continuous Deployment?
-- What is GitOps?
-- What is Infrastructure as Code?
-- What is idempotency?
-- What is configuration drift?
-- What is immutable infrastructure?
-- What are the DORA metrics?
+**35. What is Continuous Integration?**
+
+Continuous Integration is the practice of frequently integrating code changes into a shared repository and automatically building and testing them to detect issues early.
+
+**36. What is the difference between Continuous Delivery and Continuous Deployment?**
+
+Continuous Delivery keeps software ready for production, typically requiring manual approval before deployment.
+
+Continuous Deployment automatically deploys changes to production after they pass all required validations.
+
+**37. What is GitOps?**
+
+GitOps is an operational model that uses Git as the source of truth for declarative system configurations.
+
+Automated controllers continuously reconcile the actual system state with the desired state defined in Git.
+
+**38. What is Infrastructure as Code?**
+
+Infrastructure as Code is the practice of provisioning and managing infrastructure through version-controlled code instead of manual configuration.
+
+Examples: Terraform and AWS CloudFormation.
+
+**39. What is idempotency?**
+
+Idempotency means performing the same operation multiple times produces the same final state without unintended side effects.
+
+**40. What is configuration drift?**
+
+Configuration drift occurs when the actual system configuration differs from its expected or desired configuration.
+
+**41. What is immutable infrastructure?**
+
+Immutable infrastructure is an approach where infrastructure is replaced instead of modified after deployment.
+
+This improves consistency, reproducibility, and rollback capabilities.
+
+**42. What are the DORA metrics?**
+
+The classic four DORA metrics are:
+
+- Deployment Frequency: How often changes are deployed.
+- Lead Time for Changes: Time from code commit to production.
+- Change Failure Rate: Percentage of deployments that cause failures.
+- Failed Deployment Recovery Time: Time required to recover from a failed deployment.
+
+The newer five-metric model also includes Deployment Rework Rate, which measures unplanned deployments resulting from production incidents.
+
+---
 
 ### Disaster Recovery and Performance
 
-- What is the difference between RPO and RTO?
-- What is the difference between backup and replication?
-- What is the difference between failover and failback?
-- What is horizontal scaling?
-- What is vertical scaling?
-- What is the difference between scalability and elasticity?
-- What is capacity planning?
+**43. What is the difference between RPO and RTO?**
+
+- RPO: Maximum acceptable amount of data loss, measured in time.
+- RTO: Maximum acceptable time to restore a service.
+
+Example:
+
+- RPO: 15 minutes of acceptable data loss.
+- RTO: 1 hour to restore the service.
+
+**44. What is the difference between backup and replication?**
+
+Backup creates recoverable copies of data for restoration.
+
+Replication copies data to another system to improve availability and redundancy.
+
+Replication is not a replacement for backups because corruption or accidental deletion can also be replicated.
+
+**45. What is the difference between failover and failback?**
+
+Failover switches operations to a secondary system when the primary system fails.
+
+Failback returns operations to the original primary system after it has recovered and been validated.
+
+**46. What is horizontal scaling?**
+
+Horizontal scaling increases capacity by adding more instances, servers, or application replicas.
+
+Also known as scaling out.
+
+**47. What is vertical scaling?**
+
+Vertical scaling increases capacity by adding more CPU, memory, or other resources to an existing instance.
+
+Also known as scaling up.
+
+**48. What is the difference between scalability and elasticity?**
+
+Scalability is the ability to handle increasing workloads by adding resources.
+
+Elasticity is the ability to dynamically increase or decrease resources based on demand.
+
+**49. What is capacity planning?**
+
+Capacity planning is the process of forecasting future resource requirements to ensure systems can handle expected workloads while maintaining performance and reliability.
+
+It involves analyzing historical usage, growth trends, peak demand, load tests, and available capacity.
+
+---
 
 ### Agile, Lean and ITIL
 
-- What is Agile?
-- What is the difference between Scrum and Kanban?
-- What is Lean?
-- What is Kaizen?
-- What is ITIL?
-- What is ITSM?
-- What is the difference between standard, normal, and emergency changes?
+**50. What is Agile?**
+
+Agile is a way of working where teams deliver small improvements frequently, receive feedback, and adapt to changing requirements.
+
+**51. What is the difference between Scrum and Kanban?**
+
+Scrum organizes work into fixed-length iterations called sprints.
+
+Kanban focuses on continuous workflow, visualizing tasks, and limiting work in progress.
+
+**52. What is Lean?**
+
+Lean is an approach focused on eliminating waste, improving efficiency, and delivering maximum value to customers.
+
+**53. What is Kaizen?**
+
+Kaizen is the practice of continuous improvement through small, ongoing changes.
+
+**54. What is ITIL?**
+
+ITIL is a framework of best practices for managing and improving IT services.
+
+**55. What is ITSM?**
+
+ITSM is a set of practices used to manage, support, deliver, and improve IT services to meet customer needs.
+
+**56. What is the difference between standard, normal, and emergency changes?**
+
+- Standard Change: A low-risk, repeatable, pre-approved change.
+- Normal Change: A change that requires assessment and authorization.
+- Emergency Change: An urgent change that requires expedited assessment and authorization to address a critical issue.
+
+---
 
 ### Scenario-Based Questions
 
-- A production service is experiencing high latency. How would you investigate?
-- A deployment causes an increase in error rates. What would you do?
-- A service has exhausted its error budget. What actions would you take?
-- A production database is running out of disk space. How would you respond?
-- A Kubernetes application keeps restarting. How would you troubleshoot it?
-- A critical service fails in one availability zone. How would you recover it?
-- Your team spends most of its time performing manual operations. How would you reduce toil?
-- A backup completes successfully, but restoration fails. How would you address this?
-- How would you design a highly available and resilient service?
-- How would you reduce MTTR for a critical production service?
+**57. A production service is experiencing high latency. How would you investigate?**
 
----
+I would:
 
-## References
+1. Assess customer impact and affected services.
+2. Check latency, traffic, errors, and saturation.
+3. Review recent deployments and configuration changes.
+4. Analyze CPU, memory, disk, and network metrics.
+5. Use logs and distributed traces to identify bottlenecks.
+6. Check databases and external dependencies.
+7. Apply the safest mitigation.
+8. Validate recovery against the service SLO.
 
-- [Google SRE Book](https://sre.google/sre-book/table-of-contents/)
-- [Google SRE Workbook](https://sre.google/workbook/table-of-contents/)
-- [Google SRE Resources](https://sre.google/)
-- [DORA](https://dora.dev/)
-- [Agile Manifesto](https://agilemanifesto.org/)
-- [Scrum Guide](https://scrumguides.org/)
-- [Lean Enterprise Institute](https://www.lean.org/)
-- [PeopleCert - ITIL](https://www.peoplecert.org/)
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
-- [OpenTelemetry](https://opentelemetry.io/)
-- [CNCF](https://www.cncf.io/)
-- [Kubernetes Documentation](https://kubernetes.io/docs/)
+My priority is restoring normal performance while identifying the underlying cause.
 
----
+**58. A deployment causes an increase in error rates. What would you do?**
 
-## Author
+I would:
 
-Jeffry Jimenez
+1. Assess customer impact and error rates.
+2. Pause the deployment.
+3. Correlate the errors with the recent changes.
+4. Roll back to the last known stable version if safe, or disable the affected feature.
+5. Validate service recovery.
+6. Investigate the failure before attempting another deployment.
 
-Site Reliability Engineer | DevOps | Cloud Infrastructure | Kubernetes | Automation
+My priority is restoring service, not debugging a broken release while customers remain affected.
 
-[GitHub Profile](https://github.com/jeffryjjimenez)
+**59. A service has exhausted its error budget. What actions would you take?**
+
+I would:
+
+1. Review the error budget policy.
+2. Restrict risky or non-essential deployments as required.
+3. Identify the main sources of reliability issues.
+4. Prioritize reliability improvements.
+5. Monitor SLO compliance and error budget consumption.
+6. Resume normal releases when the policy allows.
+
+The goal is to restore reliability without unnecessarily blocking critical security or recovery changes.
+
+**60. A production database is running out of disk space. How would you respond?**
+
+I would:
+
+1. Assess customer impact and remaining disk capacity.
+2. Check filesystem usage, inode usage, and growth rate.
+3. Identify large files, transaction logs, or abnormal data growth.
+4. Verify backup and log archiving status.
+5. Safely free space or expand storage if supported.
+6. Validate database health and normal operations.
+7. Implement preventive measures and capacity alerts.
+
+I would never manually delete database files or transaction logs without validating the database recovery requirements.
+
+**61. A Kubernetes application keeps restarting. How would you troubleshoot it?**
+
+I would:
+
+1. Check Pod status and restart counts.
+2. Describe the affected Pod.
+3. Review Kubernetes events.
+4. Check current and previous container logs.
+5. Inspect exit codes and termination reasons.
+6. Check resource limits and OOMKilled events.
+7. Validate liveness and startup probes.
+8. Review configuration, secrets, and dependencies.
+9. Apply the appropriate fix and validate stability.
+
+Useful commands:
+
+    kubectl get pods -n <namespace>
+    kubectl describe pod <pod> -n <namespace>
+    kubectl logs <pod> -n <namespace>
+    kubectl logs <pod> -n <namespace> --previous
+    kubectl get events -n <namespace> --sort-by=.lastTimestamp
+    kubectl top pod <pod> -n <namespace>
+
+**62. A critical service fails in one availability zone. How would you recover it?**
+
+I would:
+
+1. Assess the scope and customer impact.
+2. Verify the health of the remaining availability zones.
+3. Redirect traffic to healthy instances.
+4. Confirm sufficient capacity in the healthy zones.
+5. Validate data replication, consistency, and quorum.
+6. Perform controlled failover if required.
+7. Verify service recovery and SLO compliance.
+8. Restore redundancy after the affected zone recovers.
+
+For stateful services, I would ensure that failover does not cause data loss or split-brain conditions.
+
+**63. Your team spends most of its time performing manual operations. How would you reduce toil?**
+
+I would:
+
+1. Identify and measure repetitive operational tasks.
+2. Prioritize tasks based on frequency, time, and risk.
+3. Automate them using scripts, APIs, or orchestration tools.
+4. Integrate automation into existing workflows.
+5. Add testing, validation, and monitoring.
+6. Measure time saved and operational improvements.
+
+The goal is to free engineering time and reduce human error.
+
+**64. A backup completes successfully, but restoration fails. How would you address this?**
+
+I would:
+
+1. Review restoration logs and error messages.
+2. Verify backup integrity and completeness.
+3. Check permissions and encryption keys.
+4. Validate software and backup compatibility.
+5. Verify storage and infrastructure availability.
+6. Attempt restoration from another known-good backup if necessary.
+7. Validate data consistency and application functionality.
+8. Implement regular automated restoration tests.
+
+A successful backup does not guarantee recoverability. Backups must be tested through restoration.
+
+**65. How would you design a highly available and resilient service?**
+
+I would:
+
+1. Define availability targets, SLOs, RPO, and RTO.
+2. Distribute workloads across multiple availability zones.
+3. Eliminate single points of failure.
+4. Implement load balancing and health checks.
+5. Use autoscaling and capacity planning.
+6. Implement data replication and automated failover.
+7. Use timeouts, circuit breakers, and failure isolation.
+8. Implement monitoring, alerting, and observability.
+9. Automate deployments and recovery procedures.
+10. Regularly test failover and disaster recovery.
+
+The architecture should be designed around business requirements, expected failure scenarios, and cost.
+
+**66. How would you reduce MTTR for a critical production service?**
+
+I would:
+
+1. Improve monitoring and incident detection.
+2. Create actionable alerts and dashboards.
+3. Maintain accurate runbooks.
+4. Automate common recovery procedures.
+5. Implement safe and fast rollback mechanisms.
+6. Improve incident communication and ownership.
+7. Conduct regular incident response exercises.
+8. Analyze postmortems and historical recovery times.
+
+The goal is to reduce the time spent detecting, diagnosing, mitigating, and recovering from failures.
+
+
