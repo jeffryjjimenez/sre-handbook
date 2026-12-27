@@ -1,0 +1,879 @@
+
+# IT Fundamentals for Senior SRE
+
+## 1. Core IT Concepts
+
+- **Client:** A system that requests data or services from another system.
+- **Server:** A system that provides data, resources, or services to clients.
+- **Host:** A physical or virtual system connected to a network.
+- **Node:** An individual system participating in a network or cluster.
+- **Cluster:** A group of systems working together to provide a service.
+- **Protocol:** A set of rules that defines how systems communicate.
+- **Port:** A logical number used to identify a network service.
+- **Socket:** A communication endpoint used to send and receive data.
+- **Endpoint:** An address through which a service can be accessed.
+- **Connection:** A communication channel established between systems.
+- **Session:** A logical interaction maintained between systems over time.
+- **Payload:** The actual data carried inside a message or request.
+- **Packet:** A unit of data transmitted across a network.
+- **Frame:** A unit of data transmitted at the data link layer.
+- **Encapsulation:** Adding protocol information to data as it moves through network layers.
+- **Daemon:** A background process that provides a system service.
+- **Middleware:** Software that connects applications, services, or systems.
+- **Agent:** Software that performs tasks or collects information on behalf of another system.
+- **Upstream:** A system that receives requests from another component.
+- **Downstream:** A system that depends on or receives output from another component.
+- **Control Plane:** The components responsible for managing and configuring a system.
+- **Data Plane:** The components responsible for processing actual traffic or workloads.
+- **Management Plane:** The interface used to administer, monitor, and configure infrastructure.
+
+## 2. Networking Fundamentals
+
+- **IP Address:** A logical address used to identify a network interface.
+- **IPv4:** A 32-bit IP addressing system.
+- **IPv6:** A 128-bit IP addressing system designed to support more addresses.
+- **MAC Address:** A hardware-level identifier used for local network communication.
+- **Subnet:** A logical division of an IP network.
+- **Subnet Mask:** A value that separates the network and host portions of an IPv4 address.
+- **CIDR:** A notation that defines an IP network and its prefix length.
+- **Default Gateway:** The router used to reach destinations outside the local network.
+- **Router:** A device that forwards packets between networks.
+- **Switch:** A device that forwards frames between devices within a network.
+- **Hub:** A device that repeats incoming traffic to all its ports.
+- **Routing:** The process of selecting a path between networks.
+- **Routing Table:** A collection of rules used to determine where packets should be forwarded.
+- **NAT:** A mechanism that translates IP addresses between networks.
+- **SNAT:** A mechanism that changes the source IP address of a packet.
+- **DNAT:** A mechanism that changes the destination IP address of a packet.
+- **PAT:** A mechanism that allows multiple devices to share an IP address using different ports.
+- **VLAN:** A logical separation of devices within a physical network.
+- **VPN:** An encrypted connection established across an untrusted network.
+- **MTU:** The maximum packet size supported by a network interface without fragmentation.
+- **TTL:** A value that limits how many routing hops an IP packet can traverse.
+- **Loopback:** A virtual network interface used for local communication.
+- **Localhost:** A hostname that refers to the local system.
+- **Public IP:** An IP address that can be routed across the public internet.
+- **Private IP:** An IP address reserved for private network communication.
+- **Unicast:** Communication from one sender to one receiver.
+- **Broadcast:** Communication from one sender to all devices in a broadcast domain.
+- **Multicast:** Communication from one sender to a selected group of receivers.
+- **Anycast:** Routing traffic to one of several locations advertising the same IP address.
+- **East-West Traffic:** Traffic between internal systems or services.
+- **North-South Traffic:** Traffic entering or leaving a network or environment.
+- **Overlay Network:** A virtual network built on top of another network.
+- **Underlay Network:** The underlying network that carries overlay traffic.
+- **Network Namespace:** An isolated Linux networking environment.
+- **Network Partition:** A failure that prevents parts of a distributed system from communicating.
+
+## 3. OSI Model
+
+- **Layer 1 - Physical:** Transmits raw bits through physical or wireless media.
+- **Layer 2 - Data Link:** Transfers frames between devices on a local network.
+- **Layer 3 - Network:** Routes packets between networks using logical addresses.
+- **Layer 4 - Transport:** Provides communication between applications using protocols such as TCP and UDP.
+- **Layer 5 - Session:** Establishes, manages, and terminates communication sessions.
+- **Layer 6 - Presentation:** Handles data representation, encoding, and transformation.
+- **Layer 7 - Application:** Provides network communication services to applications.
+
+## 4. Network Protocols
+
+- **TCP:** A connection-oriented protocol that provides reliable and ordered data delivery.
+- **UDP:** A connectionless protocol that sends data without guaranteed delivery or ordering.
+- **IP:** A protocol responsible for addressing and routing packets between networks.
+- **ICMP:** A protocol used for network diagnostics and error reporting.
+- **ARP:** A protocol that resolves IPv4 addresses to MAC addresses on a local network.
+- **NDP:** An IPv6 protocol used for neighbor discovery and address resolution.
+- **DHCP:** A protocol that automatically assigns IP addresses and network configuration.
+- **DNS:** A protocol and distributed system that resolves domain names to network information.
+- **HTTP:** An application protocol used to exchange requests and responses.
+- **HTTPS:** HTTP communication protected by TLS encryption.
+- **TLS:** A protocol that provides encrypted and authenticated communication.
+- **SSL:** An obsolete security protocol replaced by TLS.
+- **SSH:** A protocol used for secure remote access and command execution.
+- **FTP:** A protocol used to transfer files without encryption by default.
+- **SFTP:** A secure file transfer protocol that operates over SSH.
+- **SCP:** A mechanism for securely copying files over SSH.
+- **SMTP:** A protocol used to send email.
+- **IMAP:** A protocol used to access and synchronize email stored on a server.
+- **NTP:** A protocol used to synchronize system clocks.
+- **SNMP:** A protocol used to monitor and manage network devices.
+- **LDAP:** A protocol used to access and manage directory information.
+- **BGP:** A routing protocol used to exchange network reachability between autonomous systems.
+- **OSPF:** A routing protocol used to exchange routes within an autonomous system.
+- **QUIC:** A UDP-based transport protocol providing encryption and reliable multiplexed streams.
+- **MQTT:** A lightweight publish-subscribe messaging protocol commonly used by IoT systems.
+- **AMQP:** A protocol used for reliable messaging between distributed applications.
+- **iSCSI:** A protocol that provides block storage access over IP networks.
+- **NFS:** A protocol that allows systems to access remote filesystems.
+- **SMB:** A protocol used to share files and other resources over a network.
+
+## 5. Common Network Ports
+
+- **20/21 - FTP:** File transfer.
+- **22 - SSH:** Secure remote access.
+- **25 - SMTP:** Email transfer.
+- **53 - DNS:** Domain name resolution over TCP or UDP.
+- **67/68 - DHCP:** Automatic IPv4 network configuration.
+- **80 - HTTP:** Unencrypted web communication.
+- **123 - NTP:** Time synchronization.
+- **161/162 - SNMP:** Network monitoring and notifications.
+- **179 - BGP:** Routing information exchange.
+- **389 - LDAP:** Directory services.
+- **443 - HTTPS:** Encrypted web communication.
+- **445 - SMB:** Network file sharing.
+- **636 - LDAPS:** LDAP protected by TLS.
+- **2049 - NFS:** Network filesystem access.
+- **2379 - etcd:** etcd client communication.
+- **2380 - etcd:** etcd peer communication.
+- **3306 - MySQL:** MySQL database connections.
+- **5432 - PostgreSQL:** PostgreSQL database connections.
+- **6379 - Redis:** Redis connections.
+- **6443 - Kubernetes:** Kubernetes API server.
+- **9090 - Prometheus:** Prometheus server.
+- **10250 - Kubelet:** Kubernetes Kubelet API.
+- **27017 - MongoDB:** MongoDB database connections.
+- **30000-32767 - NodePort:** Default Kubernetes NodePort range.
+
+## 6. TCP and Connection Management
+
+- **TCP Handshake:** A three-step process using SYN, SYN-ACK, and ACK to establish a connection.
+- **SYN:** A TCP flag used to initiate a connection.
+- **ACK:** A TCP flag used to acknowledge received data.
+- **FIN:** A TCP flag used to gracefully close a connection.
+- **RST:** A TCP flag used to immediately reset a connection.
+- **TCP Retransmission:** Resending data that has not been acknowledged.
+- **Flow Control:** Prevents a sender from overwhelming a receiver.
+- **Congestion Control:** Adjusts transmission rates to reduce network congestion.
+- **TCP Window:** The amount of data that can be sent before acknowledgment is required.
+- **TCP Keepalive:** A mechanism used to detect inactive or unreachable peers.
+- **Connection Timeout:** The maximum time allowed to establish a connection.
+- **Read Timeout:** The maximum time allowed while waiting to receive data.
+- **Idle Timeout:** The maximum time a connection can remain inactive.
+- **Connection Refused:** A connection failure commonly caused by no listening service or an active rejection.
+- **Connection Reset:** An established or attempted connection terminated abruptly.
+- **Connection Pooling:** Reusing existing connections instead of creating new ones.
+- **Ephemeral Port:** A temporary port assigned to a client connection.
+- **Socket Exhaustion:** A condition where available socket resources are depleted.
+- **TIME_WAIT:** A TCP state that protects new connections from delayed packets belonging to old connections.
+- **SYN Backlog:** A queue containing partially established TCP connections.
+
+## 7. DNS Fundamentals
+
+- **Domain Name:** A human-readable name used to identify network resources.
+- **FQDN:** A complete domain name that identifies a resource within the DNS hierarchy.
+- **DNS Resolver:** A component that resolves DNS queries on behalf of clients.
+- **Recursive Resolver:** A DNS server that queries other DNS servers to obtain an answer.
+- **Authoritative DNS Server:** A server that provides official DNS records for a domain.
+- **Root DNS Server:** A server that directs queries toward the appropriate top-level domain servers.
+- **TLD:** The highest named level of a domain, such as .com or .org.
+- **DNS Zone:** An administrative portion of the DNS namespace.
+- **DNS Cache:** Temporary storage of previously resolved DNS records.
+- **DNS TTL:** The amount of time a DNS record may remain cached.
+- **A Record:** Maps a hostname to an IPv4 address.
+- **AAAA Record:** Maps a hostname to an IPv6 address.
+- **CNAME Record:** Maps one hostname to another hostname.
+- **MX Record:** Identifies mail servers responsible for a domain.
+- **TXT Record:** Stores text information associated with a domain.
+- **PTR Record:** Maps an IP address to a hostname for reverse DNS.
+- **NS Record:** Identifies authoritative name servers for a DNS zone.
+- **SRV Record:** Identifies the hostname and port of a network service.
+- **SOA Record:** Contains administrative information about a DNS zone.
+- **NXDOMAIN:** A DNS response indicating that the requested domain name does not exist.
+- **SERVFAIL:** A DNS response indicating that the server could not complete the query.
+- **Split-Horizon DNS:** Returns different DNS responses depending on the client's network.
+- **DNS Round Robin:** Distributes DNS responses across multiple IP addresses.
+- **DNS Propagation:** The process of DNS changes becoming visible as cached records expire.
+- **DNSSEC:** A mechanism that verifies the authenticity and integrity of DNS responses.
+- **CoreDNS:** A DNS server commonly used for Kubernetes service discovery.
+
+## 8. HTTP Fundamentals
+
+- **HTTP Request:** A message sent by a client to request an operation.
+- **HTTP Response:** A message returned by a server after processing a request.
+- **HTTP Header:** Metadata describing an HTTP request or response.
+- **HTTP Body:** The data contained within an HTTP request or response.
+- **HTTP Method:** A verb that defines the intended operation of a request.
+- **GET:** Retrieves a resource.
+- **POST:** Submits data for processing, often creating a resource.
+- **PUT:** Creates or replaces a resource at a specified URI.
+- **PATCH:** Partially modifies a resource.
+- **DELETE:** Removes a resource.
+- **HEAD:** Retrieves response headers without the response body.
+- **OPTIONS:** Retrieves information about supported communication options.
+- **HTTP/1.1:** An HTTP version supporting persistent connections.
+- **HTTP/2:** An HTTP version supporting multiplexed streams over a connection.
+- **HTTP/3:** An HTTP version that uses QUIC instead of TCP.
+- **HTTP Keep-Alive:** Reuses an existing connection for multiple HTTP requests.
+- **Cookie:** Data stored by a client and sent with matching HTTP requests.
+- **Session ID:** An identifier used to associate requests with a logical session.
+- **Content-Type:** A header describing the format of a message body.
+- **Content-Length:** A header indicating the size of a message body in bytes.
+- **Host Header:** Identifies the hostname targeted by an HTTP request.
+- **User-Agent:** A header identifying the client software making a request.
+- **Authorization Header:** A header carrying authentication credentials.
+- **X-Forwarded-For:** A commonly used header that identifies the original client IP behind proxies.
+- **X-Forwarded-Proto:** A commonly used header indicating the original request protocol.
+- **CORS:** A browser security mechanism controlling cross-origin resource access.
+- **Redirect:** An HTTP response instructing a client to access another URL.
+- **Compression:** Reduces the size of transmitted data.
+- **Content Negotiation:** Selects a response format based on client preferences.
+
+## 9. HTTP Status Codes
+
+- **1xx - Informational:** The request is being processed.
+- **2xx - Success:** The request was successfully processed.
+- **3xx - Redirection:** Additional client action may be required.
+- **4xx - Client Error:** The request cannot be fulfilled due to a client-side issue.
+- **5xx - Server Error:** The server failed to fulfill a valid request.
+- **200 OK:** The request completed successfully.
+- **201 Created:** A resource was successfully created.
+- **202 Accepted:** The request was accepted but processing may not be complete.
+- **204 No Content:** The request succeeded without returning a response body.
+- **301 Moved Permanently:** The resource has permanently moved.
+- **302 Found:** The resource is temporarily available at another location.
+- **304 Not Modified:** The client can reuse its cached representation.
+- **400 Bad Request:** The request is invalid or malformed.
+- **401 Unauthorized:** Valid authentication credentials are required.
+- **403 Forbidden:** The server refuses to authorize the request.
+- **404 Not Found:** The requested resource could not be found.
+- **405 Method Not Allowed:** The HTTP method is not supported by the resource.
+- **408 Request Timeout:** The server did not receive a complete request in time.
+- **409 Conflict:** The request conflicts with the current resource state.
+- **413 Content Too Large:** The request body exceeds the permitted size.
+- **415 Unsupported Media Type:** The request format is not supported.
+- **429 Too Many Requests:** The client has exceeded a request limit.
+- **500 Internal Server Error:** An unexpected server-side error occurred.
+- **502 Bad Gateway:** A gateway or proxy received an invalid upstream response.
+- **503 Service Unavailable:** The service is temporarily unable to handle requests.
+- **504 Gateway Timeout:** A gateway or proxy did not receive an upstream response in time.
+
+## 10. Proxies and Traffic Management
+
+- **Proxy:** An intermediary that forwards communication between systems.
+- **Forward Proxy:** A proxy that makes requests on behalf of clients.
+- **Reverse Proxy:** A proxy that receives client requests on behalf of backend servers.
+- **Transparent Proxy:** A proxy that intercepts traffic without explicit client configuration.
+- **SOCKS Proxy:** A proxy that forwards network connections without requiring application-specific protocols.
+- **Load Balancer:** Distributes incoming traffic across multiple backend systems.
+- **L4 Load Balancer:** Distributes traffic using transport-layer information such as IP addresses and ports.
+- **L7 Load Balancer:** Distributes traffic using application-layer information such as HTTP paths and headers.
+- **API Gateway:** A centralized entry point that manages and routes API requests.
+- **Ingress:** A mechanism for managing external access to internal services.
+- **Egress:** Network traffic leaving a system or environment.
+- **Ingress Controller:** A component that implements Kubernetes Ingress routing rules.
+- **Gateway API:** A Kubernetes API for managing advanced network traffic routing.
+- **Service Mesh:** An infrastructure layer that manages communication between services.
+- **Sidecar Proxy:** A proxy deployed alongside an application to manage its network traffic.
+- **Edge Proxy:** A proxy located at the boundary between external clients and internal services.
+- **CDN:** A distributed network that delivers content from locations closer to users.
+- **WAF:** A firewall that inspects web traffic to protect applications from attacks.
+- **Health Check:** A mechanism that verifies whether a backend is available to serve traffic.
+- **Backend Pool:** A group of servers available to receive distributed traffic.
+- **Virtual IP (VIP):** A logical IP address that can represent multiple backend systems.
+- **TLS Termination:** Decrypting TLS traffic at an intermediary such as a load balancer.
+- **TLS Passthrough:** Forwarding encrypted traffic without decrypting it at the intermediary.
+- **TLS Re-encryption:** Decrypting incoming TLS traffic and establishing a new TLS connection to the backend.
+- **Connection Draining:** Allowing existing connections to finish before removing a backend.
+- **Sticky Session:** Routing requests from the same client to the same backend.
+- **Traffic Shaping:** Controlling traffic transmission rates to manage bandwidth usage.
+- **Rate Limiting:** Restricting how many requests a client can make within a period.
+- **Traffic Mirroring:** Sending a copy of production traffic to another destination for analysis or testing.
+
+## 11. Load Balancing Algorithms
+
+- **Round Robin:** Distributes requests sequentially across available servers.
+- **Weighted Round Robin:** Distributes more requests to servers with higher assigned weights.
+- **Least Connections:** Sends new connections to the server with the fewest active connections.
+- **Weighted Least Connections:** Selects servers based on active connections and assigned capacity weights.
+- **Least Response Time:** Selects a server based on observed response time.
+- **Least Outstanding Requests:** Sends traffic to the server with the fewest unfinished requests.
+- **Random:** Selects a backend server randomly.
+- **Power of Two Choices:** Randomly selects two servers and chooses the less loaded one.
+- **IP Hash:** Selects a backend using a hash of the client IP address.
+- **Consistent Hashing:** Distributes traffic while minimizing reassignment when servers are added or removed.
+- **URL Hash:** Selects a backend using a hash of the requested URL.
+- **Resource-Based:** Selects a backend based on available resources such as CPU or memory.
+- **Geographic Routing:** Directs traffic according to the geographic location of clients or servers.
+- **Latency-Based Routing:** Directs traffic toward endpoints expected to provide lower latency.
+- **Failover Routing:** Redirects traffic to a secondary endpoint when the primary becomes unavailable.
+
+## 12. APIs and Communication Patterns
+
+- **API:** A defined interface that allows software systems to communicate.
+- **REST:** An architectural style for resource-oriented communication using a uniform interface.
+- **RESTful API:** An API that follows REST architectural constraints.
+- **SOAP:** A protocol for exchanging structured XML messages between systems.
+- **GraphQL:** A query language that allows clients to request specific data from an API.
+- **RPC:** A mechanism that allows a system to execute a procedure on another system.
+- **gRPC:** A high-performance RPC framework commonly using HTTP/2 and Protocol Buffers.
+- **WebSocket:** A protocol that provides persistent, bidirectional communication between client and server.
+- **Server-Sent Events (SSE):** A mechanism that continuously sends events from a server to a client over HTTP.
+- **Webhook:** An HTTP callback triggered when a specific event occurs.
+- **Polling:** Repeatedly requesting information to check for changes.
+- **Long Polling:** Keeping a request open until new data becomes available or a timeout occurs.
+- **Streaming:** Continuously transmitting data without waiting for the entire payload.
+- **Synchronous Communication:** The caller waits for an operation to complete before continuing.
+- **Asynchronous Communication:** The caller can continue working without waiting for an operation to complete.
+- **Request-Response:** A communication pattern where a request receives a corresponding response.
+- **Publish-Subscribe:** A pattern where publishers send messages to topics consumed by subscribers.
+- **Message Queue:** A mechanism that stores messages until consumers process them.
+- **Message Broker:** A system that receives, routes, and delivers messages between applications.
+- **Event Bus:** Infrastructure that distributes events between independent components.
+- **Event-Driven Architecture:** An architecture where components communicate by producing and consuming events.
+- **Producer:** A component that generates messages or events.
+- **Consumer:** A component that receives and processes messages or events.
+- **Topic:** A named channel used to organize published messages.
+- **Dead Letter Queue (DLQ):** A queue that stores messages that could not be successfully processed.
+- **Backpressure:** A mechanism that slows producers when consumers cannot keep up.
+- **Idempotency:** Repeating an operation produces the same intended effect as performing it once.
+- **API Versioning:** Managing different versions of an API while preserving compatibility.
+- **API Contract:** An agreement defining how clients and services exchange information.
+- **Pagination:** Dividing large API responses into smaller result sets.
+- **Serialization:** Converting structured data into a format suitable for storage or transmission.
+- **Deserialization:** Converting serialized data back into its original structured representation.
+- **JSON:** A lightweight text format used to represent structured data.
+- **YAML:** A human-readable format commonly used for configuration files.
+- **XML:** A markup language used to represent structured data.
+- **Protocol Buffers:** A compact binary format for serializing structured data.
+
+## 13. Security and Encryption
+
+- **Authentication:** Verifies who a user or system is.
+- **Authorization:** Determines what an authenticated identity is allowed to do.
+- **Accounting:** Records the actions performed by users or systems.
+- **AAA:** A security framework combining authentication, authorization, and accounting.
+- **IAM:** A framework for managing identities and access permissions.
+- **RBAC:** Grants permissions based on assigned roles.
+- **ABAC:** Grants permissions based on attributes and access policies.
+- **Least Privilege:** Grants only the permissions required to perform a task.
+- **Zero Trust:** A security model that continuously verifies access without assuming implicit trust.
+- **MFA:** Requires multiple independent authentication factors.
+- **SSO:** Allows users to access multiple applications through one authentication process.
+- **OAuth 2.0:** A framework that enables delegated authorization to protected resources.
+- **OpenID Connect (OIDC):** An identity layer built on OAuth 2.0 for authentication.
+- **SAML:** A standard used to exchange authentication and authorization information.
+- **JWT:** A compact token format used to represent claims between systems.
+- **Access Token:** A credential used to access protected resources.
+- **Refresh Token:** A credential used to obtain new access tokens.
+- **API Key:** A credential used to identify or authorize an application.
+- **Service Account:** A non-human identity used by applications or automated processes.
+- **Secret:** Sensitive information such as passwords, tokens, or private keys.
+- **Secret Rotation:** Periodically replacing credentials to reduce security risk.
+- **Encryption:** Converts readable data into an unreadable format using cryptographic keys.
+- **Symmetric Encryption:** Uses the same secret key to encrypt and decrypt data.
+- **Asymmetric Encryption:** Uses a public and private key pair for cryptographic operations.
+- **Hashing:** Converts data into a fixed-length value using a one-way function.
+- **Checksum:** A calculated value used to detect changes or corruption in data.
+- **Digital Signature:** Verifies the authenticity and integrity of signed data.
+- **Digital Certificate:** A signed document that binds an identity to a public key.
+- **Certificate Authority (CA):** A trusted entity that issues digital certificates.
+- **PKI:** Infrastructure used to manage certificates, public keys, and trust relationships.
+- **Certificate Chain:** A sequence of certificates connecting an identity to a trusted authority.
+- **CSR:** A request containing identity information and a public key for certificate issuance.
+- **Self-Signed Certificate:** A certificate signed using its own private key.
+- **TLS Handshake:** Negotiates security parameters, authenticates peers, and establishes encryption keys.
+- **mTLS:** TLS communication where both client and server authenticate using certificates.
+- **SNI:** A TLS extension that indicates the requested hostname during connection establishment.
+- **Encryption at Rest:** Protects data stored on disks or other storage systems.
+- **Encryption in Transit:** Protects data while it travels between systems.
+- **Firewall:** Controls network traffic according to security rules.
+- **Stateful Firewall:** Filters traffic while tracking the state of network connections.
+- **Stateless Firewall:** Filters individual packets without tracking connection state.
+- **ACL:** A set of rules that permits or denies access.
+- **Security Group:** A cloud-based mechanism that controls network access to resources.
+- **Network Policy:** Rules that control permitted network communication between workloads.
+- **IDS:** Detects suspicious or potentially malicious activity.
+- **IPS:** Detects and actively blocks suspicious network activity.
+- **DDoS:** An attack that attempts to overwhelm a service using distributed traffic.
+- **CVE:** A standardized identifier for a publicly disclosed security vulnerability.
+- **CVSS:** A scoring framework used to describe vulnerability severity.
+- **Hardening:** Reduces security risks by removing unnecessary access and functionality.
+- **Attack Surface:** All potential entry points that an attacker could exploit.
+- **Defense in Depth:** Uses multiple security layers to reduce the impact of individual failures.
+- **Audit Log:** A record of security-relevant actions and system events.
+
+## 14. Linux and Operating System Fundamentals
+
+- **Operating System:** Software that manages hardware resources and provides services to applications.
+- **Kernel:** The core of an operating system that manages hardware and system resources.
+- **User Space:** The environment where regular applications execute.
+- **Kernel Space:** The privileged environment where the operating system kernel executes.
+- **System Call:** A mechanism that allows applications to request kernel services.
+- **Process:** A running instance of a program with its own execution environment.
+- **Thread:** An execution unit within a process that shares process resources.
+- **PID:** A unique identifier assigned to a running process.
+- **PPID:** The process ID of a process's parent.
+- **Context Switch:** Switching CPU execution from one task to another.
+- **Scheduler:** Determines which tasks receive CPU execution time.
+- **Concurrency:** Managing multiple tasks during overlapping periods.
+- **Parallelism:** Executing multiple tasks simultaneously.
+- **Race Condition:** A problem where results depend on the timing of concurrent operations.
+- **Deadlock:** A condition where tasks wait indefinitely for resources held by each other.
+- **Mutex:** A locking mechanism that allows only one task to access a shared resource at a time.
+- **Semaphore:** A synchronization mechanism that controls access to shared resources.
+- **Zombie Process:** A terminated process whose exit status has not been collected by its parent.
+- **Orphan Process:** A process whose original parent has terminated.
+- **Signal:** A notification sent to a process to trigger a specific action.
+- **SIGTERM:** Requests that a process terminate gracefully.
+- **SIGKILL:** Forces a process to terminate immediately.
+- **SIGHUP:** A signal commonly used by daemons to reload configuration.
+- **systemd:** A Linux system and service manager.
+- **File Descriptor:** An integer handle representing an open file, socket, or other resource.
+- **Inode:** A filesystem structure that stores file metadata and references to its data.
+- **Symbolic Link:** A special file that references another filesystem path.
+- **Hard Link:** An additional directory entry pointing to the same inode.
+- **Mount Point:** A directory where a filesystem becomes accessible.
+- **Environment Variable:** A named value available to a process and potentially its child processes.
+- **Shell:** An interface used to interact with an operating system.
+- **Cron:** A service used to schedule recurring tasks.
+- **Namespace:** A Linux mechanism that isolates system resources between processes.
+- **cgroups:** A Linux mechanism that accounts for and limits process resource usage.
+- **Capabilities:** Granular Linux privileges that divide traditional root permissions.
+- **SELinux:** A Linux security mechanism that enforces mandatory access control.
+- **AppArmor:** A Linux security mechanism that restricts application behavior using profiles.
+- **seccomp:** A Linux security mechanism that restricts available system calls.
+- **OOM Killer:** A kernel mechanism that terminates processes to recover memory.
+- **OOMKilled:** A container termination status indicating that an out-of-memory condition occurred.
+- **ulimit:** A shell command used to inspect or configure process resource limits.
+
+## 15. CPU, Memory and System Performance
+
+- **CPU Core:** An individual physical processing unit within a CPU.
+- **vCPU:** A virtual processing unit assigned to a virtual machine or workload.
+- **CPU Utilization:** The percentage of CPU time spent performing work.
+- **CPU Load:** The amount of work running or waiting for system resources.
+- **Load Average:** The average number of runnable and uninterruptible tasks over time on Linux.
+- **CPU Throttling:** Restricting CPU execution when a workload exceeds an assigned CPU quota.
+- **CPU Steal:** CPU time taken from a virtual machine by the hypervisor to run other workloads.
+- **I/O Wait:** CPU accounting time spent idle while outstanding disk I/O exists.
+- **RAM:** Volatile memory used to store active data and instructions.
+- **Virtual Memory:** An abstraction that provides processes with their own memory address space.
+- **Swap:** Disk-backed space used to store memory pages when needed.
+- **Paging:** Moving and managing memory in fixed-size units called pages.
+- **Page Fault:** An event triggered when a process accesses a page requiring memory management intervention.
+- **Memory Leak:** Memory that remains allocated even though it is no longer needed.
+- **Memory Pressure:** A condition where available memory is insufficient for current workload demands.
+- **RSS:** The portion of a process's memory currently resident in physical RAM.
+- **VSZ:** The total virtual address space allocated or mapped by a process.
+- **Page Cache:** RAM used to cache filesystem data and improve I/O performance.
+- **Garbage Collection:** Automatically reclaiming memory that applications no longer use.
+- **NUMA:** A memory architecture where access speed depends on the memory's location relative to the CPU.
+- **Resource Contention:** Multiple workloads competing for the same limited resources.
+- **Resource Exhaustion:** A condition where available system resources are depleted.
+- **Bottleneck:** A component that limits overall system performance.
+- **Saturation:** The degree to which a resource has more work than it can efficiently handle.
+- **Capacity Planning:** Estimating future resource requirements based on demand and growth.
+- **Profiling:** Measuring application behavior to identify resource-intensive operations.
+
+## 16. Storage Fundamentals
+
+- **Block Storage:** Storage presented as raw blocks that can be formatted with a filesystem.
+- **File Storage:** Storage accessed through files and directories.
+- **Object Storage:** Storage that manages data as objects with identifiers and metadata.
+- **Filesystem:** A structure used to organize and access data on storage.
+- **Volume:** A logical storage resource presented to a system.
+- **Partition:** A logical division of a storage device.
+- **LVM:** A Linux mechanism for flexible logical volume management.
+- **RAID:** Combines multiple disks to improve performance, redundancy, or both.
+- **RAID 0:** Distributes data across disks for performance without redundancy.
+- **RAID 1:** Mirrors data across disks for redundancy.
+- **RAID 5:** Distributes data and parity across disks and tolerates one disk failure.
+- **RAID 6:** Uses dual parity and tolerates two disk failures.
+- **RAID 10:** Combines disk mirroring and striping.
+- **IOPS:** The number of input/output operations completed per second.
+- **Throughput:** The amount of data transferred per unit of time.
+- **Storage Latency:** The time required to complete a storage operation.
+- **Queue Depth:** The number of outstanding storage operations.
+- **Thin Provisioning:** Allocates physical storage capacity as data is written.
+- **Thick Provisioning:** Reserves storage capacity when a volume is created.
+- **Snapshot:** A point-in-time representation of storage or system state.
+- **Backup:** A recoverable copy of data stored for protection against loss.
+- **Restore:** Recovering data from a backup or snapshot.
+- **Replication:** Maintaining copies of data across multiple storage systems.
+- **Synchronous Replication:** Acknowledges writes after required replicas confirm the operation.
+- **Asynchronous Replication:** Acknowledges writes before all replicas have received them.
+- **Replication Lag:** The delay between primary data changes and their application on replicas.
+- **Copy-on-Write:** Preserves existing data by writing modifications to a new location.
+- **Deduplication:** Eliminates duplicate data to reduce storage consumption.
+- **Data Compression:** Reduces the physical space required to store data.
+- **Storage Tiering:** Places data on different storage classes based on access and performance needs.
+- **Data Durability:** The ability to preserve data without permanent loss.
+- **Data Integrity:** Ensures that data remains accurate and uncorrupted.
+- **CSI:** A standard interface connecting container orchestration platforms to storage providers.
+
+## 17. Database Fundamentals
+
+- **Database:** An organized system for storing and retrieving data.
+- **DBMS:** Software used to manage databases.
+- **Relational Database:** Stores structured data in tables with defined relationships.
+- **NoSQL Database:** A database that uses non-relational data models.
+- **SQL:** A language used to query and manage relational databases.
+- **Schema:** Defines the structure and organization of database objects.
+- **Primary Key:** A field or combination of fields that uniquely identifies a record.
+- **Foreign Key:** A constraint that references a key in another or the same table.
+- **Index:** A data structure that improves query performance at the cost of storage and write overhead.
+- **Transaction:** A logical unit of database operations.
+- **ACID:** A set of properties that ensures reliable database transactions.
+- **Atomicity:** Ensures that all operations in a transaction succeed or none take effect.
+- **Consistency:** Ensures that transactions preserve defined database rules.
+- **Isolation:** Controls how concurrent transactions interact with each other.
+- **Durability:** Ensures committed transactions survive failures.
+- **Commit:** Permanently applies a transaction's changes according to durability guarantees.
+- **Rollback:** Reverses uncommitted transaction changes.
+- **Database Lock:** A mechanism that controls concurrent access to database resources.
+- **Database Deadlock:** Transactions wait indefinitely for locks held by each other.
+- **Transaction Log:** Records database changes for recovery and other database operations.
+- **WAL:** A mechanism that records changes before applying them to persistent data.
+- **Checkpoint:** A recovery milestone that helps limit how much transaction log must be replayed.
+- **Query Execution Plan:** Describes how a database intends to execute a query.
+- **Connection Pool:** A reusable collection of database connections.
+- **Primary Database:** The database instance responsible for authoritative writes.
+- **Read Replica:** A database replica used primarily to serve read operations.
+- **Database Replication:** Copies database changes between instances.
+- **Sharding:** Distributes different portions of data across multiple database instances.
+- **Partitioning:** Divides a database table or dataset into smaller logical segments.
+- **Database Failover:** Transfers database service responsibilities to another instance after failure.
+- **HADR:** A database replication and failover approach supporting high availability and disaster recovery.
+- **PITR:** Restores a database to a specific point in time using backups and transaction logs.
+- **OLTP:** Database workloads optimized for frequent transactional operations.
+- **OLAP:** Database workloads optimized for analytical queries over large datasets.
+- **MVCC:** Manages concurrent transactions using multiple versions of data.
+- **Normalization:** Organizes relational data to reduce redundancy and improve integrity.
+- **Denormalization:** Introduces controlled redundancy to improve read performance.
+
+## 18. Caching Fundamentals
+
+- **Cache:** Temporary storage used to provide faster access to frequently requested data.
+- **Cache Hit:** The requested data is available in the cache.
+- **Cache Miss:** The requested data is not available in the cache.
+- **Cache Hit Ratio:** The percentage of requests successfully served from the cache.
+- **Cache TTL:** The amount of time cached data remains valid.
+- **Cache Invalidation:** Removes or updates cached data when it becomes outdated.
+- **Cache Eviction:** Removes cached entries to free capacity.
+- **Cache-Aside:** The application loads missing data from the source and stores it in the cache.
+- **Read-Through Cache:** The cache automatically retrieves missing data from the underlying source.
+- **Write-Through Cache:** Writes update both the cache and underlying storage before completion.
+- **Write-Back Cache:** Writes are cached first and persisted to underlying storage later.
+- **LRU:** Evicts the least recently used cache entries.
+- **LFU:** Evicts the least frequently used cache entries.
+- **FIFO:** Evicts the oldest inserted cache entries first.
+- **Cache Stampede:** Multiple requests simultaneously attempt to regenerate the same expired cache entry.
+- **Cache Penetration:** Repeated requests for nonexistent data bypass the cache and reach the source.
+- **Cache Avalanche:** Many cache entries expire together, overwhelming the underlying system.
+- **Distributed Cache:** A cache shared across multiple systems or application instances.
+- **Redis:** An in-memory data store commonly used for caching and messaging.
+- **Memcached:** A distributed in-memory key-value caching system.
+
+## 19. Virtualization and Containers
+
+- **Virtualization:** Creates virtual computing resources using underlying physical hardware.
+- **Hypervisor:** Software that creates and manages virtual machines.
+- **Type 1 Hypervisor:** A hypervisor that runs directly on physical hardware.
+- **Type 2 Hypervisor:** A hypervisor that runs on top of a host operating system.
+- **Virtual Machine:** An isolated computing environment with its own guest operating system.
+- **Container:** An isolated process environment that shares the host operating system kernel.
+- **Container Image:** A packaged filesystem and metadata used to create containers.
+- **Container Runtime:** Software responsible for running and managing containers.
+- **Container Registry:** A service used to store and distribute container images.
+- **Image Layer:** A reusable filesystem layer within a container image.
+- **Dockerfile:** A file containing instructions for building a container image.
+- **Docker:** A platform for building, distributing, and running containers.
+- **containerd:** A container runtime that manages container images and execution.
+- **CRI:** The Kubernetes interface used to communicate with container runtimes.
+- **OCI:** Standards that define container image formats and runtime behavior.
+- **Immutable Infrastructure:** Infrastructure that is replaced rather than modified after deployment.
+- **Image Tag:** A mutable or conventionally fixed label identifying a container image version.
+- **Image Digest:** A cryptographic identifier that uniquely identifies image content.
+- **Multi-Stage Build:** A container build technique that separates build dependencies from the final image.
+- **Distroless Image:** A minimal container image containing only application runtime requirements.
+- **Rootless Container:** A container environment that operates without requiring host root privileges.
+- **Live Migration:** Moving a running virtual machine between hosts with minimal interruption.
+- **Resource Overcommitment:** Allocating more virtual resources than physically available.
+
+## 20. Cloud Computing Fundamentals
+
+- **Cloud Computing:** On-demand access to computing resources delivered as services.
+- **IaaS:** Provides infrastructure resources such as virtual machines, storage, and networking.
+- **PaaS:** Provides a managed platform for deploying and running applications.
+- **SaaS:** Provides fully managed software accessed by users.
+- **FaaS:** Executes individual functions without requiring users to manage servers.
+- **Serverless:** A model where the provider manages underlying infrastructure and scaling.
+- **Public Cloud:** Cloud infrastructure operated by a provider for multiple customers.
+- **Private Cloud:** Cloud infrastructure dedicated to a single organization.
+- **Hybrid Cloud:** Combines private infrastructure with public cloud services.
+- **Multi-Cloud:** Uses services from multiple cloud providers.
+- **Region:** A geographic area containing cloud infrastructure.
+- **Availability Zone:** An isolated infrastructure location within a cloud region.
+- **Fault Domain:** A group of resources that may be affected by the same failure.
+- **VPC:** A logically isolated network within a cloud environment.
+- **Public Subnet:** A subnet with routing that permits direct internet connectivity when properly configured.
+- **Private Subnet:** A subnet without direct routing to the public internet.
+- **Internet Gateway:** A component that connects a cloud network to the internet.
+- **NAT Gateway:** Allows private resources to initiate external connections without direct inbound exposure.
+- **VPC Peering:** Connects separate virtual private networks through private routing.
+- **Private Endpoint:** Provides private network access to a cloud service.
+- **Bastion Host:** A controlled entry point used to access private infrastructure.
+- **Managed Service:** A service whose underlying infrastructure is operated by the provider.
+- **Shared Responsibility Model:** Defines security and operational responsibilities between provider and customer.
+- **Cloud Quota:** A provider-defined limit on resource usage.
+- **Elasticity:** Automatically adjusts resources to match changing demand.
+- **Scalability:** The ability of a system to handle increasing workloads.
+- **Vertical Scaling:** Increases the resources available to an existing instance.
+- **Horizontal Scaling:** Adds more instances to distribute workload.
+- **Autoscaling:** Automatically adjusts capacity based on demand or defined metrics.
+- **Spot Instance:** Discounted compute capacity that may be interrupted by the provider.
+- **FinOps:** A practice that improves financial accountability and cloud resource efficiency.
+
+## 21. Distributed Systems Fundamentals
+
+- **Distributed System:** Independent computing systems working together through network communication.
+- **Monolith:** An application deployed as a single integrated unit.
+- **Microservices:** An architecture composed of independently deployable services.
+- **Service Discovery:** Automatically locating available service instances.
+- **Service Registry:** A directory containing information about available service instances.
+- **Stateless Service:** A service that does not depend on locally stored client session state.
+- **Stateful Service:** A service that maintains state across requests or executions.
+- **Single Source of Truth:** The authoritative source for a specific set of information.
+- **Consistency:** Defines how distributed systems expose data updates to clients.
+- **Strong Consistency:** In its linearizable form, reads observe the latest completed write.
+- **Eventual Consistency:** Replicas converge to the same state when updates stop.
+- **Consensus:** A mechanism that allows distributed nodes to agree on a value or state.
+- **Quorum:** The minimum number of participating nodes required to complete an operation.
+- **Raft:** A consensus algorithm used to maintain a replicated log across distributed nodes.
+- **Leader Election:** The process of selecting a node to coordinate distributed operations.
+- **Leader-Follower Architecture:** A model where a leader coordinates operations and followers replicate state.
+- **Split Brain:** A failure where multiple nodes independently believe they are the authoritative leader.
+- **Heartbeat:** A periodic signal used to indicate that a component is alive.
+- **Distributed Lock:** A mechanism that coordinates exclusive access across multiple systems.
+- **Lease:** A time-limited grant of ownership or access to a resource.
+- **Fencing:** Prevents an outdated or failed node from accessing shared resources.
+- **CAP Theorem:** During a network partition, a distributed system must trade off consistency and availability.
+- **PACELC Theorem:** Extends CAP by describing consistency and latency trade-offs during normal operation.
+- **Fan-Out:** Distributes a single operation across multiple downstream services.
+- **Fan-In:** Aggregates results from multiple sources into a single operation.
+- **Hot Partition:** A data partition receiving disproportionately high traffic.
+- **Hotspot:** A component or resource experiencing unusually concentrated demand.
+- **Clock Skew:** A difference between the clocks of distributed systems.
+- **Clock Drift:** The gradual divergence of system clocks over time.
+- **Thundering Herd:** Many clients or processes simultaneously competing for the same resource.
+- **At-Most-Once Delivery:** A message is delivered zero or one time.
+- **At-Least-Once Delivery:** A message is delivered one or more times under the delivery guarantee.
+- **Exactly-Once Processing:** Ensures an operation has one observable effect within a defined system boundary.
+
+## 22. Resilience and Fault Tolerance
+
+- **Reliability:** The ability of a system to perform its intended function correctly over time.
+- **Availability:** The proportion of time a service is accessible and usable.
+- **High Availability (HA):** Minimizes downtime through redundancy and automated recovery.
+- **Fault Tolerance:** Continues operating correctly despite specified component failures.
+- **Resilience:** The ability to withstand failures and recover from disruptions.
+- **Redundancy:** Provides additional components to reduce dependency on individual resources.
+- **Single Point of Failure (SPOF):** A component whose failure can disrupt the entire service.
+- **Blast Radius:** The extent of systems or users affected by a failure.
+- **Failure Domain:** A group of resources that can fail together.
+- **Failover:** Transfers service responsibilities from a failed component to another component.
+- **Failback:** Returns service responsibilities to the original component after recovery.
+- **Active-Active:** Multiple instances simultaneously serve production traffic.
+- **Active-Passive:** A standby instance takes over when the active instance fails.
+- **N+1 Redundancy:** Provides one additional component beyond the minimum required capacity.
+- **Self-Healing:** Automatically detects failures and restores healthy operation.
+- **Retry:** Repeats a failed operation when recovery may be possible.
+- **Exponential Backoff:** Progressively increases the delay between retry attempts.
+- **Jitter:** Adds randomness to retry delays to prevent synchronized requests.
+- **Retry Storm:** Excessive retries that increase load and worsen an existing failure.
+- **Circuit Breaker:** Temporarily stops requests to an unhealthy dependency.
+- **Bulkhead Pattern:** Isolates resources so one failure cannot consume the entire system.
+- **Graceful Degradation:** Maintains essential functionality when some features become unavailable.
+- **Load Shedding:** Rejects or drops excess requests to protect system stability.
+- **Timeout:** Limits how long an operation is allowed to wait.
+- **Deadline:** Defines the latest time by which an operation must complete.
+- **Cascading Failure:** A failure that spreads from one component to other dependent components.
+- **Chaos Engineering:** Intentionally introduces controlled failures to validate system resilience.
+- **Fault Injection:** Deliberately introduces specific errors to test system behavior.
+- **Disaster Recovery (DR):** Restores services and data after a major disruption.
+- **Business Continuity:** Maintains critical business operations during disruptions.
+- **RTO:** The maximum acceptable time required to restore a service after disruption.
+- **RPO:** The maximum acceptable amount of data loss measured in time.
+- **MTBF:** The average operating time between failures of a repairable system.
+- **MTTR:** The average time required to repair or restore a failed system.
+- **MTTD:** The average time required to detect a failure.
+- **MTTA:** The average time required to acknowledge an incident.
+- **Backup Retention:** The period during which backup data is preserved.
+- **Recovery Testing:** Verifies that recovery procedures and backups work as expected.
+
+## 23. Performance and Scalability
+
+- **Latency:** The time required to complete an operation.
+- **Response Time:** The total time between sending a request and receiving its response.
+- **Throughput:** The amount of work completed per unit of time.
+- **Bandwidth:** The maximum data transfer capacity of a communication channel.
+- **RPS:** The number of requests processed per second.
+- **QPS:** The number of queries processed per second.
+- **TPS:** The number of transactions processed per second.
+- **P50:** The latency value at or below which 50% of observations fall.
+- **P95:** The latency value at or below which 95% of observations fall.
+- **P99:** The latency value at or below which 99% of observations fall.
+- **Tail Latency:** The high-latency portion of a response time distribution.
+- **Network Jitter:** Variation in network packet delay.
+- **Packet Loss:** Network packets that fail to reach their destination.
+- **RTT:** The time required for data to travel to a destination and receive a response.
+- **Head-of-Line Blocking:** A delayed operation prevents other operations from progressing.
+- **Cold Start:** The initial delay required to initialize an inactive application or environment.
+- **Warm Start:** Starting work using an already initialized or partially prepared environment.
+- **Load Testing:** Measures system behavior under expected workload levels.
+- **Stress Testing:** Evaluates system behavior beyond normal operating limits.
+- **Spike Testing:** Evaluates system behavior during sudden workload increases.
+- **Soak Testing:** Evaluates system stability under sustained workload over time.
+- **Benchmarking:** Measures performance against a defined workload or reference.
+- **Capacity Headroom:** Additional available capacity reserved for unexpected demand.
+- **Little's Law:** Average work in a stable system equals throughput multiplied by average time spent in the system.
+- **Amdahl's Law:** Overall performance improvement is limited by the portion of work that cannot be accelerated.
+- **Queueing:** Holding incoming work until processing resources become available.
+
+## 24. Deployment and Release Strategies
+
+- **Deployment:** The process of making a software version available in an environment.
+- **Release:** Making new software functionality available to its intended users.
+- **Rolling Update:** Gradually replaces existing instances with a new version.
+- **Blue-Green Deployment:** Switches traffic between two separate application environments.
+- **Canary Deployment:** Releases a new version to a small portion of production traffic first.
+- **Recreate Deployment:** Terminates the existing version before starting the new version.
+- **A/B Testing:** Compares different application variants using selected user groups.
+- **Shadow Deployment:** Sends copies of production traffic to a new version without using its responses.
+- **Feature Flag:** Enables or disables functionality without requiring a new deployment.
+- **Progressive Delivery:** Gradually releases changes while monitoring their impact.
+- **Rollback:** Restores a previous known-good software version or configuration.
+- **Roll Forward:** Resolves a failed deployment by releasing a corrected version.
+- **Smoke Test:** Performs basic checks to verify that critical functionality works.
+- **Regression Test:** Verifies that existing functionality still works after changes.
+- **Integration Test:** Verifies that multiple components work together correctly.
+- **End-to-End Test:** Validates a complete workflow from the user's perspective.
+- **Artifact:** A packaged output produced by a software build process.
+- **Infrastructure as Code:** Manages infrastructure through version-controlled code or configuration.
+- **Configuration Management:** Maintains consistent system configuration across environments.
+- **Configuration Drift:** Differences between actual system configuration and its desired state.
+- **Declarative Configuration:** Defines the desired system state rather than individual execution steps.
+- **Imperative Configuration:** Defines the specific steps required to achieve a system state.
+- **Reconciliation:** Continuously compares actual state with desired state and corrects differences.
+- **GitOps:** Uses Git as the authoritative source for declarative system configuration.
+- **Shift Left:** Moves testing and security checks earlier in the development lifecycle.
+- **Shift Right:** Uses production testing and monitoring to validate real-world behavior.
+
+## 25. Observability and Telemetry Fundamentals
+
+- **Telemetry:** Data collected from systems to understand their behavior and health.
+- **Metric:** A numerical measurement collected over time.
+- **Log:** A recorded event describing system or application activity.
+- **Trace:** A record of a request's journey through multiple components.
+- **Span:** An individual operation within a distributed trace.
+- **Trace ID:** A unique identifier shared by spans belonging to the same trace.
+- **Correlation ID:** An identifier used to associate related events across systems.
+- **Instrumentation:** Adding mechanisms to applications that generate telemetry.
+- **Exporter:** A component that exposes or sends telemetry to a monitoring system.
+- **Collector:** A component that receives, processes, and forwards telemetry.
+- **Scraping:** Periodically retrieving metrics from monitored endpoints.
+- **Push Model:** Applications or agents actively send telemetry to a monitoring system.
+- **Pull Model:** A monitoring system periodically retrieves telemetry from targets.
+- **Counter:** A cumulative metric that increases until it is reset.
+- **Gauge:** A metric that can increase or decrease over time.
+- **Histogram:** A metric that records observations within configurable value ranges.
+- **Summary:** A metric that records observations and may calculate client-side quantiles.
+- **Time Series:** A sequence of timestamped measurements.
+- **Cardinality:** The number of unique time series or distinct label combinations.
+- **High Cardinality:** A large number of unique label combinations that can increase monitoring costs.
+- **Sampling:** Collecting a subset of telemetry to reduce processing and storage overhead.
+- **Aggregation:** Combining multiple measurements into summarized values.
+- **Baseline:** A reference representing expected system behavior.
+- **Anomaly:** A deviation from expected system behavior.
+- **Threshold:** A predefined value used to identify abnormal conditions.
+- **Synthetic Monitoring:** Simulates user interactions to verify service behavior.
+- **Real User Monitoring:** Measures performance experienced by actual users.
+- **Health Endpoint:** An endpoint that reports application or service health.
+- **Liveness Check:** Determines whether an application should be restarted.
+- **Readiness Check:** Determines whether an application is ready to receive traffic.
+- **Startup Check:** Determines whether an application has completed its startup process.
+
+## 26. Essential Linux Troubleshooting Commands
+
+- **ping:** Tests basic IP reachability using ICMP.
+- **traceroute:** Identifies network hops toward a destination.
+- **mtr:** Continuously measures network path latency and packet loss.
+- **curl:** Sends requests to network services and inspects their responses.
+- **wget:** Downloads files from network resources.
+- **dig:** Queries DNS records and DNS servers.
+- **nslookup:** Performs DNS name and address lookups.
+- **host:** Performs simple DNS lookups.
+- **ip addr:** Displays network interfaces and IP addresses.
+- **ip route:** Displays or manages routing information.
+- **ip neigh:** Displays neighboring devices and address mappings.
+- **ss:** Displays network sockets and connection states.
+- **netstat:** A legacy command for inspecting network connections and statistics.
+- **nc:** Tests network connectivity and transfers data over TCP or UDP.
+- **tcpdump:** Captures and inspects network packets.
+- **Wireshark:** A graphical tool used to analyze network packets.
+- **openssl s_client:** Tests TLS connections and inspects certificates.
+- **ethtool:** Displays or configures network interface settings.
+- **top:** Displays running processes and system resource usage.
+- **htop:** Provides an interactive process and resource monitoring interface.
+- **ps:** Displays information about running processes.
+- **pstree:** Displays processes in a hierarchical tree.
+- **uptime:** Displays system uptime and load averages.
+- **free:** Displays memory and swap usage.
+- **vmstat:** Reports memory, CPU, process, and system activity.
+- **iostat:** Reports CPU and storage I/O statistics.
+- **mpstat:** Reports CPU utilization statistics.
+- **pidstat:** Reports resource usage for individual processes.
+- **sar:** Collects and reports historical system performance statistics.
+- **df:** Displays filesystem capacity and available space.
+- **df -i:** Displays filesystem inode usage.
+- **du:** Estimates disk space used by files and directories.
+- **lsblk:** Displays block storage devices.
+- **blkid:** Displays block device identifiers and filesystem types.
+- **findmnt:** Displays mounted filesystems.
+- **lsof:** Lists open files, sockets, and associated processes.
+- **strace:** Traces system calls and signals generated by a process.
+- **perf:** Profiles Linux system and application performance.
+- **dmesg:** Displays kernel messages and hardware-related events.
+- **journalctl:** Queries logs collected by the systemd journal.
+- **systemctl:** Manages systemd services and units.
+- **kill:** Sends signals to processes.
+- **nice:** Starts a process with an adjusted scheduling priority.
+- **renice:** Changes the scheduling priority of an existing process.
+- **grep:** Searches text for matching patterns.
+- **awk:** Processes and extracts structured text.
+- **sed:** Transforms text using stream-based editing.
+- **find:** Searches for files based on specified conditions.
+- **tail -f:** Continuously displays newly appended file content.
+- **jq:** Processes and filters JSON data.
+- **yq:** Processes and filters YAML data.
+- **chmod:** Changes filesystem permissions.
+- **chown:** Changes file ownership.
+- **rsync:** Efficiently synchronizes files between locations.
+- **tar:** Packages and extracts file archives.
+- **iptables:** Manages Linux packet filtering and NAT rules.
+- **nftables:** A modern Linux framework for packet filtering and NAT.
+- **conntrack:** Inspects and manages tracked network connections.
+
+## 27. Essential Senior SRE Troubleshooting Principles
+
+- **Define the Problem:** Identify the affected service, symptoms, scope, and business impact.
+- **Establish a Timeline:** Determine when the issue started and what changed around that time.
+- **Check Recent Changes:** Investigate deployments, configuration changes, and infrastructure modifications.
+- **Measure Before Acting:** Collect evidence before making potentially disruptive changes.
+- **Isolate the Failure:** Determine whether the problem originates in the client, network, application, database, or infrastructure.
+- **Follow the Request Path:** Trace communication from the client through every dependency.
+- **Check Dependencies:** Verify that downstream services and external dependencies are healthy.
+- **Compare Healthy and Unhealthy Systems:** Identify meaningful differences between working and failing environments.
+- **Form a Hypothesis:** Create a testable explanation based on available evidence.
+- **Validate the Hypothesis:** Perform targeted tests to confirm or reject the suspected cause.
+- **Mitigate First:** Restore service availability before performing deeper root cause analysis when necessary.
+- **Preserve Evidence:** Collect relevant logs, metrics, and system state before restarting or replacing components.
+- **Avoid Random Changes:** Make controlled changes with a clear purpose and expected outcome.
+- **Minimize Blast Radius:** Limit troubleshooting actions to the smallest affected scope.
+- **Validate Recovery:** Confirm service health, user experience, and relevant metrics after mitigation.
+- **Root Cause Analysis:** Identifies underlying causes and contributing factors rather than only symptoms.
+- **Corrective Action:** Addresses an identified problem to reduce the likelihood of recurrence.
+- **Preventive Action:** Reduces the likelihood or impact of future failures.
+- **Runbook:** A documented procedure for performing operational or troubleshooting tasks.
+- **Playbook:** A documented response strategy for handling specific operational scenarios.
+- **Automation:** Replaces repeatable manual operations with reliable software-driven processes.
