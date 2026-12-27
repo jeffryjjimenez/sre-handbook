@@ -1,173 +1,1549 @@
+
 # Debugging TCP Handshake Failures
 
-TCP connectivity issues are extremely common in distributed systems.
-
-Senior SREs must be able to diagnose **why a TCP connection fails**.
-
----
-
-# 1. TCP Three-Way Handshake
-
-A TCP connection starts with three packets.
-
-Client → SYN
-Server → SYN-ACK
-Client → ACK
-
-After this, the connection becomes **ESTABLISHED**.
+A practical troubleshooting guide for Site Reliability Engineers,
+DevOps Engineers, and Platform Engineers operating production systems.
 
 ---
 
-# 2. Viewing Connections
+## 1. TCP Three-Way Handshake
 
-Show active connections.
+TCP establishes a reliable connection using a three-way handshake.
+
+    Client                         Server
+       |                              |
+       |------------ SYN ------------>|
+       |<--------- SYN-ACK -----------|
+       |------------ ACK ------------>|
+       |                              |
+       |        ESTABLISHED           |
+
+- SYN: Client requests a connection.
+- SYN-ACK: Server acknowledges the request and responds.
+- ACK: Client acknowledges the server response.
+- ESTABLISHED: The TCP connection is ready to exchange data.
+
+TCP connectivity does not guarantee application availability.
+
+---
+
+## 2. TCP Flags
+
+| Flag | Description |
+|---|---|
+| SYN | Initiates a connection. |
+| ACK | Acknowledges received data or control segments. |
+| FIN | Requests graceful connection termination. |
+| RST | Immediately resets or rejects a connection. |
+| PSH | Requests prompt delivery of buffered data. |
+| URG | Indicates urgent data. |
+| ECE | Signals Explicit Congestion Notification. |
+| CWR | Indicates that the sender reduced its congestion window. |
+
+---
+
+## 3. Common TCP States
+
+| State | Description |
+|---|---|
+| LISTEN | Server is waiting for incoming connections. |
+| SYN_SENT | Client sent a SYN and is waiting for a response. |
+| SYN_RECV | Server sent SYN-ACK and is waiting for the final ACK. |
+| ESTABLISHED | Connection is established and can exchange data. |
+| FIN_WAIT_1 | Local endpoint initiated connection termination. |
+| FIN_WAIT_2 | Local FIN was acknowledged; waiting for remote FIN. |
+| CLOSE_WAIT | Remote endpoint closed its side; local application must close. |
+| LAST_ACK | Waiting for acknowledgment of the local FIN. |
+| CLOSING | Both endpoints initiated termination. |
+| TIME_WAIT | Connection closed; TCP temporarily retains its state. |
+| CLOSED | No active TCP connection exists. |
+
+---
+
+## 4. Viewing TCP Connections
+
+Display all TCP sockets:
 
 ```bash
 ss -ant
 ```
 
-Example states:
-
-LISTEN
-SYN_SENT
-SYN_RECV
-ESTABLISHED
-TIME_WAIT
-
----
-
-# 3. Common TCP States
-
-LISTEN
-Server waiting for connections.
-
-SYN_SENT
-Client initiated connection.
-
-SYN_RECV
-Server received SYN.
-
-ESTABLISHED
-Connection active.
-
-TIME_WAIT
-Connection closing.
-
----
-
-# 4. Check Listening Ports
-
-Verify service is listening.
+Display established connections:
 
 ```bash
-ss -lntp
+ss -nt state established
 ```
 
----
-
-# 5. Test Port Connectivity
-
-Use netcat.
+Display incomplete outgoing connections:
 
 ```bash
-nc -vz host 443
+ss -nt state syn-sent
 ```
 
-Example result:
-
-Connection successful.
-
----
-
-# 6. Capture Packets
-
-Use tcpdump to inspect handshake.
+Display incomplete incoming connections:
 
 ```bash
-tcpdump -i eth0 port 443
+ss -nt state syn-recv
 ```
 
-Look for:
-
-SYN
-SYN-ACK
-ACK
-
-Missing SYN-ACK often indicates firewall blocking.
-
----
-
-# 7. Common TCP Failures
-
-## Service Not Listening
-
-Check:
+Display connections waiting for application closure:
 
 ```bash
-ss -lntp
+ss -nt state close-wait
 ```
 
----
-
-## Firewall Blocking Traffic
-
-Check firewall rules.
+Display TCP statistics and timers:
 
 ```bash
-iptables -L
-```
-
----
-
-## Network Routing Issues
-
-Check routing.
-
-```bash
-ip route
-```
-
----
-
-## Load Balancer Misconfiguration
-
-Verify backend health.
-
----
-
-# 8. SYN Flood
-
-A SYN flood is a denial of service attack.
-
-Symptoms:
-
-Many connections stuck in SYN_RECV.
-
-Check using:
-
-```bash
+ss -nti
+ss -nto
 ss -s
 ```
 
 ---
 
-# 9. Advanced Debugging
+## 5. Check Listening Ports
 
-Capture traffic.
+Verify that the application is listening.
 
 ```bash
-tcpdump -nn host example.com
+sudo ss -lntp
 ```
 
-Analyze packets using Wireshark.
+Check a specific port:
+
+```bash
+sudo ss -lntp 'sport = :443'
+```
+
+Alternative:
+
+```bash
+sudo lsof -nP -iTCP:443 -sTCP:LISTEN
+```
+
+### Listening Addresses
+
+| Address | Meaning |
+|---|---|
+| 127.0.0.1:443 | Accessible only through local IPv4 loopback. |
+| 0.0.0.0:443 | Listening on all local IPv4 interfaces. |
+| 192.168.1.10:443 | Listening on a specific local address. |
+| [::]:443 | Listening on IPv6 wildcard; IPv4 support depends on configuration. |
+
+A service listening only on localhost cannot normally accept
+connections directly from remote clients.
 
 ---
 
-# Conclusion
+## 6. Test TCP Connectivity
 
-Understanding TCP handshake behavior is essential for diagnosing:
+Use netcat:
 
-* connection failures
-* load balancer issues
-* firewall problems
-* latency problems
+```bash
+nc -vz -w 5 example.com 443
+```
+
+Test a specific IP:
+
+```bash
+nc -vz -w 5 192.168.1.10 443
+```
+
+### Possible Results
+
+| Result | Meaning |
+|---|---|
+| Connection succeeded | TCP handshake completed. |
+| Connection refused | Connection was actively rejected, commonly with RST. |
+| Connection timed out | TCP handshake did not complete before the timeout. |
+| No route to host | Routing failure or an unreachable response. |
+| Network is unreachable | No usable route to the destination network. |
+
+Netcat validates TCP connectivity, not application functionality.
+
+---
+
+## 7. Connection Refused vs. Connection Timeout
+
+### Connection Refused
+
+    Client                         Server
+       |------------ SYN ------------>|
+       |<----------- RST -------------|
+
+Common causes:
+
+- Application is not listening.
+- Incorrect destination port.
+- Service is bound to the wrong interface.
+- Firewall actively rejects the connection.
+- Load balancer or proxy rejects the connection.
+
+Check:
+
+```bash
+sudo ss -lntp
+systemctl status nginx
+```
+
+### Connection Timeout
+
+    Client                         Server
+       |------------ SYN ------------>|
+       |                              |
+       |------------ SYN ------------>|
+       |                              |
+       |------------ SYN ------------>|
+       |                              |
+       |           TIMEOUT            |
+
+Common causes:
+
+- Firewall silently drops packets.
+- Security group blocks traffic.
+- Incorrect routing.
+- NetworkPolicy blocks traffic.
+- Destination is unavailable.
+- Packet loss.
+- Server or network resource exhaustion.
+
+A timeout does not identify the root cause by itself.
+
+---
+
+## 8. DNS Resolution
+
+Before investigating TCP, verify that the hostname resolves correctly.
+
+```bash
+dig example.com
+dig +short example.com
+getent ahosts example.com
+```
+
+Compare hostname and IP connectivity:
+
+```bash
+nc -vz -w 5 example.com 443
+nc -vz -w 5 192.168.1.10 443
+```
+
+If IP connectivity works but hostname connectivity fails,
+investigate DNS resolution and returned addresses.
+
+Also check IPv4 versus IPv6 connectivity:
+
+```bash
+curl -4 -v https://example.com
+curl -6 -v https://example.com
+```
+
+---
+
+## 9. Capture TCP Packets
+
+Capture traffic on all interfaces:
+
+```bash
+sudo tcpdump -i any -nn 'tcp port 443'
+```
+
+Capture traffic for a specific host:
+
+```bash
+sudo tcpdump -i any -nn 'host 192.168.1.10 and tcp port 443'
+```
+
+Capture packets on a specific interface:
+
+```bash
+sudo tcpdump -i eth0 -nn 'tcp port 443'
+```
+
+Save packets for Wireshark analysis:
+
+```bash
+sudo tcpdump -i any -nn -s 0 -w tcp-debug.pcap \
+'host 192.168.1.10 and tcp port 443'
+```
+
+Read a saved capture:
+
+```bash
+tcpdump -nn -r tcp-debug.pcap
+```
+
+### Common tcpdump Flags
+
+| Output | TCP Flag |
+|---|---|
+| [S] | SYN |
+| [S.] | SYN-ACK |
+| [.] | ACK |
+| [P.] | PSH-ACK |
+| [F.] | FIN-ACK |
+| [R] | RST |
+| [R.] | RST-ACK |
+
+---
+
+## 10. Successful Handshake Example
+
+    10.0.0.10.53000 > 10.0.0.20.443: Flags [S]
+    10.0.0.20.443 > 10.0.0.10.53000: Flags [S.]
+    10.0.0.10.53000 > 10.0.0.20.443: Flags [.]
+
+Interpretation:
+
+- Client sends SYN from ephemeral port 53000.
+- Server responds with SYN-ACK from port 443.
+- Client sends ACK.
+- TCP handshake completes successfully.
+
+---
+
+## 11. Handshake Failure Scenarios
+
+### Scenario A: SYN Without SYN-ACK
+
+    Client ---- SYN ----> Server
+    Client ---- SYN ----> Server
+    Client ---- SYN ----> Server
+
+Possible causes:
+
+- Firewall dropping traffic.
+- Routing problems.
+- Destination unavailable.
+- Packet loss.
+- Server backlog exhaustion.
+
+### Scenario B: SYN Followed by RST
+
+    Client ---- SYN ----> Server
+    Client <--- RST ----- Server
+
+Possible causes:
+
+- Port is not listening.
+- Firewall actively rejects traffic.
+- Proxy or load balancer rejects traffic.
+
+### Scenario C: SYN-ACK Without Final ACK
+
+    Client ---- SYN ----> Server
+    Client <-- SYN-ACK -- Server
+    Client <-- SYN-ACK -- Server
+
+Possible causes:
+
+- Return-path routing problem.
+- Client-side firewall.
+- Asymmetric routing.
+- Packet loss.
+- Client unavailable.
+
+### Scenario D: Handshake Completes, Application Fails
+
+    Client ---- SYN ----> Server
+    Client <-- SYN-ACK -- Server
+    Client ---- ACK ----> Server
+    Client ---- DATA ---> Server
+    Client <--- RST ----- Server
+
+Possible causes:
+
+- Application failure.
+- TLS negotiation failure.
+- Proxy configuration.
+- Application timeout.
+- Backend connection failure.
+
+The TCP handshake succeeded; investigate higher layers.
+
+---
+
+## 12. Capture Traffic on Both Endpoints
+
+Capturing packets on both endpoints helps isolate where traffic fails.
+
+### Client
+
+```bash
+sudo tcpdump -i any -nn 'host SERVER_IP and tcp port 443'
+```
+
+### Server
+
+```bash
+sudo tcpdump -i any -nn 'host CLIENT_IP and tcp port 443'
+```
+
+### Interpretation
+
+| Client Capture | Server Capture | Investigation |
+|---|---|---|
+| SYN sent | No SYN received | Forward network path. |
+| SYN sent | SYN received, no response | Server firewall, TCP stack, or resource exhaustion. |
+| No SYN-ACK received | SYN-ACK sent | Return network path. |
+| SYN-ACK received, no ACK sent | SYN-ACK sent | Client TCP stack or firewall. |
+| ACK sent | ACK not received | Forward path packet loss or filtering. |
+| Handshake complete | Handshake complete | TLS or application layer. |
+
+Account for NAT, proxies, and load balancers when selecting
+capture filters.
+
+---
+
+## 13. Routing Troubleshooting
+
+Display routing tables:
+
+```bash
+ip route
+```
+
+Check the route to a specific destination:
+
+```bash
+ip route get 192.168.1.10
+```
+
+Display policy routing rules:
+
+```bash
+ip rule show
+ip route show table all
+```
+
+Display network interfaces:
+
+```bash
+ip -br addr
+ip link
+ip -s link
+```
+
+Check neighbor resolution:
+
+```bash
+ip neigh
+```
+
+Test the network path:
+
+```bash
+ping -c 4 192.168.1.10
+traceroute 192.168.1.10
+mtr -rw -c 10 192.168.1.10
+```
+
+Test the path using TCP:
+
+```bash
+sudo traceroute -T -p 443 192.168.1.10
+```
+
+ICMP connectivity does not guarantee TCP connectivity.
+
+Intermediate routers may rate-limit or ignore diagnostic probes.
+
+---
+
+## 14. Asymmetric Routing
+
+Asymmetric routing occurs when outgoing and returning traffic
+follow different network paths.
+
+    Client ---> Firewall A ---> Server
+    Client <--- Firewall B <--- Server
+
+Asymmetric routing is not inherently incorrect, but stateful
+firewalls may drop packets when they cannot track both directions.
+
+Check:
+
+```bash
+ip route
+ip route get DESTINATION_IP
+ip rule show
+```
+
+Check reverse path filtering:
+
+```bash
+sysctl net.ipv4.conf.all.rp_filter
+sysctl net.ipv4.conf.default.rp_filter
+```
+
+Capture packets on both endpoints.
+
+Do not disable reverse path filtering without understanding
+the security and routing implications.
+
+---
+
+## 15. Firewall Troubleshooting
+
+### iptables
+
+```bash
+sudo iptables -L -n -v
+sudo iptables -S
+sudo iptables -t nat -L -n -v
+```
+
+### nftables
+
+```bash
+sudo nft list ruleset
+```
+
+### firewalld
+
+```bash
+sudo firewall-cmd --list-all
+```
+
+### UFW
+
+```bash
+sudo ufw status verbose
+```
+
+### Common Firewall Behaviors
+
+| Action | Behavior |
+|---|---|
+| ACCEPT | Allows traffic. |
+| DROP | Silently discards traffic. |
+| REJECT | Rejects traffic with an explicit response. |
+
+Also investigate external controls:
+
+- Cloud security groups.
+- Network ACLs.
+- Kubernetes NetworkPolicies.
+- External firewalls.
+- Load balancer access rules.
+
+Never flush production firewall rules as a troubleshooting step.
+
+---
+
+## 16. Load Balancer Troubleshooting
+
+A load balancer distributes traffic across backend servers.
+
+    Client
+       |
+    Load Balancer
+       |
+    Backend Servers
+
+A full-proxy load balancer may establish separate TCP connections
+with the client and the backend.
+
+### Common Problems
+
+- Incorrect listener port.
+- Unhealthy backend targets.
+- Incorrect backend port.
+- Firewall blocking backend traffic.
+- Incorrect health check configuration.
+- Backend connection timeout.
+- Connection limits.
+- TLS termination misconfiguration.
+- Idle timeout mismatch.
+
+### Troubleshooting
+
+1. Test connectivity to the load balancer.
+2. Verify the listener configuration.
+3. Check backend health.
+4. Test backend connectivity directly when permitted.
+5. Review load balancer metrics and logs.
+6. Capture traffic on the relevant network segments.
+
+A healthy frontend connection does not guarantee
+backend availability.
+
+---
+
+## 17. TCP Retransmissions
+
+A retransmission occurs when TCP resends a segment that it
+believes was lost or not acknowledged.
+
+Common causes:
+
+- Network congestion.
+- Packet loss.
+- Interface errors.
+- Firewall drops.
+- Routing problems.
+- Receiver or network overload.
+
+Check TCP statistics:
+
+```bash
+ss -nti
+nstat -az | grep -i retrans
+sar -n TCP,ETCP 1 5
+```
+
+Check interface statistics:
+
+```bash
+ip -s link
+sudo ethtool -S eth0
+```
+
+Repeated SYN retransmissions indicate that connection
+establishment is not progressing normally.
+
+Retransmissions do not automatically identify where packets
+were lost.
+
+---
+
+## 18. TCP Connection Backlogs
+
+Linux maintains queues for incoming TCP connections.
+
+### SYN Backlog
+
+Tracks incomplete connections waiting for handshake completion.
+
+### Accept Queue
+
+Tracks established connections waiting for the application
+to accept them.
+
+Check listening socket queues:
+
+```bash
+ss -lnt
+```
+
+For listening TCP sockets:
+
+- Recv-Q: Current number of connections waiting to be accepted.
+- Send-Q: Configured maximum accept backlog.
+
+Check kernel configuration:
+
+```bash
+sysctl net.core.somaxconn
+sysctl net.ipv4.tcp_max_syn_backlog
+sysctl net.ipv4.tcp_syncookies
+```
+
+Check queue overflow statistics:
+
+```bash
+nstat -az | grep -E \
+'ListenOverflows|ListenDrops|Syncookies'
+```
+
+### Common Causes of Backlog Exhaustion
+
+- Application cannot accept connections fast enough.
+- Sudden traffic spikes.
+- CPU saturation.
+- Application thread exhaustion.
+- Excessive incoming connections.
+
+Do not increase backlog settings without identifying
+the underlying bottleneck.
+
+---
+
+## 19. SYN Flood
+
+A SYN flood is a denial-of-service attack that attempts to
+consume resources associated with incomplete TCP connections.
+
+### Possible Symptoms
+
+- Large number of SYN_RECV connections.
+- Increasing connection timeouts.
+- SYN backlog pressure.
+- Increasing SYN cookie counters.
+- Reduced service availability.
+
+### Investigation
+
+```bash
+ss -s
+ss -nt state syn-recv
+ss -Hnt state syn-recv | wc -l
+```
+
+Check TCP counters:
+
+```bash
+nstat -az | grep -E \
+'Syncookies|ListenDrops|ListenOverflows'
+```
+
+Check SYN cookie configuration:
+
+```bash
+sysctl net.ipv4.tcp_syncookies
+```
+
+### Mitigation Options
+
+- Upstream DDoS protection.
+- Load balancer protection.
+- Appropriate connection rate limiting.
+- SYN cookies.
+- Capacity improvements when appropriate.
+
+A high SYN_RECV count alone does not prove an attack.
+
+Compare traffic patterns with normal production behavior.
+
+---
+
+## 20. Connection Tracking (Conntrack)
+
+Conntrack is a Linux kernel mechanism that tracks network
+connection state for stateful filtering and NAT.
+
+Conntrack exhaustion can prevent new connections even when
+existing connections continue working.
+
+Check current usage:
+
+```bash
+sysctl net.netfilter.nf_conntrack_count
+sysctl net.netfilter.nf_conntrack_max
+```
+
+Check connection tracking statistics:
+
+```bash
+sudo conntrack -S
+```
+
+Check kernel logs:
+
+```bash
+sudo journalctl -k | grep -i conntrack
+```
+
+Example error:
+
+    nf_conntrack: table full, dropping packet
+
+Common causes:
+
+- High connection volume.
+- Excessive short-lived connections.
+- NAT gateway saturation.
+- Insufficient connection tracking capacity.
+
+Investigate connection patterns before increasing limits.
+
+---
+
+## 21. Ephemeral Port Exhaustion
+
+Ephemeral ports are temporary source ports assigned to
+outgoing connections.
+
+Port exhaustion can prevent applications from creating
+new outbound TCP connections.
+
+Check the local ephemeral port range:
+
+```bash
+sysctl net.ipv4.ip_local_port_range
+```
+
+Check socket statistics:
+
+```bash
+ss -s
+ss -Hnt state time-wait | wc -l
+```
+
+Possible symptoms:
+
+- Cannot assign requested address.
+- Intermittent outbound connection failures.
+- Large numbers of short-lived connections.
+- NAT or SNAT port allocation failures.
+
+Common solutions:
+
+- Connection pooling.
+- HTTP keep-alive.
+- Reducing unnecessary connection creation.
+- Reviewing NAT capacity.
+- Adjusting port allocation when justified.
+
+A high TIME_WAIT count does not automatically mean
+ephemeral ports are exhausted.
+
+---
+
+## 22. File Descriptor Exhaustion
+
+TCP sockets consume file descriptors.
+
+An application that reaches its file descriptor limit
+may fail to accept or create new connections.
+
+Check system-wide usage:
+
+```bash
+cat /proc/sys/fs/file-nr
+```
+
+Check application limits:
+
+```bash
+cat /proc/PID/limits
+```
+
+Check open file descriptors:
+
+```bash
+sudo ls /proc/PID/fd | wc -l
+```
+
+Check systemd service limits:
+
+```bash
+systemctl show nginx -p LimitNOFILE
+```
+
+Common application error:
+
+    Too many open files
+
+Investigate socket leaks and connection usage before
+increasing file descriptor limits.
+
+---
+
+## 23. TCP Resets
+
+A TCP reset immediately terminates or rejects a connection.
+
+### Common Causes
+
+- Connection to a closed port.
+- Application aborts the connection.
+- Firewall rejects traffic.
+- Load balancer closes an expired connection.
+- Connection state is no longer valid.
+- Proxy or backend failure.
+
+Capture reset packets:
+
+```bash
+sudo tcpdump -i any -nn \
+'tcp[tcpflags] & tcp-rst != 0'
+```
+
+Check reset counters:
+
+```bash
+nstat -az | grep -E 'TcpEstabResets|TcpOutRsts'
+```
+
+Determine which endpoint or intermediate device
+generated the reset.
+
+A TCP reset is a symptom, not a complete root cause.
+
+---
+
+## 24. MTU and MSS Problems
+
+MTU defines the maximum IP packet size supported by a link.
+
+MSS defines the maximum TCP payload size in a segment.
+
+MTU problems may allow the TCP handshake to succeed
+while larger application packets fail.
+
+### Symptoms
+
+- TCP handshake succeeds.
+- TLS handshake stalls.
+- Small requests succeed.
+- Large requests time out.
+- Repeated retransmissions.
+
+Check interface MTU:
+
+```bash
+ip link show
+```
+
+Investigate path MTU:
+
+```bash
+tracepath 192.168.1.10
+```
+
+Test a 1500-byte IPv4 packet without fragmentation:
+
+```bash
+ping -4 -M do -s 1472 -c 4 192.168.1.10
+```
+
+This test depends on ICMP being permitted.
+
+Common causes:
+
+- VPN overhead.
+- Overlay networks.
+- Incorrect interface MTU.
+- Blocked Path MTU Discovery messages.
+
+---
+
+## 25. TCP vs. TLS vs. HTTP Failures
+
+HTTPS involves multiple independent stages.
+
+    DNS Resolution
+           |
+    TCP Handshake
+           |
+    TLS Handshake
+           |
+    HTTP Request
+           |
+    HTTP Response
+
+### Test TCP
+
+```bash
+nc -vz -w 5 example.com 443
+```
+
+### Test TLS
+
+```bash
+openssl s_client \
+-connect example.com:443 \
+-servername example.com \
+-verify_hostname example.com \
+-verify_return_error
+```
+
+### Test HTTP
+
+```bash
+curl -v --connect-timeout 5 --max-time 15 \
+https://example.com
+```
+
+### Test a Specific Backend While Preserving Hostname
+
+```bash
+curl -v --resolve example.com:443:192.168.1.10 \
+https://example.com
+```
+
+### Interpretation
+
+| Result | Investigation |
+|---|---|
+| DNS fails | DNS configuration or resolution. |
+| TCP fails | Network, firewall, routing, or listener. |
+| TCP succeeds, TLS fails | Certificate, protocol, SNI, or TLS configuration. |
+| TLS succeeds, HTTP fails | Application, proxy, or backend. |
+| HTTP 502 | Gateway received an invalid upstream response or encountered an upstream failure. |
+| HTTP 503 | Service is temporarily unavailable. |
+| HTTP 504 | Gateway timed out waiting for an upstream response. |
+
+This workflow applies to HTTPS over TCP.
+HTTP/3 uses QUIC over UDP instead.
+
+---
+
+## 26. Measure Connection Latency
+
+Use curl to identify which connection stage is slow.
+
+```bash
+curl -sS -o /dev/null \
+-w 'DNS: %{time_namelookup}s\nTCP: %{time_connect}s\nTLS: %{time_appconnect}s\nTTFB: %{time_starttransfer}s\nTotal: %{time_total}s\n' \
+https://example.com
+```
+
+These timing values are cumulative from the start
+of the request.
+
+### Interpretation
+
+- DNS duration = time_namelookup.
+- TCP duration = time_connect - time_namelookup.
+- TLS duration = time_appconnect - time_connect.
+- TTFB = time until the first response byte.
+- Total = complete request duration.
+
+For a fresh direct HTTPS connection, these values help
+identify the slowest connection stage.
+
+Connection reuse, proxies, and redirects may affect interpretation.
+
+---
+
+## 27. Kubernetes TCP Troubleshooting
+
+A Kubernetes request may pass through multiple components.
+
+    Client
+       |
+    Load Balancer
+       |
+    Ingress / Gateway
+       |
+    Kubernetes Service
+       |
+    EndpointSlice
+       |
+    Pod
+       |
+    Application
+
+### Check Workloads
+
+```bash
+kubectl get pods -n NAMESPACE -o wide
+kubectl get svc -n NAMESPACE
+kubectl get endpointslices -n NAMESPACE
+kubectl get networkpolicy -n NAMESPACE
+```
+
+### Check Service Configuration
+
+```bash
+kubectl describe svc SERVICE -n NAMESPACE
+```
+
+Verify:
+
+- Service selector.
+- Service port.
+- Target port.
+- Ready endpoints.
+- Pod labels.
+
+### Check Application Logs
+
+```bash
+kubectl logs POD -n NAMESPACE
+kubectl describe pod POD -n NAMESPACE
+```
+
+### Check Listening Ports Inside the Pod
+
+```bash
+kubectl exec -n NAMESPACE POD -- ss -lntp
+```
+
+This requires the ss command to exist in the container.
+
+### Create a Temporary Debug Pod
+
+```bash
+kubectl run net-debug \
+-n NAMESPACE \
+--rm -it \
+--restart=Never \
+--image=nicolaka/netshoot \
+-- /bin/bash
+```
+
+Inside the debug pod:
+
+```bash
+dig SERVICE.NAMESPACE.svc.cluster.local
+
+nc -vz -w 5 SERVICE.NAMESPACE.svc.cluster.local 443
+
+nc -vz -w 5 POD_IP 443
+
+curl -v https://SERVICE.NAMESPACE.svc.cluster.local
+```
+
+Use an approved debug image in production environments.
+
+### Compare Connectivity
+
+| Result | Investigation |
+|---|---|
+| Pod IP works, Service IP fails | Service configuration or service dataplane. |
+| Pod IP and Service IP fail | Application, CNI, routing, or NetworkPolicy. |
+| Service works internally, externally fails | Ingress, Gateway, load balancer, or external firewall. |
+| DNS fails, Service IP works | CoreDNS or DNS configuration. |
+| TCP works, HTTPS fails | TLS or application configuration. |
+
+NetworkPolicy behavior depends on the CNI implementation.
+
+---
+
+## 28. Cloud Network Troubleshooting
+
+### Common Cloud Components
+
+- Virtual Private Cloud (VPC).
+- Subnets.
+- Route tables.
+- Security groups.
+- Network ACLs.
+- NAT gateways.
+- Load balancers.
+- Private endpoints.
+- Virtual network interfaces.
+
+### Investigation Checklist
+
+- Verify source and destination IP addresses.
+- Verify subnet routing.
+- Verify inbound security rules.
+- Verify outbound security rules.
+- Verify return traffic rules.
+- Verify load balancer target health.
+- Verify NAT capacity.
+- Review available VPC flow logs.
+
+In AWS:
+
+- Security groups are stateful.
+- Network ACLs are stateless.
+- Stateless rules must permit required return traffic,
+  including applicable ephemeral ports.
+
+Cloud firewall behavior varies by provider.
+
+---
+
+## 29. TCP Observability
+
+### Important Metrics
+
+| Metric | Purpose |
+|---|---|
+| Connection attempts | Measures incoming or outgoing connection volume. |
+| Connection failures | Identifies failed connection attempts. |
+| Connection latency | Measures TCP establishment time. |
+| Retransmissions | Indicates possible packet loss or congestion. |
+| TCP resets | Measures abrupt connection termination. |
+| Established connections | Measures active connection volume. |
+| Listen overflows | Indicates connection backlog pressure. |
+| Conntrack utilization | Measures connection tracking capacity. |
+| Interface drops | Indicates discarded network packets. |
+| Interface errors | Indicates potential network interface problems. |
+
+### Prometheus Examples
+
+TCP retransmissions per second:
+
+```promql
+rate(node_netstat_Tcp_RetransSegs[5m])
+```
+
+Failed TCP connection attempts per second:
+
+```promql
+rate(node_netstat_Tcp_AttemptFails[5m])
+```
+
+Established connection resets per second:
+
+```promql
+rate(node_netstat_Tcp_EstabResets[5m])
+```
+
+Current established connections:
+
+```promql
+node_netstat_Tcp_CurrEstab
+```
+
+TCP listen overflows:
+
+```promql
+rate(node_netstat_TcpExt_ListenOverflows[5m])
+```
+
+Conntrack utilization percentage:
+
+```promql
+100 *
+node_nf_conntrack_entries
+/
+node_nf_conntrack_entries_limit
+```
+
+Network receive drops:
+
+```promql
+rate(node_network_receive_drop_total[5m])
+```
+
+Metric availability depends on the exporter version,
+enabled collectors, and operating system.
+
+---
+
+## 30. Production Troubleshooting Playbook
+
+### Step 1: Identify the Problem
+
+Determine:
+
+- Source hostname and IP.
+- Destination hostname and IP.
+- Destination port.
+- Error message.
+- Start time.
+- Customer impact.
+- Affected environments.
+- Recent changes.
+
+### Step 2: Verify DNS
+
+```bash
+dig +short HOSTNAME
+getent ahosts HOSTNAME
+```
+
+### Step 3: Test TCP Connectivity
+
+```bash
+nc -vz -w 5 HOSTNAME PORT
+```
+
+### Step 4: Verify the Server Listener
+
+```bash
+sudo ss -lntp
+```
+
+### Step 5: Verify Routing
+
+```bash
+ip route get DESTINATION_IP
+ip rule show
+```
+
+### Step 6: Verify Firewall Rules
+
+```bash
+sudo iptables -L -n -v
+sudo nft list ruleset
+```
+
+### Step 7: Capture Packets
+
+```bash
+sudo tcpdump -i any -nn \
+'host DESTINATION_IP and tcp port PORT'
+```
+
+Capture traffic on both endpoints when possible.
+
+### Step 8: Check Resource Exhaustion
+
+```bash
+ss -s
+nstat -az
+ip -s link
+```
+
+Investigate:
+
+- Connection backlog.
+- Conntrack capacity.
+- File descriptors.
+- Ephemeral ports.
+- CPU saturation.
+- Network packet drops.
+
+### Step 9: Test Higher Protocol Layers
+
+```bash
+openssl s_client -connect HOSTNAME:443 -servername HOSTNAME
+
+curl -v --connect-timeout 5 --max-time 15 \
+https://HOSTNAME
+```
+
+### Step 10: Mitigate and Validate
+
+- Apply the smallest safe mitigation.
+- Verify TCP connectivity.
+- Verify application functionality.
+- Monitor customer-facing metrics.
+- Document the root cause.
+- Implement preventive actions.
+
+---
+
+## 31. Quick Troubleshooting Decision Tree
+
+    Connection Failed
+           |
+    Does DNS resolve?
+           |
+       No ---> Investigate DNS
+           |
+          Yes
+           |
+    Does TCP connect?
+           |
+       No ---> Is the connection refused?
+           |             |
+           |          Yes ---> Listener / RST / REJECT
+           |             |
+           |            No
+           |             |
+           |          Timeout
+           |             |
+           |          Routing / Firewall / Packet Loss
+           |
+          Yes
+           |
+    Does TLS succeed? (if applicable)
+           |
+       No ---> Investigate TLS / Certificates / SNI
+           |
+          Yes
+           |
+    Does the application respond?
+           |
+       No ---> Application / Proxy / Backend
+           |
+          Yes
+           |
+    Connection and request successful
+
+---
+
+## 32. TCP Troubleshooting Cheat Sheet
+
+| Command | Purpose |
+|---|---|
+| ss -ant | Display TCP sockets and states. |
+| ss -lntp | Identify listening TCP ports and processes. |
+| ss -nti | Display TCP connection statistics. |
+| ss -s | Display socket statistics. |
+| nc -vz HOST PORT | Test TCP connectivity. |
+| dig HOST | Investigate DNS resolution. |
+| ip route get IP | Identify the selected route. |
+| ip neigh | Check neighbor resolution. |
+| ip -s link | Check interface drops and errors. |
+| tcpdump -i any -nn | Capture network packets. |
+| iptables -L -n -v | Inspect firewall rules and counters. |
+| nft list ruleset | Inspect nftables configuration. |
+| nstat -az | Display network protocol counters. |
+| conntrack -S | Display connection tracking statistics. |
+| tracepath HOST | Investigate path and MTU. |
+| openssl s_client | Investigate TLS connectivity. |
+| curl -v URL | Investigate application connectivity. |
+| journalctl -k | Inspect kernel messages. |
+
+---
+
+## 33. Senior SRE Interview Questions
+
+### What is a TCP three-way handshake?
+
+A connection establishment process using SYN, SYN-ACK,
+and ACK to synchronize both endpoints.
+
+### What is the difference between connection refused and timeout?
+
+Refused means the connection was actively rejected;
+timeout means the connection did not complete in time.
+
+### What does SYN_SENT mean?
+
+The client sent a SYN and is waiting for a response.
+
+### What does SYN_RECV mean?
+
+The server received a SYN, responded with SYN-ACK,
+and is waiting for the final ACK.
+
+### What does CLOSE_WAIT mean?
+
+The remote endpoint closed its side, but the local
+application has not closed its socket.
+
+### What does TIME_WAIT mean?
+
+TCP temporarily retains closed connection state to handle
+delayed segments and retransmitted FIN packets.
+
+### What causes TCP retransmissions?
+
+Unacknowledged segments, commonly associated with packet
+loss, congestion, or excessive network delays.
+
+### What does a TCP reset mean?
+
+A connection was immediately rejected or terminated.
+
+### What is a SYN backlog?
+
+A queue that tracks incoming connections with incomplete
+TCP handshakes.
+
+### What is an accept queue?
+
+A queue of established connections waiting for the
+application to accept them.
+
+### What is conntrack?
+
+A kernel mechanism that tracks network connection state
+for stateful filtering and NAT.
+
+### What happens when conntrack is full?
+
+New connections may fail because additional connection
+tracking entries cannot be allocated.
+
+### What is ephemeral port exhaustion?
+
+A condition where available temporary source ports are
+insufficient for new outbound connections.
+
+### Can ping succeed while TCP fails?
+
+Yes. ICMP and TCP use different protocols and may be
+subject to different firewall rules.
+
+### Can TCP succeed while HTTPS fails?
+
+Yes. TCP connectivity does not guarantee successful TLS
+negotiation or application functionality.
+
+### What is asymmetric routing?
+
+Traffic follows different forward and return network paths.
+
+### How do you identify where a TCP handshake fails?
+
+Capture packets on both endpoints and compare SYN,
+SYN-ACK, and ACK behavior.
+
+### How do you troubleshoot a missing SYN-ACK?
+
+Check whether the server receives the SYN, then investigate
+the listener, firewall, routing, resource limits, and return path.
+
+### Why would a Kubernetes Service fail while its Pod IP works?
+
+Possible causes include incorrect selectors, target ports,
+EndpointSlices, or service dataplane problems.
+
+### Why can a TCP handshake succeed while large requests fail?
+
+MTU, MSS, packet loss, or application-layer problems
+may affect data transfer after connection establishment.
+
+### How do you troubleshoot intermittent connection failures?
+
+Correlate packet captures, retransmissions, resets, resource
+utilization, network metrics, and recent changes.
+
+### What is the difference between a Layer 4 and Layer 7 load balancer?
+
+Layer 4 routes transport-layer traffic; Layer 7 understands
+application-layer protocols such as HTTP.
+
+### What is the first thing to check during a connectivity incident?
+
+Identify the affected source, destination, port, symptoms,
+scope, and customer impact.
+
+---
+
+## 34. Hands-On Labs
+
+Perform these exercises in an isolated laboratory environment.
+
+- [ ] Capture a successful TCP three-way handshake.
+- [ ] Capture a connection to a closed port.
+- [ ] Investigate a connection timeout.
+- [ ] Compare DROP and REJECT firewall behavior.
+- [ ] Investigate SYN retransmissions.
+- [ ] Identify TCP reset packets.
+- [ ] Investigate a service listening only on localhost.
+- [ ] Compare client-side and server-side packet captures.
+- [ ] Investigate DNS resolution failures.
+- [ ] Compare TCP, TLS, and HTTP failures.
+- [ ] Inspect TCP socket queues.
+- [ ] Investigate conntrack utilization.
+- [ ] Inspect ephemeral port usage.
+- [ ] Troubleshoot a Kubernetes Service with no ready endpoints.
+- [ ] Troubleshoot a Kubernetes NetworkPolicy.
+- [ ] Investigate an incorrect Service targetPort.
+- [ ] Analyze a packet capture using Wireshark.
+- [ ] Monitor TCP retransmissions using Prometheus.
+
+---
+
+## 35. Official Documentation
+
+- TCP Specification:
+  https://www.rfc-editor.org/rfc/rfc9293.html
+
+- Linux Networking Documentation:
+  https://docs.kernel.org/networking/
+
+- Linux TCP Manual:
+  https://man7.org/linux/man-pages/man7/tcp.7.html
+
+- ss Manual:
+  https://man7.org/linux/man-pages/man8/ss.8.html
+
+- tcpdump:
+  https://www.tcpdump.org/
+
+- Wireshark:
+  https://www.wireshark.org/docs/
+
+- Kubernetes Networking:
+  https://kubernetes.io/docs/concepts/services-networking/
+
+- Prometheus Node Exporter:
+  https://github.com/prometheus/node_exporter
+
+---
+
+## 36. Final Troubleshooting Principles
+
+- Verify DNS before investigating hostname-based connectivity.
+- Verify that the destination service is listening.
+- Distinguish connection refused from connection timeout.
+- Inspect TCP states and packet behavior.
+- Capture traffic on both endpoints.
+- Investigate forward and return network paths.
+- Check firewalls and external security controls.
+- Check connection queues and resource limits.
+- Separate TCP, TLS, and application failures.
+- Correlate symptoms with metrics and recent changes.
+- Avoid changing kernel settings without evidence.
+- Never make uncontrolled changes to production firewalls.
+- Validate recovery from the customer's perspective.
+
+A Senior SRE does not guess why a connection fails.
+
+A Senior SRE uses evidence to identify exactly where
+communication breaks down.
