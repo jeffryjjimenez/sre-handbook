@@ -1,285 +1,3697 @@
-1️⃣ Introduction to Databases for SREs
 
-Databases store and organize application data.
+# Database Reliability Engineering Handbook for Senior SRE
 
-A Senior SRE must understand databases to:
+A practical guide to database architecture, SQL, performance,
+replication, high availability, disaster recovery, monitoring,
+security, and production troubleshooting.
 
-Monitor performance and reliability.
+---
 
-Troubleshoot incidents (slow queries, deadlocks, crashes).
+## 1. Introduction to Databases
 
-Automate backup, restore, and migration processes.
+A database is a system used to store, organize,
+retrieve, and manage data.
 
-Support high availability, failover, and scaling.
+A Database Management System (DBMS) is software
+that manages databases and their operations.
 
-Common DB types:
+A Senior SRE must understand:
 
-SQL (Relational): PostgreSQL, MySQL/MariaDB.
+- Database architecture.
+- Transactions and consistency.
+- Query performance.
+- Resource utilization.
+- Replication.
+- High availability.
+- Backup and recovery.
+- Database security.
+- Capacity planning.
+- Production troubleshooting.
+- Database automation.
 
-NoSQL (Non-relational): Redis, MongoDB, Cassandra.
+---
 
-2️⃣ Installation & Setup
-PostgreSQL (Recommended for SQL)
-# Ubuntu / Debian
+## 2. Database Types
+
+| Type | Description | Examples |
+|---|---|---|
+| Relational | Stores structured data in related tables. | PostgreSQL, MySQL, Db2 |
+| Key-Value | Stores data as key-value pairs. | Redis, DynamoDB |
+| Document | Stores data in flexible documents. | MongoDB |
+| Wide-Column | Stores distributed data organized into column families. | Cassandra |
+| Graph | Stores entities and their relationships. | Neo4j |
+| Time-Series | Optimized for time-stamped data. | InfluxDB, TimescaleDB |
+| Analytical | Optimized for large analytical queries. | Snowflake, ClickHouse, Db2 Warehouse |
+| Vector | Optimized for vector similarity searches. | Milvus, Qdrant |
+
+---
+
+## 3. SQL vs. NoSQL
+
+| SQL | NoSQL |
+|---|---|
+| Relational data model | Multiple non-relational data models |
+| Tables and relationships | Documents, keys, graphs, or columns |
+| Typically predefined schemas | Often flexible schemas |
+| SQL query language | Database-specific query interfaces |
+| Commonly supports complex joins | Joins may be limited or unsupported |
+
+Both SQL and NoSQL databases can support transactions,
+replication, and horizontal scaling.
+
+The correct choice depends on application requirements.
+
+---
+
+## 4. OLTP vs. OLAP
+
+### OLTP — Online Transaction Processing
+
+Optimized for frequent, small transactions.
+
+Examples:
+
+- Banking transactions.
+- Online purchases.
+- User registration.
+- Payment processing.
+
+### OLAP — Online Analytical Processing
+
+Optimized for complex analytical queries
+over large datasets.
+
+Examples:
+
+- Business intelligence.
+- Data warehouses.
+- Financial reporting.
+- Historical data analysis.
+
+| OLTP | OLAP |
+|---|---|
+| Small transactions | Large analytical queries |
+| Frequent reads and writes | Read-intensive workloads |
+| Low transaction latency | High analytical throughput |
+| Transactional applications | Analytics and reporting |
+
+---
+
+## 5. Row-Oriented vs. Column-Oriented Storage
+
+Row-oriented storage keeps values from the same row together.
+
+Column-oriented storage keeps values from the same column together.
+
+Row-oriented databases are commonly suited for OLTP.
+
+Column-oriented databases are commonly suited for OLAP,
+compression, and large aggregations.
+
+---
+
+## 6. Database Architecture
+
+Typical database architecture:
+
+    Application
+         |
+    Connection Pool
+         |
+    Database Listener
+         |
+    Query Parser
+         |
+    Query Optimizer
+         |
+    Execution Engine
+         |
+    Buffer Cache
+         |
+    Storage Engine
+         |
+    Persistent Storage
+
+Main components:
+
+| Component | Responsibility |
+|---|---|
+| Listener | Accepts client connections. |
+| Parser | Validates and interprets queries. |
+| Optimizer | Selects an execution plan. |
+| Execution Engine | Executes database operations. |
+| Buffer Cache | Keeps frequently accessed data in memory. |
+| Transaction Manager | Manages transaction consistency. |
+| Lock Manager | Coordinates concurrent access. |
+| Storage Engine | Manages persistent data. |
+| Transaction Log | Records changes required for recovery. |
+
+---
+
+## 7. Database Fundamentals
+
+| Concept | Definition |
+|---|---|
+| Database | Organized collection of data. |
+| Schema | Logical structure or namespace for database objects. |
+| Table | Collection of related rows and columns. |
+| Row | Individual database record. |
+| Column | Individual attribute of a record. |
+| Primary Key | Uniquely identifies a row. |
+| Foreign Key | Enforces a relationship between tables. |
+| Unique Constraint | Prevents duplicate constrained values. |
+| Index | Data structure that improves data lookup. |
+| View | Named query presented as a virtual table. |
+| Materialized View | Stores the results of a query. |
+| Stored Procedure | Database-side routine containing operations. |
+| Trigger | Automatically executes logic when specified events occur. |
+| Sequence | Generates numeric values. |
+| Constraint | Enforces rules on stored data. |
+
+---
+
+## 8. Database Normalization
+
+Normalization organizes relational data to reduce
+redundancy and improve data integrity.
+
+| Form | Description |
+|---|---|
+| 1NF | Attributes contain atomic values. |
+| 2NF | Non-key attributes depend on the entire candidate key. |
+| 3NF | Removes inappropriate transitive dependencies. |
+
+Denormalization intentionally introduces redundancy
+to improve specific read workloads.
+
+Normalization improves consistency.
+
+Denormalization may improve performance
+at the cost of additional maintenance.
+
+---
+
+## 9. Database Installation
+
+### PostgreSQL — Ubuntu/Debian
+
+```bash
 sudo apt update
 sudo apt install postgresql postgresql-contrib -y
 
-# CentOS / RHEL
-sudo yum install postgresql-server postgresql-contrib -y
+sudo systemctl enable --now postgresql
+sudo systemctl status postgresql
 
-# Initialize DB
-sudo postgresql-setup initdb   # RHEL/CentOS
-sudo systemctl start postgresql
-sudo systemctl enable postgresql
+sudo -u postgres psql
+```
 
-# Switch to postgres user
-sudo -i -u postgres
-psql
-MySQL / MariaDB
-# Ubuntu / Debian
-sudo apt install mysql-server -y
+### MariaDB — Ubuntu/Debian
 
-# CentOS / RHEL
-sudo yum install mariadb-server -y
+```bash
+sudo apt install mariadb-server -y
 
-sudo systemctl start mariadb
-sudo systemctl enable mariadb
-sudo mysql_secure_installation
-Redis (NoSQL / Cache)
-# Ubuntu / Debian
+sudo systemctl enable --now mariadb
+sudo systemctl status mariadb
+
+sudo mariadb
+```
+
+### Redis — Ubuntu/Debian
+
+```bash
 sudo apt install redis-server -y
 
-# CentOS / RHEL
-sudo yum install redis -y
+sudo systemctl enable --now redis-server
 
-sudo systemctl start redis
-sudo systemctl enable redis
-redis-cli ping   # Should respond PONG
-3️⃣ SQL Basics
-Connect to DB
-# PostgreSQL
-psql -U postgres -d mydb
+redis-cli ping
+```
 
-# MySQL
-mysql -u root -p
-CRUD Operations
--- Create table
+Expected Redis response:
+
+    PONG
+
+Package names, service names, and initialization
+procedures depend on the Linux distribution.
+
+---
+
+## 10. Database Ports
+
+| Database | Default Port |
+|---|---|
+| PostgreSQL | 5432/TCP |
+| MySQL / MariaDB | 3306/TCP |
+| Redis | 6379/TCP |
+| MongoDB | 27017/TCP |
+| Cassandra | 9042/TCP |
+| Microsoft SQL Server | 1433/TCP |
+| Oracle Database | 1521/TCP |
+| IBM Db2 | 50000/TCP, commonly configured |
+
+Actual ports depend on the deployment.
+
+Database ports should not be unnecessarily exposed
+to public networks.
+
+---
+
+## 11. Database Connectivity
+
+PostgreSQL:
+
+```bash
+psql -h DB_HOST -p 5432 -U DB_USER -d DB_NAME
+```
+
+MySQL:
+
+```bash
+mysql -h DB_HOST -P 3306 -u DB_USER -p
+```
+
+Redis:
+
+```bash
+redis-cli -h DB_HOST -p 6379 ping
+```
+
+Db2:
+
+```bash
+db2 connect to BLUDB
+```
+
+Check TCP connectivity:
+
+```bash
+nc -vz DB_HOST 5432
+```
+
+Check DNS:
+
+```bash
+dig DB_HOST
+```
+
+A successful TCP connection does not prove
+database authentication or query execution works.
+
+---
+
+## 12. SQL Command Categories
+
+| Category | Purpose | Commands |
+|---|---|---|
+| DDL | Defines database structures. | CREATE, ALTER, DROP |
+| DML | Modifies stored data. | INSERT, UPDATE, DELETE |
+| DQL | Retrieves data. | SELECT |
+| DCL | Manages permissions. | GRANT, REVOKE |
+| TCL | Manages transactions. | COMMIT, ROLLBACK, SAVEPOINT |
+
+---
+
+## 13. SQL CRUD Operations
+
+CRUD means Create, Read, Update, and Delete.
+
+PostgreSQL example:
+
+```sql
 CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR(50),
-  email VARCHAR(50) UNIQUE
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE
 );
+```
 
--- Insert data
-INSERT INTO users (name, email) VALUES ('Jeffry', 'jeffry@example.com');
+Create:
 
--- Read data
+```sql
+INSERT INTO users (name, email)
+VALUES ('Jeffry', 'jeffry@example.com');
+```
+
+Read:
+
+```sql
 SELECT * FROM users;
+```
 
--- Update data
-UPDATE users SET email='new@example.com' WHERE name='Jeffry';
+Update:
 
--- Delete data
-DELETE FROM users WHERE id=1;
-Indexes & Performance
--- Create index to speed up queries
-CREATE INDEX idx_users_email ON users(email);
+```sql
+UPDATE users
+SET email = 'new@example.com'
+WHERE id = 1;
+```
 
--- View query execution plan
-EXPLAIN SELECT * FROM users WHERE email='new@example.com';
-4️⃣ Database Administration & Users
-PostgreSQL
--- Create user
-CREATE USER devops WITH PASSWORD 'securepass';
+Delete:
 
--- Grant privileges
-GRANT ALL PRIVILEGES ON DATABASE mydb TO devops;
+```sql
+DELETE FROM users
+WHERE id = 1;
+```
 
--- Show users
+Always verify the WHERE condition before executing
+production UPDATE or DELETE operations.
+
+---
+
+## 14. SQL Filtering and Aggregation
+
+```sql
+SELECT * FROM users
+WHERE name = 'Jeffry';
+
+SELECT * FROM users
+ORDER BY id DESC;
+
+SELECT * FROM users
+LIMIT 10;
+
+SELECT COUNT(*) FROM users;
+
+SELECT DISTINCT name FROM users;
+
+SELECT name, COUNT(*)
+FROM users
+GROUP BY name
+HAVING COUNT(*) > 1;
+```
+
+| Function | Purpose |
+|---|---|
+| COUNT | Counts records. |
+| SUM | Calculates a total. |
+| AVG | Calculates an average. |
+| MIN | Returns the minimum value. |
+| MAX | Returns the maximum value. |
+
+---
+
+## 15. SQL Joins
+
+A JOIN combines data from related tables.
+
+| Join | Description |
+|---|---|
+| INNER JOIN | Returns matching rows from both tables. |
+| LEFT JOIN | Returns all left-side rows and matching right-side rows. |
+| RIGHT JOIN | Returns all right-side rows and matching left-side rows. |
+| FULL OUTER JOIN | Returns matched and unmatched rows from both tables. |
+| CROSS JOIN | Returns every possible combination of rows. |
+
+Example:
+
+```sql
+SELECT users.name, orders.id
+FROM users
+INNER JOIN orders
+ON users.id = orders.user_id;
+```
+
+This example assumes an orders table exists.
+
+Large joins can consume significant CPU,
+memory, and temporary storage.
+
+---
+
+## 16. Transactions
+
+A transaction is a logical unit of database operations.
+
+Example:
+
+```sql
+BEGIN;
+
+UPDATE accounts
+SET balance = balance - 100
+WHERE id = 1;
+
+UPDATE accounts
+SET balance = balance + 100
+WHERE id = 2;
+
+COMMIT;
+```
+
+Rollback uncommitted changes:
+
+```sql
+ROLLBACK;
+```
+
+A transaction should preserve application data integrity.
+
+---
+
+## 17. ACID Properties
+
+| Property | Definition |
+|---|---|
+| Atomicity | A transaction succeeds completely or is rolled back. |
+| Consistency | Transactions preserve defined data integrity rules. |
+| Isolation | Concurrent transactions interact according to isolation guarantees. |
+| Durability | Committed changes survive failures within the configured durability guarantees. |
+
+Example:
+
+A bank transfer must not debit one account
+without crediting the other account.
+
+---
+
+## 18. Transaction Isolation Levels
+
+| Level | Description |
+|---|---|
+| Read Uncommitted | May permit reading uncommitted changes. |
+| Read Committed | Reads committed data. |
+| Repeatable Read | Provides stable repeated reads within a transaction. |
+| Serializable | Provides behavior equivalent to serial transaction execution. |
+
+Exact behavior depends on the database engine.
+
+PostgreSQL treats Read Uncommitted as Read Committed.
+
+Higher isolation may increase contention
+or require transaction retries.
+
+---
+
+## 19. Transaction Anomalies
+
+| Anomaly | Definition |
+|---|---|
+| Dirty Read | Reading another transaction's uncommitted changes. |
+| Non-Repeatable Read | Reading different values for the same row within a transaction. |
+| Phantom Read | A repeated query returns a different set of matching rows. |
+| Lost Update | One concurrent update overwrites another update. |
+| Write Skew | Concurrent transactions violate a shared invariant. |
+
+---
+
+## 20. MVCC
+
+MVCC stands for Multi-Version Concurrency Control.
+
+It maintains multiple versions of data so concurrent
+transactions can access appropriate snapshots.
+
+Benefits:
+
+- Improved read/write concurrency.
+- Reduced reader-writer blocking.
+- Consistent transaction snapshots.
+
+Long-running transactions can prevent cleanup
+of obsolete row versions.
+
+PostgreSQL uses MVCC extensively.
+
+---
+
+## 21. Database Locks
+
+Locks coordinate concurrent access to database resources.
+
+| Lock | Description |
+|---|---|
+| Shared Lock | Commonly permits concurrent reads. |
+| Exclusive Lock | Restricts conflicting access. |
+| Row Lock | Protects individual rows. |
+| Table Lock | Protects a table or table-level operation. |
+| Advisory Lock | Application-controlled coordination mechanism. |
+
+Exact lock compatibility depends on the database.
+
+A blocked query is not necessarily a deadlock.
+
+---
+
+## 22. Blocking vs. Deadlocks
+
+### Blocking
+
+One transaction waits for a resource held
+by another transaction.
+
+### Deadlock
+
+Two or more transactions wait on each other
+in a circular dependency.
+
+Example:
+
+    Transaction A holds Resource 1
+    Transaction B holds Resource 2
+
+    Transaction A waits for Resource 2
+    Transaction B waits for Resource 1
+
+Database engines normally detect deadlocks
+and abort a victim transaction.
+
+Prevention:
+
+- Keep transactions short.
+- Access resources in a consistent order.
+- Avoid unnecessary locks.
+- Implement bounded transaction retries.
+- Investigate application concurrency patterns.
+
+---
+
+## 23. Database Indexes
+
+An index is a data structure that improves
+data retrieval efficiency.
+
+Common index types:
+
+| Type | Purpose |
+|---|---|
+| B-Tree | Equality, range queries, and ordering. |
+| Hash | Equality lookups. |
+| Composite | Indexes multiple columns. |
+| Unique | Enforces uniqueness. |
+| Partial | Indexes rows matching a condition. |
+| Covering | Contains columns required by a query. |
+| GIN | Supports structures such as arrays and JSONB in PostgreSQL. |
+| GiST | Supports specialized search strategies in PostgreSQL. |
+| BRIN | Efficient for large tables with physically correlated values. |
+
+Example:
+
+```sql
+CREATE INDEX idx_users_name
+ON users(name);
+```
+
+Indexes improve selected read operations
+but increase write overhead and storage usage.
+
+Do not create indexes without understanding
+the workload and execution plan.
+
+---
+
+## 24. Composite Indexes
+
+A composite index contains multiple columns.
+
+```sql
+CREATE INDEX idx_orders_customer_date
+ON orders(customer_id, created_at);
+```
+
+Column order influences which queries
+can efficiently use the index.
+
+Index design should reflect:
+
+- Filtering conditions.
+- Join conditions.
+- Sorting requirements.
+- Data distribution.
+- Query frequency.
+
+---
+
+## 25. Query Execution Plans
+
+An execution plan describes how the database
+intends to execute a query.
+
+PostgreSQL:
+
+```sql
+EXPLAIN
+SELECT * FROM users WHERE name = 'Jeffry';
+```
+
+Actual execution statistics:
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM users WHERE name = 'Jeffry';
+```
+
+Important operations:
+
+| Operation | Description |
+|---|---|
+| Sequential Scan | Reads table rows sequentially. |
+| Index Scan | Uses an index to locate rows. |
+| Index Only Scan | Can retrieve required data primarily from an index. |
+| Nested Loop | Combines rows using repeated inner operations. |
+| Hash Join | Uses a hash table to match rows. |
+| Merge Join | Combines appropriately ordered inputs. |
+| Sort | Orders query results. |
+
+A sequential scan is not always a performance problem.
+
+EXPLAIN ANALYZE executes the query.
+
+Use caution with expensive or modifying statements.
+
+---
+
+## 26. Database Query Optimization
+
+Common optimization techniques:
+
+- Create appropriate indexes.
+- Avoid retrieving unnecessary columns.
+- Reduce unnecessary joins.
+- Maintain optimizer statistics.
+- Investigate inaccurate row estimates.
+- Reduce large sorts.
+- Avoid unnecessary full-table operations.
+- Keep transactions short.
+- Use appropriate data types.
+- Review query execution plans.
+- Investigate application query patterns.
+
+Optimize based on measurements, not assumptions.
+
+---
+
+## 27. N+1 Query Problem
+
+The N+1 problem occurs when an application executes
+one initial query followed by one query per result.
+
+Example:
+
+    1 query to retrieve 100 users
+    100 queries to retrieve their orders
+    Total: 101 queries
+
+Possible solutions:
+
+- Batch queries.
+- Appropriate joins.
+- Eager loading.
+- Application caching.
+
+N+1 queries can overload a database
+even when individual queries are fast.
+
+---
+
+## 28. Database Memory Architecture
+
+| Concept | Description |
+|---|---|
+| Buffer Pool | Caches frequently accessed database pages. |
+| Page Cache | Operating system cache for filesystem data. |
+| Query Memory | Memory used for sorting, hashing, and execution. |
+| Connection Memory | Memory allocated for database sessions. |
+| Dirty Page | Modified page not yet written to persistent storage. |
+| Cache Hit | Requested data is found in memory. |
+| Cache Miss | Requested data must be retrieved from another layer. |
+
+High database memory usage is not necessarily a problem.
+
+Investigate memory pressure, swapping, OOM events,
+and application performance.
+
+---
+
+## 29. Database Storage Architecture
+
+| Concept | Definition |
+|---|---|
+| Page | Basic unit of database storage and I/O. |
+| Tablespace | Logical storage location for database objects. |
+| Data File | File containing persistent database data. |
+| Transaction Log | Records changes required for transaction recovery. |
+| Checkpoint | Establishes a recovery position and coordinates persistence. |
+| Temporary File | Stores intermediate query results when required. |
+| fsync | Requests persistence of modified data to storage. |
+
+Database performance depends heavily on
+storage latency and durability guarantees.
+
+---
+
+## 30. Write-Ahead Logging
+
+Write-Ahead Logging records changes in a transaction log
+before corresponding data pages are persisted.
+
+Benefits:
+
+- Crash recovery.
+- Transaction durability.
+- Replication.
+- Point-in-time recovery.
+
+Typical flow:
+
+    Transaction
+         |
+    Transaction Log
+         |
+    Durable Commit
+         |
+    Data Pages Persisted Later
+
+Database terminology:
+
+| Database | Logging Mechanism |
+|---|---|
+| PostgreSQL | WAL |
+| MySQL InnoDB | Redo Log |
+| IBM Db2 | Transaction Logs |
+| Redis | AOF when enabled |
+
+These mechanisms are related but not identical.
+
+Never manually delete active transaction logs.
+
+---
+
+## 31. Redo Logs vs. Undo Logs vs. Binary Logs
+
+| Log | Purpose |
+|---|---|
+| Redo Log | Reapplies changes during crash recovery. |
+| Undo Log | Supports rollback and previous row versions. |
+| Binary Log | Records MySQL changes for replication and recovery. |
+| WAL | PostgreSQL logging mechanism for recovery and replication. |
+
+InnoDB redo logs and MySQL binary logs
+serve different purposes.
+
+---
+
+## 32. Checkpoints
+
+A checkpoint establishes a recovery position
+and coordinates writing modified data to storage.
+
+Frequent checkpoints may increase write I/O.
+
+Infrequent checkpoints may increase
+recovery time and log storage requirements.
+
+Checkpoint behavior must be tuned
+according to workload and recovery objectives.
+
+---
+
+## 33. Database Connections
+
+A database connection is a communication session
+between a client and a database server.
+
+Connections consume resources such as:
+
+- Memory.
+- CPU.
+- File descriptors.
+- Network sockets.
+- Database session capacity.
+
+Excessive connections can cause:
+
+- Connection exhaustion.
+- Memory pressure.
+- Increased latency.
+- Context-switching overhead.
+
+---
+
+## 34. Connection Pooling
+
+A connection pool maintains reusable database connections.
+
+Without pooling:
+
+    Application Request
+           |
+    Create Connection
+           |
+    Execute Query
+           |
+    Close Connection
+
+With pooling:
+
+    Application Request
+           |
+    Existing Connection Pool
+           |
+    Execute Query
+
+Benefits:
+
+- Reduced connection overhead.
+- Controlled database concurrency.
+- Improved resource utilization.
+- Reduced connection storms.
+
+Common tools:
+
+- PgBouncer.
+- Pgpool-II.
+- ProxySQL.
+- Application connection pools.
+
+A larger connection pool is not always better.
+
+---
+
+## 35. Database Users and Permissions
+
+Use least-privilege access.
+
+PostgreSQL example:
+
+```sql
+CREATE ROLE app_reader LOGIN;
+
+GRANT CONNECT ON DATABASE mydb TO app_reader;
+```
+
+Connect to the target database:
+
+```sql
+\c mydb
+```
+
+Grant schema and table access:
+
+```sql
+GRANT USAGE ON SCHEMA public TO app_reader;
+
+GRANT SELECT ON ALL TABLES
+IN SCHEMA public TO app_reader;
+```
+
+Grant access to future tables created by the relevant role:
+
+```sql
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+GRANT SELECT ON TABLES TO app_reader;
+```
+
+Set a password interactively:
+
+```sql
+\password app_reader
+```
+
+Inspect roles:
+
+```sql
 \du
-MySQL
--- Create user
-CREATE USER 'devops'@'localhost' IDENTIFIED BY 'securepass';
+```
 
--- Grant privileges
-GRANT ALL PRIVILEGES ON mydb.* TO 'devops'@'localhost';
-FLUSH PRIVILEGES;
+Avoid using administrative accounts
+for application connections.
 
--- Show users
+---
+
+## 36. MySQL User Management
+
+Example:
+
+```sql
+CREATE USER 'app_reader'@'localhost'
+IDENTIFIED BY 'REPLACE_WITH_SECURE_PASSWORD';
+
+GRANT SELECT ON mydb.*
+TO 'app_reader'@'localhost';
+
+SHOW GRANTS FOR 'app_reader'@'localhost';
+```
+
+Inspect users:
+
+```sql
 SELECT User, Host FROM mysql.user;
-5️⃣ Backup & Restore
-PostgreSQL
-# Backup DB
-pg_dump mydb > mydb_backup.sql
+```
 
-# Restore DB
-psql mydb < mydb_backup.sql
+Use secure credential provisioning in production.
 
-# Backup entire cluster
-pg_dumpall > full_backup.sql
-MySQL / MariaDB
-# Backup DB
-mysqldump -u root -p mydb > mydb_backup.sql
+Do not commit real passwords to source control.
 
-# Restore DB
-mysql -u root -p mydb < mydb_backup.sql
-6️⃣ Monitoring & Metrics (SRE Focus)
+---
 
-Key metrics to monitor:
+## 37. Database Replication
 
-Query throughput (QPS)
+Replication copies database changes
+from one database instance to another.
 
-Latency of queries
+Typical architecture:
 
-Active connections
+    Application
+         |
+      Primary
+         |
+    Replication Stream
+         |
+    +----+----+
+    |         |
+ Replica 1  Replica 2
 
-Lock and deadlock count
+Benefits:
 
-Disk usage
+- High availability.
+- Read scaling.
+- Disaster recovery.
+- Reduced recovery time.
 
-Memory / Cache usage
+Replication is not a replacement for backups.
 
-Replication lag
+Accidental deletes and corruption may also be replicated.
 
-PostgreSQL
--- Active connections
+---
+
+## 38. Synchronous vs. Asynchronous Replication
+
+| Type | Description |
+|---|---|
+| Synchronous | Commit acknowledgment waits for configured replica confirmation. |
+| Asynchronous | Primary commits without waiting for replica confirmation. |
+| Semi-Synchronous | Commit acknowledgment waits for a limited replica acknowledgment. |
+
+Synchronous replication can reduce data loss
+but may increase transaction latency.
+
+Asynchronous replication improves commit independence
+but may lose recent transactions during failover.
+
+Exact durability guarantees depend on configuration.
+
+---
+
+## 39. Physical vs. Logical Replication
+
+### Physical Replication
+
+Replicates storage-level or transaction-log changes.
+
+Commonly used for:
+
+- Standby databases.
+- High availability.
+- Disaster recovery.
+
+### Logical Replication
+
+Replicates logical data changes.
+
+Commonly used for:
+
+- Selected table replication.
+- Data integration.
+- Database migrations.
+- Change Data Capture.
+
+Physical replication is generally more tightly coupled
+to database engine versions and storage formats.
+
+---
+
+## 40. PostgreSQL Streaming Replication
+
+PostgreSQL streaming replication transfers WAL records
+from a primary database to standby databases.
+
+Common configuration parameters:
+
+```ini
+wal_level = replica
+max_wal_senders = 10
+max_replication_slots = 10
+```
+
+A complete setup also requires:
+
+- Replication credentials.
+- pg_hba.conf configuration.
+- Network connectivity.
+- Compatible database versions.
+- Standby initialization.
+- Appropriate WAL retention.
+
+Example standby initialization:
+
+```bash
+pg_basebackup \
+  -h PRIMARY_HOST \
+  -U replicator \
+  -D /path/to/standby/data \
+  -Fp -Xs -P -R
+```
+
+The target directory must be suitable for initialization.
+
+The -R option configures standby connection settings
+and creates standby.signal on modern PostgreSQL versions.
+
+Do not execute this against an active data directory.
+
+---
+
+## 41. PostgreSQL Replication Monitoring
+
+On the primary:
+
+```sql
+SELECT
+    application_name,
+    client_addr,
+    state,
+    sync_state,
+    write_lag,
+    flush_lag,
+    replay_lag
+FROM pg_stat_replication;
+```
+
+Inspect replication byte lag:
+
+```sql
+SELECT
+    application_name,
+    pg_wal_lsn_diff(
+        pg_current_wal_lsn(),
+        replay_lsn
+    ) AS replay_lag_bytes
+FROM pg_stat_replication;
+```
+
+On a standby:
+
+```sql
+SELECT pg_is_in_recovery();
+
+SELECT
+    pg_last_wal_receive_lsn(),
+    pg_last_wal_replay_lsn();
+```
+
+Time since the last replayed transaction:
+
+```sql
+SELECT now() - pg_last_xact_replay_timestamp();
+```
+
+This timestamp difference can increase during idle periods
+and is not always a reliable standalone lag measurement.
+
+---
+
+## 42. Replication Slots
+
+Replication slots retain WAL required
+by replication consumers.
+
+Inspect:
+
+```sql
+SELECT
+    slot_name,
+    slot_type,
+    active,
+    restart_lsn
+FROM pg_replication_slots;
+```
+
+An inactive replication slot may cause
+WAL accumulation and disk exhaustion.
+
+Never remove a replication slot without verifying
+its consumer and recovery requirements.
+
+---
+
+## 43. MySQL Replication
+
+Modern MySQL terminology:
+
+- Source: Database producing replication changes.
+- Replica: Database receiving replication changes.
+
+Replication commonly uses binary logs.
+
+Modern commands:
+
+```sql
+SHOW BINARY LOG STATUS;
+```
+
+On the replica:
+
+```sql
+SHOW REPLICA STATUS\G
+```
+
+Common administration commands:
+
+```sql
+START REPLICA;
+
+STOP REPLICA;
+```
+
+Configuration uses:
+
+```sql
+CHANGE REPLICATION SOURCE TO ...
+```
+
+GTID-based replication simplifies transaction tracking
+and certain failover operations.
+
+Command availability depends on the MySQL version.
+
+MariaDB uses different syntax for some operations.
+
+---
+
+## 44. Replication Lag
+
+Replication lag occurs when a replica
+falls behind the primary.
+
+Common causes:
+
+- Network latency.
+- Insufficient replica CPU.
+- Slow storage.
+- Large transactions.
+- High write throughput.
+- Replica query contention.
+- Replication errors.
+- Long-running transactions.
+
+Potential impact:
+
+- Stale application reads.
+- Increased recovery point exposure.
+- Delayed failover.
+- WAL or binary log accumulation.
+
+Monitor both time-based and byte-based lag
+where supported.
+
+---
+
+## 45. Database High Availability
+
+High availability minimizes service interruption
+during component failures.
+
+Common mechanisms:
+
+- Primary-replica replication.
+- Automated failover.
+- Redundant storage.
+- Multiple availability zones.
+- Health checks.
+- Connection routing.
+- Quorum-based coordination.
+- Fencing.
+
+Common solutions:
+
+| Database | HA Solutions |
+|---|---|
+| PostgreSQL | Patroni, managed database HA |
+| MySQL | InnoDB Cluster, Group Replication |
+| MariaDB | Galera Cluster |
+| Redis | Sentinel or Redis Cluster |
+| IBM Db2 | HADR and supported HA solutions |
+
+High availability does not eliminate
+the need for disaster recovery.
+
+---
+
+## 46. Failover vs. Switchover
+
+### Failover
+
+Transfers service to another database instance
+after a failure.
+
+### Switchover
+
+Planned transfer of the primary role
+during maintenance or controlled operations.
+
+Before promotion, verify:
+
+- Replication health.
+- Replica synchronization.
+- Previous primary status.
+- Data loss exposure.
+- Fencing requirements.
+- Application connection routing.
+
+---
+
+## 47. Split-Brain
+
+Split-brain occurs when multiple database instances
+incorrectly believe they own the primary role.
+
+Potential consequences:
+
+- Conflicting writes.
+- Data inconsistency.
+- Divergent transaction histories.
+- Data loss.
+
+Prevention:
+
+- Quorum.
+- Fencing.
+- Reliable leader election.
+- Controlled promotion.
+- Network partition handling.
+
+Never promote a replica blindly when the previous
+primary may still accept writes.
+
+---
+
+## 48. Quorum and Consensus
+
+Quorum is the minimum number of members
+required to make a coordinated decision.
+
+For majority-based systems:
+
+    Quorum = floor(N / 2) + 1
+
+| Members | Quorum | Failures Tolerated |
+|---|---|---|
+| 3 | 2 | 1 |
+| 5 | 3 | 2 |
+| 7 | 4 | 3 |
+
+Common consensus algorithms:
+
+- Raft.
+- Paxos.
+
+Quorum-based coordination helps prevent
+conflicting leadership decisions.
+
+Not every database replication architecture
+uses majority consensus.
+
+---
+
+## 49. Fencing
+
+Fencing prevents an unhealthy or isolated instance
+from continuing to access protected resources.
+
+Common fencing mechanisms:
+
+- Power fencing.
+- Storage fencing.
+- Lease-based access control.
+- Network isolation.
+
+Fencing is particularly important for
+stateful workloads and automated failover.
+
+---
+
+## 50. CAP Theorem
+
+CAP describes three properties of distributed systems:
+
+- Consistency.
+- Availability.
+- Partition Tolerance.
+
+During a network partition, a distributed system
+cannot guarantee both strong consistency
+and full availability.
+
+CP systems prioritize consistency during partitions.
+
+AP systems prioritize availability during partitions.
+
+CAP consistency is different from ACID consistency.
+
+---
+
+## 51. Database Consistency Models
+
+| Model | Description |
+|---|---|
+| Strong Consistency | Reads observe the latest completed write under the model's guarantees. |
+| Eventual Consistency | Replicas converge when updates stop. |
+| Read-Your-Writes | A client can observe its own completed writes. |
+| Causal Consistency | Preserves causally related operation ordering. |
+
+Replica reads may return stale data
+depending on the replication architecture.
+
+---
+
+## 52. Database Scaling
+
+### Vertical Scaling
+
+Increases resources on an existing database server.
+
+Examples:
+
+- More CPU.
+- More memory.
+- Faster storage.
+
+### Horizontal Scaling
+
+Distributes workloads across additional instances.
+
+Examples:
+
+- Read replicas.
+- Sharding.
+- Distributed databases.
+
+Vertical scaling is often simpler.
+
+Horizontal scaling introduces distributed system complexity.
+
+---
+
+## 53. Partitioning vs. Sharding
+
+### Partitioning
+
+Divides a logical table into smaller physical sections.
+
+Common partitioning methods:
+
+- Range.
+- List.
+- Hash.
+
+### Sharding
+
+Distributes subsets of data across database instances.
+
+Benefits:
+
+- Improved scalability.
+- Distributed storage capacity.
+- Reduced workload per shard.
+
+Challenges:
+
+- Cross-shard queries.
+- Data rebalancing.
+- Uneven data distribution.
+- Distributed transactions.
+- Operational complexity.
+
+---
+
+## 54. Hot Partitions
+
+A hot partition receives disproportionately
+high traffic compared with other partitions.
+
+Common causes:
+
+- Poor partition key selection.
+- Uneven customer activity.
+- Sequential access patterns.
+- Frequently accessed records.
+
+Possible symptoms:
+
+- High latency on one shard.
+- Uneven CPU utilization.
+- Storage saturation.
+- Request throttling.
+
+Choose partition keys that distribute
+the expected workload appropriately.
+
+---
+
+## 55. Database Caching
+
+Caching stores frequently accessed data
+in a faster storage layer.
+
+Common caching patterns:
+
+| Pattern | Description |
+|---|---|
+| Cache-Aside | Application loads missing data into the cache. |
+| Read-Through | Cache retrieves missing data from the backend. |
+| Write-Through | Writes update the cache and backing store synchronously. |
+| Write-Behind | Cache asynchronously persists writes to the backing store. |
+
+Common cache problems:
+
+- Stale data.
+- Cache stampede.
+- Hot keys.
+- Cache penetration.
+- Cache eviction.
+- Cache inconsistency.
+
+Caching improves performance but introduces
+additional consistency considerations.
+
+---
+
+## 56. Redis Fundamentals
+
+Redis is an in-memory data structure store.
+
+Common use cases:
+
+- Application caching.
+- Session storage.
+- Rate limiting.
+- Queues.
+- Counters.
+- Temporary data.
+
+Common commands:
+
+```bash
+redis-cli ping
+
+redis-cli SET example hello
+
+redis-cli GET example
+
+redis-cli EXPIRE example 60
+
+redis-cli TTL example
+
+redis-cli INFO
+```
+
+Use a dedicated lab instance for write examples.
+
+Avoid KEYS * on large production datasets.
+
+Use incremental SCAN operations instead.
+
+---
+
+## 57. Redis Persistence
+
+| Mechanism | Description |
+|---|---|
+| RDB | Periodic point-in-time snapshots. |
+| AOF | Records write operations for recovery. |
+
+Redis can operate with:
+
+- RDB persistence.
+- AOF persistence.
+- Both mechanisms.
+- No persistence.
+
+Durability depends on persistence configuration,
+storage behavior, and replication settings.
+
+---
+
+## 58. Redis Sentinel vs. Redis Cluster
+
+### Redis Sentinel
+
+Provides monitoring, discovery, and automatic failover
+for primary-replica Redis deployments.
+
+### Redis Cluster
+
+Distributes data across multiple Redis nodes
+using hash slots and supports replica failover.
+
+Redis Sentinel provides high availability
+without native data sharding.
+
+Redis Cluster provides sharding and high availability.
+
+---
+
+## 59. Redis Memory Management
+
+Important concepts:
+
+- maxmemory.
+- Eviction policies.
+- Key expiration.
+- Memory fragmentation.
+- Hot keys.
+
+Inspect:
+
+```bash
+redis-cli INFO memory
+
+redis-cli INFO stats
+
+redis-cli INFO replication
+
+redis-cli SLOWLOG GET 10
+```
+
+Important metrics:
+
+- used_memory.
+- evicted_keys.
+- expired_keys.
+- keyspace_hits.
+- keyspace_misses.
+- connected_clients.
+- blocked_clients.
+
+Redis MONITOR can introduce significant overhead
+and expose command data.
+
+Use only for controlled troubleshooting.
+
+---
+
+## 60. Database Backup Types
+
+| Backup Type | Description |
+|---|---|
+| Full Backup | Captures the complete backup scope. |
+| Incremental Backup | Captures changes since a previous backup. |
+| Differential Backup | Captures changes since a full backup. |
+| Logical Backup | Exports database objects and data logically. |
+| Physical Backup | Captures database storage structures. |
+| Snapshot | Captures storage state at a specific point in time. |
+
+A storage snapshot is not automatically
+an application-consistent database backup.
+
+---
+
+## 61. PostgreSQL Logical Backup
+
+Plain SQL backup:
+
+```bash
+pg_dump -U DB_USER -d mydb > mydb.sql
+```
+
+Custom-format backup:
+
+```bash
+pg_dump -U DB_USER -Fc \
+  -d mydb \
+  -f mydb.dump
+```
+
+Back up all databases and global objects logically:
+
+```bash
+pg_dumpall > cluster.sql
+```
+
+Restore a plain SQL backup:
+
+```bash
+psql -X -v ON_ERROR_STOP=1 \
+  -d restoredb \
+  -f mydb.sql
+```
+
+Restore a custom-format backup:
+
+```bash
+pg_restore \
+  --exit-on-error \
+  -d restoredb \
+  mydb.dump
+```
+
+The target database must exist unless
+the restore procedure creates it.
+
+Logical backups are not physical cluster backups.
+
+---
+
+## 62. PostgreSQL Physical Backup
+
+A physical backup captures database storage
+and required recovery information.
+
+Example:
+
+```bash
+pg_basebackup \
+  -h DB_HOST \
+  -U replicator \
+  -D /secure-backups/base \
+  -Fp -Xs -P
+```
+
+Common backup tools:
+
+- pgBackRest.
+- Barman.
+- WAL-G.
+
+Physical backups are commonly combined
+with WAL archiving for point-in-time recovery.
+
+---
+
+## 63. MySQL Backup and Restore
+
+Logical backup for transactional InnoDB tables:
+
+```bash
+mysqldump \
+  --single-transaction \
+  --routines \
+  --events \
+  -u DB_USER -p mydb > mydb.sql
+```
+
+Restore:
+
+```bash
+mysql -u DB_USER -p restoredb < mydb.sql
+```
+
+The target database must exist.
+
+Concurrent schema changes and non-transactional tables
+require additional consistency considerations.
+
+Common physical backup tools:
+
+- MySQL Enterprise Backup.
+- Percona XtraBackup.
+- MariaBackup for supported MariaDB versions.
+
+---
+
+## 64. Point-in-Time Recovery (PITR)
+
+PITR restores a database to a selected point in time.
+
+Typical requirements:
+
+- Valid physical base backup.
+- Required archived transaction logs.
+- Recovery target.
+- Compatible database environment.
+
+Example:
+
+    01:00 — Base backup
+    09:30 — Accidental DELETE
+    09:29 — Desired recovery target
+
+Restore the base backup and replay transaction logs
+until the selected recovery point.
+
+PITR is critical for recovering from logical errors.
+
+---
+
+## 65. RPO and RTO
+
+| Concept | Definition |
+|---|---|
+| RPO | Maximum acceptable data loss measured in time. |
+| RTO | Maximum acceptable time to restore service. |
+
+Example:
+
+    RPO: 5 minutes
+    RTO: 30 minutes
+
+The system should recover within 30 minutes
+with no more than 5 minutes of acceptable data loss.
+
+Backup frequency, replication, and recovery architecture
+must support these objectives.
+
+---
+
+## 66. Backup Best Practices
+
+- Automate backups.
+- Monitor backup failures.
+- Encrypt backup data.
+- Restrict backup access.
+- Maintain appropriate retention.
+- Store copies outside the primary failure domain.
+- Validate backup integrity.
+- Test restores regularly.
+- Measure actual recovery time.
+- Verify application-level data consistency.
+- Document recovery procedures.
+
+A successful backup job does not prove
+that the database can be recovered.
+
+---
+
+## 67. Disaster Recovery
+
+Disaster recovery restores service after
+a major infrastructure or data failure.
+
+Common scenarios:
+
+- Availability zone failure.
+- Regional failure.
+- Storage corruption.
+- Accidental data deletion.
+- Database corruption.
+- Security incident.
+
+A disaster recovery plan must define:
+
+- RPO.
+- RTO.
+- Recovery dependencies.
+- Backup locations.
+- Failover procedures.
+- Validation procedures.
+- Operational ownership.
+
+---
+
+## 68. Database Monitoring
+
+Important database metrics:
+
+| Metric | Purpose |
+|---|---|
+| QPS | Queries processed per second. |
+| TPS | Transactions processed per second. |
+| Query Latency | Time required to execute queries. |
+| Active Connections | Currently active database sessions. |
+| Connection Utilization | Connection usage relative to capacity. |
+| Lock Waits | Time spent waiting for locks. |
+| Deadlocks | Circular transaction dependency failures. |
+| Cache Hit Ratio | Percentage of requests served from cache. |
+| Replication Lag | Delay between primary and replica. |
+| Disk Usage | Storage capacity consumption. |
+| IOPS | Storage operations per second. |
+| I/O Latency | Time required for storage operations. |
+| WAL Generation | Transaction log generation rate. |
+| Backup Age | Time since the last successful backup. |
+
+Monitor trends and customer impact,
+not isolated metric values.
+
+---
+
+## 69. Database Golden Signals
+
+| Signal | Database Example |
+|---|---|
+| Latency | Query and transaction response times. |
+| Traffic | QPS, TPS, reads, and writes. |
+| Errors | Failed queries and connection failures. |
+| Saturation | CPU, memory, storage, locks, and connections. |
+
+Database reliability should be measured
+from the application's perspective.
+
+---
+
+## 70. Database SLIs and SLOs
+
+Possible database SLIs:
+
+- Successful connection ratio.
+- Successful transaction ratio.
+- Query latency.
+- Data freshness.
+- Replication lag.
+- Backup recoverability.
+
+Example SLOs:
+
+- 99.95% successful database requests over 30 days.
+- 99% of critical queries complete within 100 ms.
+- Replica lag remains below 5 seconds for 99.9% of observations.
+
+These are example objectives.
+
+Actual SLOs must reflect application requirements.
+
+---
+
+## 71. PostgreSQL Activity Monitoring
+
+Inspect database sessions:
+
+```sql
+SELECT
+    pid,
+    usename,
+    datname,
+    state,
+    wait_event_type,
+    wait_event,
+    query_start,
+    query
+FROM pg_stat_activity;
+```
+
+Inspect active queries:
+
+```sql
+SELECT
+    pid,
+    now() - query_start AS duration,
+    wait_event_type,
+    wait_event,
+    query
+FROM pg_stat_activity
+WHERE state = 'active'
+  AND pid <> pg_backend_pid()
+ORDER BY duration DESC;
+```
+
+Query visibility depends on database permissions.
+
+Query text may contain sensitive information.
+
+---
+
+## 72. PostgreSQL Connection Monitoring
+
+Connections by state:
+
+```sql
+SELECT state, COUNT(*)
+FROM pg_stat_activity
+GROUP BY state;
+```
+
+Connections by application:
+
+```sql
+SELECT application_name, COUNT(*)
+FROM pg_stat_activity
+GROUP BY application_name
+ORDER BY COUNT(*) DESC;
+```
+
+Maximum connections:
+
+```sql
+SHOW max_connections;
+```
+
+Idle in transaction sessions:
+
+```sql
+SELECT
+    pid,
+    now() - xact_start AS transaction_age,
+    query
+FROM pg_stat_activity
+WHERE state = 'idle in transaction'
+ORDER BY transaction_age DESC;
+```
+
+Idle in transaction sessions may retain locks
+and prevent cleanup of old row versions.
+
+---
+
+## 73. PostgreSQL Lock Monitoring
+
+Inspect locks:
+
+```sql
+SELECT
+    pid,
+    locktype,
+    mode,
+    granted
+FROM pg_locks;
+```
+
+Identify blocked sessions:
+
+```sql
+SELECT
+    pid,
+    pg_blocking_pids(pid) AS blocking_pids,
+    wait_event,
+    query
+FROM pg_stat_activity
+WHERE cardinality(pg_blocking_pids(pid)) > 0;
+```
+
+Investigate the blocking transaction before
+canceling or terminating database sessions.
+
+---
+
+## 74. Canceling vs. Terminating Queries
+
+PostgreSQL cancel:
+
+```sql
+SELECT pg_cancel_backend(1234);
+```
+
+Cancels the current query.
+
+PostgreSQL terminate:
+
+```sql
+SELECT pg_terminate_backend(1234);
+```
+
+Terminates the database session.
+
+MySQL:
+
+```sql
+KILL QUERY 1234;
+
+KILL CONNECTION 1234;
+```
+
+Prefer the least disruptive authorized action.
+
+Terminating sessions can cause transaction rollback,
+application errors, and additional recovery work.
+
+---
+
+## 75. PostgreSQL Query Statistics
+
+pg_stat_statements tracks aggregated query statistics.
+
+It requires appropriate server configuration
+and extension installation.
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+```
+
+Most expensive queries by cumulative execution time:
+
+```sql
+SELECT
+    query,
+    calls,
+    total_exec_time,
+    mean_exec_time,
+    rows
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 10;
+```
+
+Investigate both frequently executed queries
+and individually expensive queries.
+
+---
+
+## 76. PostgreSQL VACUUM and ANALYZE
+
+| Operation | Purpose |
+|---|---|
+| VACUUM | Reclaims reusable space from obsolete row versions. |
+| ANALYZE | Updates optimizer statistics. |
+| AUTOVACUUM | Automates vacuum and analyze operations. |
+| VACUUM FULL | Rewrites a table to reclaim physical storage. |
+
+Commands:
+
+```sql
+VACUUM ANALYZE users;
+```
+
+Inspect table statistics:
+
+```sql
+SELECT
+    relname,
+    n_live_tup,
+    n_dead_tup,
+    last_autovacuum,
+    last_autoanalyze
+FROM pg_stat_user_tables
+ORDER BY n_dead_tup DESC;
+```
+
+VACUUM FULL requires an exclusive table lock
+and additional temporary disk capacity.
+
+Do not run it casually in production.
+
+---
+
+## 77. Database Bloat
+
+Database bloat is unnecessary storage consumption
+caused by inefficiently occupied database pages.
+
+Common causes:
+
+- Frequent updates.
+- Frequent deletes.
+- Delayed vacuum.
+- Long-running transactions.
+- Index fragmentation or inefficiency.
+
+Possible impact:
+
+- Increased storage usage.
+- Reduced cache efficiency.
+- Increased disk I/O.
+- Slower queries.
+
+Investigate the cause before rebuilding tables or indexes.
+
+---
+
+## 78. PostgreSQL Database Size
+
+Database size:
+
+```sql
+SELECT pg_size_pretty(
+    pg_database_size(current_database())
+);
+```
+
+Largest tables:
+
+```sql
+SELECT
+    schemaname,
+    relname,
+    pg_size_pretty(
+        pg_total_relation_size(relid)
+    ) AS total_size
+FROM pg_stat_user_tables
+ORDER BY pg_total_relation_size(relid) DESC
+LIMIT 10;
+```
+
+Inspect storage growth trends
+rather than only current consumption.
+
+---
+
+## 79. PostgreSQL Performance Parameters
+
+| Parameter | Purpose |
+|---|---|
+| shared_buffers | Database shared buffer cache. |
+| work_mem | Memory available to individual query operations. |
+| maintenance_work_mem | Memory available for maintenance operations. |
+| effective_cache_size | Optimizer estimate of available cache. |
+| max_connections | Maximum database connections. |
+| max_wal_size | Soft WAL size target influencing checkpoints. |
+| checkpoint_timeout | Maximum configured time between automatic checkpoints. |
+| statement_timeout | Maximum statement execution time. |
+| lock_timeout | Maximum time waiting for a lock. |
+| idle_in_transaction_session_timeout | Limits idle open transactions. |
+
+work_mem can be consumed by multiple operations
+within multiple concurrent queries.
+
+Do not tune parameters using arbitrary percentages
+without workload measurements.
+
+---
+
+## 80. MySQL Monitoring
+
+Inspect sessions:
+
+```sql
+SHOW FULL PROCESSLIST;
+```
+
+Inspect connection statistics:
+
+```sql
+SHOW GLOBAL STATUS LIKE 'Threads_connected';
+
+SHOW GLOBAL STATUS LIKE 'Threads_running';
+
+SHOW VARIABLES LIKE 'max_connections';
+```
+
+Inspect slow query configuration:
+
+```sql
+SHOW VARIABLES LIKE 'slow_query_log';
+
+SHOW VARIABLES LIKE 'long_query_time';
+
+SHOW VARIABLES LIKE 'slow_query_log_file';
+```
+
+Inspect InnoDB state:
+
+```sql
+SHOW ENGINE INNODB STATUS\G
+```
+
+Use Performance Schema for deeper investigation
+where supported and configured.
+
+---
+
+## 81. MySQL Performance Parameters
+
+| Parameter | Purpose |
+|---|---|
+| innodb_buffer_pool_size | InnoDB data and index cache. |
+| max_connections | Maximum concurrent connections. |
+| innodb_redo_log_capacity | Redo log capacity on supported versions. |
+| innodb_flush_log_at_trx_commit | Controls redo log flushing behavior. |
+| sync_binlog | Controls binary log synchronization. |
+| long_query_time | Slow query logging threshold. |
+
+Durability settings directly influence
+performance and potential data loss.
+
+Never weaken durability without understanding
+and approving the reliability trade-off.
+
+---
+
+## 82. Linux Database Troubleshooting
+
+Check system load:
+
+```bash
+uptime
+top
+```
+
+Check memory:
+
+```bash
+free -h
+vmstat 1
+```
+
+Check storage:
+
+```bash
+df -hT
+df -i
+lsblk
+iostat -xz 1
+```
+
+Check process utilization:
+
+```bash
+pidstat -dur 1
+```
+
+Check database processes:
+
+```bash
+ps aux | grep postgres
+```
+
+Check network listeners:
+
+```bash
+ss -lntp
+```
+
+Check deleted but open files:
+
+```bash
+sudo lsof +L1
+```
+
+Check kernel messages:
+
+```bash
+sudo dmesg -T | tail -100
+```
+
+Check service logs:
+
+```bash
+sudo journalctl -u postgresql --since "30 minutes ago"
+```
+
+Service names and tool availability vary.
+
+---
+
+## 83. Database Storage Performance
+
+| Metric | Description |
+|---|---|
+| IOPS | Input/output operations per second. |
+| Throughput | Amount of data transferred per second. |
+| Latency | Time required to complete an I/O operation. |
+| Queue Depth | Number of outstanding I/O operations. |
+| I/O Wait | CPU idle time associated with outstanding I/O. |
+| fsync Latency | Time required to persist modified data. |
+
+Inspect:
+
+```bash
+iostat -xz 1
+```
+
+Important fields:
+
+- r/s.
+- w/s.
+- rkB/s.
+- wkB/s.
+- r_await.
+- w_await.
+- aqu-sz.
+- %util.
+
+Interpret metrics together.
+
+High device utilization alone does not prove
+storage saturation on modern parallel devices.
+
+---
+
+## 84. Database Security
+
+Production security practices:
+
+- Least-privilege access.
+- TLS encryption in transit.
+- Encryption at rest.
+- Network segmentation.
+- Credential rotation.
+- Secure secret management.
+- Audit logging.
+- Restricted administrative access.
+- Database patching.
+- Backup encryption.
+- Sensitive data protection.
+- Parameterized application queries.
+
+Avoid exposing database credentials
+through logs, commands, or source control.
+
+---
+
+## 85. SQL Injection
+
+SQL injection occurs when untrusted input
+changes the intended structure of a SQL query.
+
+Unsafe Python example:
+
+```python
+query = f"SELECT * FROM users WHERE name = '{name}'"
+```
+
+Parameterized PostgreSQL example using psycopg:
+
+```python
+cursor.execute(
+    "SELECT * FROM users WHERE name = %s",
+    (name,)
+)
+```
+
+Parameterized queries separate SQL instructions
+from application input.
+
+---
+
+## 86. Database TLS
+
+TLS protects database communication in transit.
+
+PostgreSQL example:
+
+```bash
+psql "host=DB_HOST dbname=mydb user=DB_USER sslmode=verify-full"
+```
+
+MySQL example:
+
+```bash
+mysql \
+  -h DB_HOST \
+  -u DB_USER \
+  -p \
+  --ssl-mode=VERIFY_IDENTITY \
+  --ssl-ca=/path/to/ca.pem
+```
+
+These examples require trusted CA configuration
+and valid server certificates.
+
+Encryption without identity verification
+may not adequately protect against impersonation.
+
+---
+
+## 87. Database Migrations
+
+A database migration changes schema
+or application data in a controlled manner.
+
+Common tools:
+
+- Flyway.
+- Liquibase.
+- Alembic.
+- Application migration frameworks.
+
+Production migration considerations:
+
+- Backward compatibility.
+- Lock duration.
+- Transaction log growth.
+- Replication lag.
+- Storage capacity.
+- Rollback limitations.
+- Application deployment order.
+- Backup and recovery readiness.
+
+---
+
+## 88. Expand and Contract Migration Pattern
+
+A strategy for backward-compatible schema changes.
+
+1. Expand the schema with new compatible structures.
+2. Deploy application code supporting both structures.
+3. Backfill or migrate existing data.
+4. Switch application traffic to the new structure.
+5. Remove obsolete structures after validation.
+
+This reduces application downtime
+and deployment coupling.
+
+A code rollback does not necessarily reverse
+a database schema migration.
+
+---
+
+## 89. Database Automation
+
+Common SRE automation tasks:
+
+- Backup scheduling.
+- Backup validation.
+- Restore testing.
+- Replication monitoring.
+- Connection monitoring.
+- Disk capacity checks.
+- Database health checks.
+- Certificate expiration checks.
+- Controlled failover.
+- Database maintenance.
+- Incident diagnostics.
+
+Common tools:
+
+- Bash.
+- Python.
+- Ansible.
+- Terraform.
+- Jenkins.
+- Kubernetes Operators.
+- Prometheus and Alertmanager.
+
+Automation should include:
+
+- Timeouts.
+- Error handling.
+- Logging.
+- Idempotency where appropriate.
+- Concurrency protection.
+- Validation.
+- Approval for high-impact operations.
+
+---
+
+## 90. Database CI/CD
+
+Typical workflow:
+
+    Git Repository
+          |
+    CI Pipeline
+          |
+    Migration Validation
+          |
+    Integration Tests
+          |
+    Staging Database
+          |
+    Approval
+          |
+    Production Migration
+          |
+    Post-Deployment Validation
+
+Database changes must be tested separately
+from application deployment assumptions.
+
+---
+
+## 91. Databases in Kubernetes
+
+Common database deployment components:
+
+- StatefulSets.
+- PersistentVolumes.
+- PersistentVolumeClaims.
+- StorageClasses.
+- CSI drivers.
+- Services.
+- Secrets.
+- Database Operators.
+
+Typical architecture:
+
+    Application
+         |
+    Database Service
+         |
+    Database StatefulSet
+         |
+    PVC / PV
+         |
+    CSI Storage Backend
+
+StatefulSets provide stable identities.
+
+They do not automatically implement
+database replication or failover.
+
+---
+
+## 92. Database Operators
+
+A Database Operator automates database-specific
+operational procedures using Kubernetes controllers.
+
+Possible capabilities:
+
+- Database provisioning.
+- Replication.
+- Backup and restore.
+- Failover.
+- Scaling.
+- Upgrades.
+- Certificate management.
+
+Examples:
+
+- CloudNativePG.
+- Crunchy Postgres Operator.
+- Percona Operators.
+- Supported IBM Db2 Operators.
+
+Operator capabilities depend on implementation.
+
+---
+
+## 93. Stateful Database Maintenance
+
+Before restarting or draining a database node:
+
+1. Identify the primary and replica roles.
+2. Verify replication health.
+3. Verify backup status.
+4. Verify storage availability.
+5. Check application connectivity.
+6. Check PodDisruptionBudgets.
+7. Confirm failover readiness.
+8. Perform controlled maintenance.
+9. Validate database and application health.
+
+Never assume restarting a database Pod
+is equivalent to restarting a stateless application.
+
+---
+
+## 94. Database Observability Stack
+
+Common components:
+
+| Tool | Purpose |
+|---|---|
+| PostgreSQL Exporter | Exposes PostgreSQL metrics. |
+| MySQL Exporter | Exposes MySQL metrics. |
+| Redis Exporter | Exposes Redis metrics. |
+| Node Exporter | Exposes operating system metrics. |
+| Prometheus | Collects and queries metrics. |
+| Grafana | Visualizes database health. |
+| Alertmanager | Routes and groups alerts. |
+| Loki | Collects and queries logs. |
+| OpenTelemetry | Collects application telemetry. |
+
+Architecture:
+
+    Database Exporters
+           |
+      Prometheus
+       /       \
+    Grafana   Alertmanager
+
+    Application Telemetry
+           |
+    OpenTelemetry Collector
+
+---
+
+## 95. Database Alerting
+
+Recommended alert categories:
+
+- Database unavailable.
+- Connection exhaustion.
+- High transaction failure rate.
+- High query latency.
+- Persistent replication lag.
+- Replication disconnected.
+- Disk capacity exhaustion.
+- Abnormal transaction log growth.
+- Backup failure.
+- Backup retention violation.
+- Excessive lock waits.
+- Certificate expiration.
+
+Alerts should be actionable.
+
+Prefer sustained conditions and customer impact
+over noisy instantaneous thresholds.
+
+---
+
+## 96. Database Capacity Planning
+
+Monitor:
+
+- Database size growth.
+- Transaction log generation.
+- Query throughput.
+- Connection growth.
+- CPU consumption.
+- Memory consumption.
+- Storage latency.
+- Backup storage requirements.
+- Temporary storage usage.
+- Replication capacity.
+
+Example:
+
+    Current storage usage: 800 GB
+    Available capacity: 1000 GB
+    Average growth: 10 GB/day
+
+    Estimated time until full: 20 days
+
+Actual growth may be nonlinear.
+
+Maintain capacity headroom for maintenance,
+recovery, and workload spikes.
+
+---
+
+## 97. Database Troubleshooting Methodology
+
+1. Identify customer impact.
+2. Determine the affected database.
+3. Identify whether the issue is isolated or widespread.
+4. Review recent changes.
+5. Check database availability.
+6. Check connectivity and authentication.
+7. Check CPU, memory, and storage.
+8. Check active connections.
+9. Check slow queries and lock waits.
+10. Check replication and transaction logs.
+11. Identify the failure layer.
+12. Apply the smallest safe mitigation.
+13. Validate application recovery.
+14. Document root cause and preventive actions.
+
+Do not restart the database as the first response
+unless the incident requires immediate mitigation.
+
+---
+
+## 98. Troubleshooting Database Connection Failures
+
+Common errors:
+
+- Connection refused.
+- Connection timed out.
+- Authentication failed.
+- Too many connections.
+- TLS certificate errors.
+
+Check:
+
+```bash
+dig DB_HOST
+
+nc -vz DB_HOST 5432
+
+ss -lntp
+
+ip route
+
+sudo systemctl status postgresql
+```
+
+Investigate:
+
+- DNS.
+- Routing.
+- Firewall rules.
+- Database listener.
+- TLS.
+- Authentication.
+- Connection limits.
+- Connection pool configuration.
+
+---
+
+## 99. Troubleshooting Slow Queries
+
+Investigate:
+
+1. Identify affected queries.
+2. Inspect execution plans.
+3. Check lock waits.
+4. Check database statistics.
+5. Check CPU and memory.
+6. Check storage latency.
+7. Check recent schema changes.
+8. Check workload growth.
+
+PostgreSQL:
+
+```sql
+SELECT
+    pid,
+    now() - query_start AS duration,
+    wait_event_type,
+    wait_event,
+    query
+FROM pg_stat_activity
+WHERE state = 'active'
+ORDER BY duration DESC;
+```
+
+Use EXPLAIN before running expensive
+EXPLAIN ANALYZE operations.
+
+---
+
+## 100. Troubleshooting High Database CPU
+
+Possible causes:
+
+- Expensive queries.
+- Missing indexes.
+- Excessive connections.
+- Large joins.
+- Large sorts.
+- Query plan regression.
+- High transaction throughput.
+- Background maintenance.
+- Application retry storms.
+
+Linux:
+
+```bash
+top
+
+pidstat -u 1
+
+mpstat -P ALL 1
+```
+
+Correlate database activity with operating system metrics.
+
+High CPU does not automatically justify a restart.
+
+---
+
+## 101. Troubleshooting High Database Memory
+
+Possible causes:
+
+- Excessive connection count.
+- Large query memory allocations.
+- Large sorts or hash operations.
+- Incorrect buffer configuration.
+- Memory leaks.
+- Workload growth.
+- Container memory limits.
+
+Check:
+
+```bash
+free -h
+
+vmstat 1
+
+ps aux --sort=-%mem | head
+
+sudo dmesg -T | grep -i oom
+```
+
+In Kubernetes:
+
+```bash
+kubectl top pods -n NAMESPACE
+
+kubectl describe pod POD -n NAMESPACE
+```
+
+Distinguish normal database caching
+from actual memory exhaustion.
+
+---
+
+## 102. Troubleshooting Database Disk Full
+
+Common causes:
+
+- Database growth.
+- Transaction log accumulation.
+- Failed log archiving.
+- Inactive replication slots.
+- Failed backups.
+- Temporary query files.
+- Excessive diagnostic logs.
+- Deleted files still held open.
+
+Check:
+
+```bash
+df -hT
+
+df -i
+
+sudo du -xhd1 /var/lib
+
+sudo lsof +L1
+
+iostat -xz 1
+```
+
+Safe investigation:
+
+1. Identify the affected filesystem.
+2. Identify the largest consumers.
+3. Verify database and replication health.
+4. Investigate log retention and archiving.
+5. Identify supported cleanup operations.
+6. Expand storage if required.
+7. Validate recovery.
+
+Never manually delete WAL, redo logs,
+database data files, or active transaction logs.
+
+---
+
+## 103. Troubleshooting Replication Lag
+
+Investigate:
+
+- Primary write throughput.
+- Replica CPU utilization.
+- Replica storage latency.
+- Network latency.
+- Replication connection health.
+- Long-running transactions.
+- Replica replay progress.
+- Replication errors.
+
+PostgreSQL:
+
+```sql
+SELECT
+    application_name,
+    state,
+    sync_state,
+    write_lag,
+    flush_lag,
+    replay_lag
+FROM pg_stat_replication;
+```
+
+MySQL:
+
+```sql
+SHOW REPLICA STATUS\G
+```
+
+Do not promote a lagging replica
+without evaluating potential data loss.
+
+---
+
+## 104. Troubleshooting Connection Exhaustion
+
+Symptoms:
+
+- Too many connections.
+- Application connection timeouts.
+- Increased memory consumption.
+- Connection pool saturation.
+
+PostgreSQL:
+
+```sql
+SHOW max_connections;
+
+SELECT state, COUNT(*)
+FROM pg_stat_activity
+GROUP BY state;
+```
+
+Investigate:
+
+- Application connection leaks.
+- Oversized connection pools.
+- Idle sessions.
+- Long-running transactions.
+- Traffic spikes.
+- Retry storms.
+
+Increasing max_connections may worsen resource pressure.
+
+Fix the underlying concurrency problem.
+
+---
+
+## 105. Troubleshooting Lock Contention
+
+Symptoms:
+
+- Queries remain active for long periods.
+- Application latency increases.
+- Transactions wait for locks.
+- Database CPU may remain relatively low.
+
+PostgreSQL:
+
+```sql
+SELECT
+    pid,
+    pg_blocking_pids(pid),
+    wait_event,
+    query
+FROM pg_stat_activity
+WHERE cardinality(pg_blocking_pids(pid)) > 0;
+```
+
+Identify:
+
+- Blocking transaction.
+- Blocked transactions.
+- Transaction age.
+- Application ownership.
+- Business impact.
+
+Cancel or terminate sessions only
+after evaluating rollback and application impact.
+
+---
+
+## 106. Troubleshooting Failed Backups
+
+Common causes:
+
+- Insufficient backup storage.
+- Invalid credentials.
+- Network connectivity failure.
+- Object storage unavailable.
+- Certificate expiration.
+- Backup process failure.
+- Transaction log archiving failure.
+- Storage snapshot failure.
+
+Investigate:
+
+1. Backup logs.
+2. Backup destination availability.
+3. Authentication.
+4. Storage capacity.
+5. Database health.
+6. Required transaction logs.
+7. Last successful recoverable backup.
+
+Retry using supported procedures.
+
+Verify the resulting backup can be restored.
+
+---
+
+## 107. Troubleshooting Database Failover
+
+Before failover:
+
+- Confirm the primary failure.
+- Determine whether the primary is isolated.
+- Verify fencing.
+- Verify replica health.
+- Evaluate replication lag.
+- Determine potential data loss.
+- Confirm promotion requirements.
+
+After failover:
+
+- Verify the new primary role.
+- Verify application connectivity.
+- Verify write operations.
+- Verify transaction consistency.
+- Verify remaining replicas.
+- Update monitoring.
+- Rebuild or rejoin the former primary safely.
+
+Never allow two independent writable primaries
+unless the database architecture explicitly supports it.
+
+---
+
+## 108. Troubleshooting Database Corruption
+
+Possible indicators:
+
+- Checksum errors.
+- Unexpected page errors.
+- Storage I/O errors.
+- Database recovery failures.
+- Inconsistent query results.
+
+General response:
+
+1. Preserve diagnostic evidence.
+2. Evaluate whether writes should be stopped.
+3. Identify affected data.
+4. Check storage and kernel errors.
+5. Verify backup integrity.
+6. Consult engine-specific recovery procedures.
+7. Restore or repair using supported tools.
+8. Validate recovered data.
+
+Do not run destructive repair utilities blindly.
+
+---
+
+## 109. IBM Db2 Fundamentals
+
+IBM Db2 is a relational database management system
+used for transactional and analytical workloads.
+
+Important Db2 concepts:
+
+| Concept | Definition |
+|---|---|
+| Instance | Database manager environment containing databases. |
+| Database | Logical collection of data and database objects. |
+| Tablespace | Logical storage structure for database objects. |
+| Buffer Pool | Memory used to cache database pages. |
+| Transaction Log | Records changes required for recovery. |
+| Active Log | Log required for current transaction or recovery activity. |
+| Archive Log | Retained log used for supported recovery operations. |
+| HADR | High Availability Disaster Recovery. |
+| REORG | Reorganizes database tables or indexes. |
+| RUNSTATS | Updates optimizer statistics. |
+| Rollforward | Replays transaction logs during recovery. |
+| Backup Pending | State requiring an appropriate backup before normal operations. |
+
+---
+
+## 110. IBM Db2 Administration Commands
+
+List database directory:
+
+```bash
+db2 list db directory
+```
+
+Connect:
+
+```bash
+db2 connect to BLUDB
+```
+
+Inspect database configuration:
+
+```bash
+db2 get db cfg for BLUDB
+```
+
+Inspect database manager configuration:
+
+```bash
+db2 get dbm cfg
+```
+
+List applications:
+
+```bash
+db2 list applications show detail
+```
+
+Inspect active databases:
+
+```bash
+db2 list active databases
+```
+
+Inspect instance status:
+
+```bash
+db2pd -inst
+```
+
+Inspect transaction logs:
+
+```bash
+db2pd -db BLUDB -logs
+```
+
+Inspect tablespaces:
+
+```bash
+db2pd -db BLUDB -tablespaces
+```
+
+Inspect transactions:
+
+```bash
+db2pd -db BLUDB -transactions
+```
+
+Inspect locks:
+
+```bash
+db2pd -db BLUDB -locks
+```
+
+Inspect utilities:
+
+```bash
+db2pd -db BLUDB -utilities
+```
+
+Command support and output vary by Db2 version
+and deployment architecture.
+
+---
+
+## 111. IBM Db2 HADR
+
+HADR replicates transaction log data
+between primary and standby databases.
+
+Common synchronization modes:
+
+| Mode | Description |
+|---|---|
+| SYNC | Waits for standby log persistence acknowledgment. |
+| NEARSYNC | Waits for standby log receipt in memory. |
+| ASYNC | Does not wait for standby acknowledgment. |
+| SUPERASYNC | Further decouples primary log processing from standby progress. |
+
+Inspect HADR:
+
+```bash
+db2pd -db BLUDB -hadr
+```
+
+Important fields:
+
+- HADR_ROLE.
+- HADR_STATE.
+- HADR_CONNECT_STATUS.
+- HADR_SYNCMODE.
+- HADR_LOG_GAP.
+
+A takeover requires validation of replication,
+database roles, and previous primary status.
+
+---
+
+## 112. IBM Db2 Transaction Log Troubleshooting
+
+Inspect log configuration:
+
+```bash
+db2 get db cfg for BLUDB | grep -i log
+```
+
+Inspect log utilization:
+
+```bash
+db2pd -db BLUDB -logs
+```
+
+Inspect active transactions:
+
+```bash
+db2pd -db BLUDB -transactions
+```
+
+Common causes of log pressure:
+
+- Long-running transactions.
+- Large transactions.
+- Archive destination unavailable.
+- Archive authentication failures.
+- Object storage connectivity problems.
+- Insufficient log filesystem capacity.
+- Replication or recovery dependencies.
+
+Never manually remove active Db2 transaction logs.
+
+Use supported database and storage recovery procedures.
+
+---
+
+## 113. IBM Db2 Backup and Recovery
+
+Generic online backup example:
+
+```bash
+db2 backup db BLUDB online \
+  to /secure-backups include logs
+```
+
+Inspect backup history:
+
+```bash
+db2 list history backup all for BLUDB
+```
+
+Inspect recovery status:
+
+```bash
+db2 rollforward db BLUDB query status
+```
+
+General recovery workflow:
+
+1. Identify the correct backup.
+2. Verify required transaction logs.
+3. Validate target storage.
+4. Restore using the supported procedure.
+5. Perform rollforward recovery when required.
+6. Verify database consistency.
+7. Validate application connectivity.
+
+Managed Db2 services may use platform-specific
+backup and restore orchestration.
+
+---
+
+## 114. Database Reliability Engineering Principles
+
+A Database Reliability Engineer applies
+SRE principles to database systems.
+
+Main responsibilities:
+
+- Database availability.
+- Performance engineering.
+- Capacity planning.
+- Replication reliability.
+- Backup and disaster recovery.
+- Database automation.
+- Database observability.
+- Security.
+- Controlled maintenance.
+- Incident response.
+- Root cause analysis.
+- Operational risk reduction.
+
+The objective is reliable data services,
+not simply keeping database processes running.
+
+---
+
+## 115. Database Anti-Patterns
+
+Avoid:
+
+- Restarting databases without investigation.
+- Running applications with administrative accounts.
+- Unlimited application connection pools.
+- Unbounded application retries.
+- Long-running unnecessary transactions.
+- Untested database migrations.
+- Untested backups.
+- Single points of failure.
+- Unmonitored replication.
+- Uncontrolled failover.
+- Manual transaction log deletion.
+- Excessive indexes.
+- Disabling durability for performance.
+- Exposing database ports publicly.
+- Hardcoding database credentials.
+- Assuming replicas replace backups.
+- Assuming Kubernetes provides database HA automatically.
+
+---
+
+## 116. Senior SRE Interview Questions
+
+### What is a database transaction?
+
+A logical unit of operations that succeeds or fails
+according to transaction guarantees.
+
+### What is ACID?
+
+Atomicity, Consistency, Isolation, and Durability.
+
+### What is MVCC?
+
+A concurrency mechanism that maintains multiple data
+versions for transaction visibility.
+
+### What is an index?
+
+A data structure that improves data lookup efficiency
+at the cost of storage and write overhead.
+
+### What is a deadlock?
+
+A circular dependency where transactions
+wait for resources held by each other.
+
+### What is the difference between blocking and deadlock?
+
+Blocking is waiting for a resource;
+a deadlock is a circular waiting dependency.
+
+### What is WAL?
+
+A logging mechanism that records changes before
+corresponding data pages are persisted.
+
+### What is a checkpoint?
+
+A recovery position that coordinates persistence
+of database changes.
+
+### What is connection pooling?
+
+Reusing database connections to reduce overhead
+and control concurrency.
+
+### What is replication?
+
+Copying database changes to other database instances.
+
+### What is replication lag?
+
+The delay between changes on a primary
+and their progress on a replica.
+
+### What is synchronous replication?
+
+Replication that waits for configured replica
+acknowledgment before confirming a commit.
+
+### What is asynchronous replication?
+
+Replication that does not require replica
+acknowledgment before confirming a commit.
+
+### What is split-brain?
+
+A condition where multiple instances incorrectly
+believe they own the primary role.
+
+### What is fencing?
+
+Preventing an unhealthy or isolated instance
+from accessing protected resources.
+
+### What is the difference between failover and switchover?
+
+Failover responds to failure;
+switchover is a planned role transition.
+
+### What is RPO?
+
+The maximum acceptable amount of data loss
+measured in time.
+
+### What is RTO?
+
+The maximum acceptable time to restore service.
+
+### What is PITR?
+
+Restoring a database to a selected point in time
+using backups and transaction logs.
+
+### What is the difference between backup and replication?
+
+Backups preserve recoverable historical data;
+replication copies database changes between instances.
+
+### What is the difference between OLTP and OLAP?
+
+OLTP handles transactional workloads;
+OLAP handles analytical workloads.
+
+### What is sharding?
+
+Distributing subsets of data across database instances.
+
+### What is partitioning?
+
+Dividing a logical table into smaller physical sections.
+
+### What is eventual consistency?
+
+Replicas converge toward the same state
+when updates stop.
+
+### What is VACUUM in PostgreSQL?
+
+Maintenance that reclaims reusable space
+from obsolete row versions.
+
+### What is database bloat?
+
+Unnecessary storage consumption caused by
+inefficiently occupied database pages.
+
+### What is a query execution plan?
+
+The operations selected by the database
+to execute a query.
+
+### Why can a database be slow with low CPU?
+
+Queries may be waiting for locks, storage,
+network responses, or other dependencies.
+
+### Why is increasing max_connections risky?
+
+Additional connections consume memory and CPU
+and may increase contention.
+
+### How do you troubleshoot a slow database?
+
+Investigate query latency, execution plans,
+locks, connections, CPU, memory, and storage.
+
+### How do you troubleshoot a full database disk?
+
+Identify the affected filesystem and storage consumers,
+then investigate log retention, archiving, and growth.
+
+### How do you troubleshoot replication lag?
+
+Compare primary write activity with replica
+network, storage, CPU, and replay capacity.
+
+### How do you verify a database backup?
+
+Restore it into an isolated environment
+and validate database and application consistency.
+
+### How do you design a highly available database?
+
+Use appropriate replication, redundant failure domains,
+controlled failover, fencing, and tested recovery.
+
+### How do you perform a zero-downtime database migration?
+
+Use backward-compatible schema changes,
+controlled rollout, validation, and expand-contract patterns.
+
+### Does a StatefulSet provide database high availability?
+
+No. It provides stable workload identities
+and storage associations.
+
+### What is Database Reliability Engineering?
+
+Applying SRE principles to database availability,
+performance, scalability, automation, and recovery.
+
+---
+
+## 117. Essential Database Troubleshooting Cheat Sheet
+
+### Linux
+
+```bash
+uptime
+top
+free -h
+vmstat 1
+iostat -xz 1
+pidstat -dur 1
+df -hT
+df -i
+ss -lntp
+sudo lsof +L1
+```
+
+### PostgreSQL
+
+```sql
 SELECT * FROM pg_stat_activity;
 
--- Long running queries
-SELECT pid, age(clock_timestamp(), query_start), query
-FROM pg_stat_activity
-WHERE state != 'idle';
-
--- Locks
-SELECT * FROM pg_locks;
-MySQL
--- Show processlist
-SHOW PROCESSLIST;
-
--- Check slow queries
-SHOW VARIABLES LIKE 'slow_query_log';
-SHOW VARIABLES LIKE 'slow_query_log_file';
-Redis
-# Check server info
-redis-cli INFO
-
-# Monitor commands in real-time
-redis-cli MONITOR
-7️⃣ High Availability & Replication
-PostgreSQL Streaming Replication
-
-One master, one or more replicas
-
--- On master: edit postgresql.conf
-wal_level = replica
-max_wal_senders = 3
-
-Set up replica: use pg_basebackup to copy data, configure recovery.conf.
-
-Monitor replication lag:
-
 SELECT * FROM pg_stat_replication;
-MySQL Replication
 
-Configure master-slave
+SELECT * FROM pg_locks;
 
--- On master
-SHOW MASTER STATUS;
+SELECT * FROM pg_replication_slots;
 
--- On slave
-CHANGE MASTER TO MASTER_HOST='master_host', MASTER_USER='replicator', MASTER_PASSWORD='pass', MASTER_LOG_FILE='mysql-bin.000001', MASTER_LOG_POS=123;
-START SLAVE;
-SHOW SLAVE STATUS\G
-Redis Sentinel / Cluster
+SHOW max_connections;
 
-Sentinel monitors Redis masters and promotes replicas if master fails.
+SELECT pg_is_in_recovery();
+```
 
-# Example
-redis-sentinel sentinel.conf
-8️⃣ Troubleshooting & Recovery
+### MySQL
 
-Common SRE issues:
+```sql
+SHOW FULL PROCESSLIST;
 
-Slow queries → use EXPLAIN, optimize indexes
+SHOW ENGINE INNODB STATUS\G
 
-Deadlocks → detect, kill blocking queries
+SHOW REPLICA STATUS\G
 
-Disk full → remove old logs/backups
+SHOW GLOBAL STATUS LIKE 'Threads_connected';
+```
 
-Replication lag → check network, redo logs
+### Redis
 
-PostgreSQL
--- Kill long query
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid=1234;
+```bash
+redis-cli ping
 
--- Check disk usage
-\! du -sh /var/lib/postgresql/data/*
-MySQL
--- Kill process
-KILL 1234;
+redis-cli INFO memory
 
--- Show database size
-SELECT table_schema "DB Name", SUM(data_length + index_length)/1024/1024 "Size (MB)" FROM information_schema.tables GROUP BY table_schema;
-9️⃣ Advanced SRE Topics
-Performance Tuning
+redis-cli INFO replication
 
-Adjust memory (shared_buffers, work_mem, innodb_buffer_pool_size)
+redis-cli INFO stats
 
-Adjust connection limits
+redis-cli SLOWLOG GET 10
+```
 
-Monitor slow queries and optimize
+### IBM Db2
 
-High Availability & Failover
+```bash
+db2 list applications show detail
 
-PostgreSQL: streaming replication + Patroni
+db2pd -db BLUDB -logs
 
-MySQL: Group Replication / Galera Cluster
+db2pd -db BLUDB -transactions
 
-Redis: Sentinel + Cluster
+db2pd -db BLUDB -tablespaces
 
-Automation & CI/CD
+db2pd -db BLUDB -locks
 
-Scripts for backup, restore, and maintenance
+db2pd -db BLUDB -hadr
 
-DB migrations via Flyway or Liquibase
+db2pd -db BLUDB -utilities
+```
 
-Health checks for monitoring pipelines
+---
 
-Advanced Commands
-# PostgreSQL: View recent queries
-SELECT * FROM pg_stat_statements ORDER BY total_time DESC LIMIT 10;
+## 118. Recommended Hands-On Labs
 
-# Git-like recovery
-psql -f db_recovery.sql
+### Database Fundamentals
 
-# Check replication lag
-SELECT now() - replay_timestamp AS lag FROM pg_stat_replication;
-10️⃣ Recommended Labs (Practice)
+- [ ] Install PostgreSQL.
+- [ ] Install MySQL or MariaDB.
+- [ ] Install Redis.
+- [ ] Create databases and tables.
+- [ ] Practice SQL CRUD operations.
+- [ ] Practice joins and aggregations.
+- [ ] Create database users.
+- [ ] Configure least-privilege permissions.
 
-Install PostgreSQL + MySQL + Redis on a VM or Docker.
+### Performance
 
-Create users, databases, and tables.
+- [ ] Generate load using pgbench.
+- [ ] Investigate expensive queries.
+- [ ] Compare queries with and without indexes.
+- [ ] Analyze execution plans.
+- [ ] Simulate lock contention.
+- [ ] Simulate deadlocks.
+- [ ] Investigate long-running transactions.
+- [ ] Investigate connection exhaustion.
+- [ ] Monitor CPU, memory, and storage latency.
 
-Insert and query data.
+### High Availability
 
-Configure backups, restore from backup.
+- [ ] Configure PostgreSQL streaming replication.
+- [ ] Configure a PostgreSQL replication slot.
+- [ ] Simulate replication lag.
+- [ ] Perform a controlled database switchover.
+- [ ] Test database failover.
+- [ ] Configure Patroni in a lab.
+- [ ] Configure Redis Sentinel.
+- [ ] Investigate replica recovery.
 
-Simulate high load and monitor queries.
+### Backup and Disaster Recovery
 
-Configure replication and failover.
+- [ ] Create logical backups.
+- [ ] Create physical backups.
+- [ ] Restore a database into an isolated environment.
+- [ ] Configure WAL archiving.
+- [ ] Perform point-in-time recovery.
+- [ ] Simulate accidental data deletion.
+- [ ] Simulate storage exhaustion in an isolated lab.
+- [ ] Measure actual RPO and RTO.
 
-Trigger incidents: long queries, deadlocks, disk full, and recover.
+### Kubernetes
 
-11️⃣ Summary / Best Practices for SREs
+- [ ] Deploy PostgreSQL using a StatefulSet.
+- [ ] Configure persistent storage.
+- [ ] Deploy a PostgreSQL Operator.
+- [ ] Investigate a failed database Pod.
+- [ ] Perform controlled node maintenance.
+- [ ] Test database recovery after node failure.
 
-Know both SQL and NoSQL basics.
+### Automation and Observability
 
-Automate backup, restore, replication, and monitoring.
+- [ ] Configure PostgreSQL Exporter.
+- [ ] Configure Prometheus.
+- [ ] Create Grafana dashboards.
+- [ ] Configure database alerts.
+- [ ] Automate backups using Bash.
+- [ ] Automate database health checks using Python.
+- [ ] Automate restore validation.
+- [ ] Build a database incident diagnostics tool.
+- [ ] Configure database migration CI/CD.
 
-Monitor key metrics: latency, throughput, replication lag, disk/memory usage.
+---
 
-Understand high availability, failover, and scaling strategies.
+## 119. Official Documentation
 
-Document and script operations for reproducibility.
+PostgreSQL:
 
-Always test recovery procedures in a lab.
+https://www.postgresql.org/docs/
+
+MySQL:
+
+https://dev.mysql.com/doc/
+
+MariaDB:
+
+https://mariadb.com/docs/
+
+Redis:
+
+https://redis.io/docs/
+
+IBM Db2:
+
+https://www.ibm.com/docs/en/db2
+
+Patroni:
+
+https://patroni.readthedocs.io/
+
+PgBouncer:
+
+https://www.pgbouncer.org/
+
+pgBackRest:
+
+https://pgbackrest.org/
+
+CloudNativePG:
+
+https://cloudnative-pg.io/
+
+Prometheus:
+
+https://prometheus.io/docs/
+
+Google SRE Books:
+
+https://sre.google/books/
+
+---
+
+## 120. Final Database Engineering Principles
+
+- Understand transactions and consistency.
+- Understand database concurrency.
+- Understand transaction logging.
+- Monitor query performance.
+- Monitor database dependencies.
+- Protect persistent data.
+- Design for failure.
+- Prevent split-brain.
+- Control database connections.
+- Maintain capacity headroom.
+- Automate repetitive operations.
+- Test backups and recovery.
+- Use least-privilege access.
+- Collect evidence before remediation.
+- Validate customer-facing recovery.
+- Document operational procedures.
+
+A Senior SRE does not simply restart databases.
+
+A Senior SRE understands how databases behave under
+load, how they fail, how they recover, and how to
+prevent incidents from recurring.
+
+Data integrity is as important as service availability.
