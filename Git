@@ -1,433 +1,3108 @@
 
-1. What is Git
+# Git Handbook for Senior SRE
 
-Git is an open-source distributed version control system.
+## 1. Introduction to Git
 
-Key features:
+Git is an open-source distributed version control system used to track changes, manage history, and collaborate on software and infrastructure.
 
-Tracks changes in files
+### Why Git Is Important for SRE
 
-Maintains history of code
+- Version control for infrastructure and application code.
+- Infrastructure as Code management.
+- Kubernetes configuration management.
+- CI/CD automation.
+- GitOps deployments.
+- Change auditing and traceability.
+- Production rollbacks.
+- Collaboration and code reviews.
+- Incident investigation.
 
-Enables collaboration
+### Core Concepts
 
-Supports branching and merging
+- **Version Control:** A system that records changes to files over time.
+- **Distributed Version Control:** Each developer can maintain a local repository with its own history.
+- **Repository:** A collection of tracked files and Git history.
+- **Commit:** A recorded snapshot of tracked project content.
+- **Branch:** A movable reference to a commit representing a line of development.
+- **Remote:** A reference to another Git repository.
+- **Clone:** A local copy of another repository.
+- **Tag:** A named reference commonly used to identify a release.
+- **HEAD:** A reference identifying the currently checked-out branch or commit.
+- **Working Tree:** The files currently available for editing.
+- **Staging Area:** The index containing changes prepared for the next commit.
 
-Works locally and remotely
+---
 
-Core concepts:
+## 2. Git vs GitHub
 
-Repository: project tracked by Git
+- **Git:** The distributed version control system.
+- **GitHub:** A platform for hosting Git repositories and collaborating.
+- **GitLab:** A Git hosting and DevSecOps platform.
+- **Bitbucket:** A Git repository hosting and collaboration platform.
+- **GitHub Actions:** A CI/CD automation platform integrated with GitHub.
+- **GitLab CI/CD:** A pipeline automation platform integrated with GitLab.
 
-Commit: snapshot of project state
+Git can operate locally without GitHub or an internet connection.
 
-Branch: parallel line of development
+---
 
-Remote: hosted repository (GitHub, GitLab, Bitbucket)
+## 3. Installing Git
 
-2. Installing Git
+### Ubuntu / Debian
 
-Check if Git is installed:
+    sudo apt update
+    sudo apt install git
 
-git --version
+### RHEL / Rocky Linux / AlmaLinux
 
-Install Git:
+    sudo dnf install git
 
-Ubuntu/Debian:
+### Alpine Linux
 
-sudo apt install git
+    sudo apk add git
 
-RHEL/CentOS:
+### macOS
 
-sudo yum install git -y
+    brew install git
 
-Verify installation:
+### Verify Installation
 
-git --version
+    git --version
 
-3. Initial Git Configuration
+---
 
-Set your identity:
+## 4. Git Configuration
 
-git config --global user.name "Your Name" : git config --global user.name jeffryjjimenez
-git config --global user.email "your@email.com" :  git config --global user.email jeffryjjimenez@gmail.com
-git config --global --unset XXX
+Git supports three main configuration levels.
 
-View configuration:
+- **System:** Configuration for all users on the system.
+- **Global:** Configuration for the current user.
+- **Local:** Configuration for the current repository.
 
-git config --list : 
+### Configure Identity
 
-ubuntu@ubuntu-vm:~$ git config --list
-user.name=jeffryjjimenez
-user.email=jeffryjjimenez@gmail.com
+    git config --global user.name "Your Name"
+    git config --global user.email "your@email.com"
 
-4. Creating a Repository
+### Configure Default Branch
 
-mkdir git-lab
-cd git-lab
-git init
-ls -a  # shows .git directory
+    git config --global init.defaultBranch main
 
-5. Git Architecture & Workflow
+### Configure Default Editor
 
-Git uses three main areas:
+    git config --global core.editor vim
 
-Working Directory: where you edit files
+### Inspect Configuration
 
-Staging Area (Index): files prepared for commit
+    git config --list
+    git config --list --show-origin
+    git config --global --list
+    git config --local --list
+    git config user.name
+    git config user.email
 
-Local Repository: commits stored permanently
+### Repository-Specific Configuration
 
-Workflow Example:
+    git config --local user.name "Work Identity"
+    git config --local user.email "work@example.com"
 
-edit file → git add → git commit
+### Remove Configuration
 
-6. File States
+    git config --global --unset user.email
 
-State	Description
+Local configuration normally overrides global configuration.
 
-Untracked	New file not yet tracked
-Modified	Tracked file changed
-Staged	Ready to commit
-Committed	Snapshot saved in repository
+Git author identity is not the same as remote authentication.
 
-Check status:
+---
 
-git status
+## 5. Git Architecture
 
-7. First Commit (Lab)
+Git uses three main local areas.
 
-touch app.txt
-echo "Hello SRE" >> app.txt
-git add app.txt
-git commit -m "initial commit"
-git log : commit 6f0b320a2cb55a3b17dccd00663b9732da2171d3 (HEAD -> master)
+    Working Tree
+         |
+      git add
+         |
+    Staging Area (Index)
+         |
+      git commit
+         |
+    Local Repository
+         |
+      git push
+         |
+    Remote Repository
 
-8. Adding Files
+### Working Tree
 
-git add file.txt       # stage a specific file
-git add .              # stage all files
-git status             # check staged files
+Contains files currently available for editing.
 
-9. Viewing Commit History
+### Staging Area
 
-git log                  # full commit history
-git log --oneline        # short version , Ex: 6f0b320 (HEAD -> master) initial commit
-git log --graph --oneline --all   # graph view
-git show <commit_id>     # detailed info
+Contains the exact content prepared for the next commit.
 
-10. Git Diff
+### Local Repository
 
-git diff                 # changes in working directory. Will see an + or - if there was a change.
-git diff --staged        # staged changes : Shows what you have staged (added) but not yet committed
-git diff <commit1> <commit2>   # compare commits in history
+Stores Git objects, commits, references, and history.
 
-11. Undoing Changes
+### Remote Repository
 
-git restore file.txt                  # discard changes in working directory (Line by line)
-git restore --staged file.txt        # unstage changes (Removes the file from the staging area (undo git add))
-git revert <commit_id>               # safely undo a commit. Will create a new commit.
-git reset --hard <commit_id>         # reset to previous commit (dangerous since You lose uncommitted changes)
+Another repository used for sharing and synchronizing changes.
 
-git reset --hard 6f0b320
-# HEAD now points to 6f0b320, all later commits gone
+A file can contain both staged and unstaged changes at the same time.
 
-12. Branching
+---
 
-git branch                      # list branches
-git branch feature-login        # create branch
-git checkout -b feature-login   # create & switch
-git switch feature-login        # alternative to checkout
-git checkout main               # switch branch
-git branch -d feature-login     # delete branch safely
-git branch -D feature-login     # force delete
-git branch -m old-name new-name        # rename branch
+## 6. Git Internals
 
-13. Merging Branches
+- **Blob:** A Git object containing file content.
+- **Tree:** A Git object representing directory entries and their referenced objects.
+- **Commit Object:** Contains a root tree reference, parent commits, author information, and a commit message.
+- **Tag Object:** Stores annotated tag information and a reference to another object.
+- **Object ID:** A cryptographic hash identifying a Git object.
+- **SHA-1:** The traditional hashing algorithm used by Git repositories.
+- **SHA-256:** A newer object hashing format supported by Git.
+- **Reference:** A named pointer to a Git object.
+- **DAG:** A directed acyclic graph representing commit history.
+- **Parent Commit:** A previous commit referenced by another commit.
+- **Root Commit:** A commit without a parent.
+- **Merge Commit:** A commit containing multiple parent commits.
+- **Packfile:** A compressed representation of Git objects.
+- **Garbage Collection:** Maintenance that optimizes storage and eventually removes expired unreachable objects.
 
-git checkout main
-git merge feature-login
+### Git Directory
 
-Meaning:
+    .git/
+      HEAD
+      config
+      objects/
+      refs/
+      logs/
+      hooks/
+      index
 
-Move to main
-Bring changes from feature-login into main
+### Inspect Git Internals
 
-Merge Types: 
+    git rev-parse HEAD
+    git cat-file -t HEAD
+    git cat-file -p HEAD
+    git show-ref
+    git ls-files
+    git count-objects -vH
 
-Fast-forward merge: Happens when main has not changed since the branch was created.
-No commits were added to main while working on the other branch so no conflict.
+Git stores snapshots rather than treating commits simply as collections of file differences.
 
-Merge commit (no fast-forward): Occurs when both branches have new commits
+---
 
-14. Merge Conflicts
+## 7. Creating and Cloning Repositories
 
-When conflicts occur:
+### Initialize a Repository
 
-A conflict occurs when Two branches modify the SAME line in a file
+    mkdir git-lab
+    cd git-lab
+    git init -b main
+    ls -la
 
-Git doesn’t know which version to keep → you must decide manually.
+### Clone a Repository
 
-<<<<<<< HEAD
-code from current branch
-=======
-code from feature branch
->>>>>>> feature-login
+    git clone https://github.com/USERNAME/REPOSITORY.git
 
-Resolve Steps:
+### Clone Using SSH
 
-Edit conflicted files (Remove conflict markers and choose the correct code)
-You can:
+    git clone git@github.com:USERNAME/REPOSITORY.git
 
-Keep one version
-Combine both
-Rewrite completely
+### Clone into a Specific Directory
 
-Stage changes (Stage the resolved file): git add file
+    git clone REPOSITORY_URL project
 
-Complete the merge: git commit
+### Clone a Specific Branch
 
-Check conflict status: git status
+    git clone --branch develop --single-branch REPOSITORY_URL
 
-15. Remote Repositories
+### Shallow Clone
 
-Common platforms: GitHub, GitLab, Bitbucket
+    git clone --depth 1 REPOSITORY_URL
 
-They allow teams to share code, collaborate, and deploy.
+A shallow clone downloads limited commit history to reduce transfer time and storage usage.
 
+Shallow clones may limit history-based operations such as bisect or version calculation.
 
-git clone <repo_url>            # copy/download remote repo to your machine
-git remote add origin <url>     # add/link remote repo to your local repo.
-git remote -v                   # view remotes
-git remote remove origin        # remove remote
+---
 
-16. Push & Pull                 # This is how you sync local ↔ remote
+## 8. Git File States
 
-git push origin main            # push branch
+| State | Description |
+|---|---|
+| Untracked | A file not currently tracked by Git |
+| Unmodified | A tracked file without changes |
+| Modified | A tracked file with unstaged changes |
+| Staged | Content prepared for the next commit |
+| Committed | Content recorded in a commit |
+| Ignored | An untracked file excluded by ignore rules |
 
-In case of failures due to that the remote has commits local does not have:
+### Commands
 
-git pull origin main
-git push origin main
+    git status
+    git status --short
+    git status --ignored
 
-git push -u origin main         # set upstream so next time you can just do: git push
-git push --all origin           # Pushes ALL your local branches to the remote (origin)
-git pull origin main            # Downloads AND merges changes from remote main
-git fetch                       # downloads changes from remote without merging
-git push --tags                 # Pushes all tags to remote
+### Short Status Examples
+
+| Status | Meaning |
+|---|---|
+| ?? | Untracked file |
+| M | Modified file |
+| A | Added file |
+| D | Deleted file |
+| R | Renamed file |
+| UU | Unmerged conflict |
+| !! | Ignored file |
+
+The two status columns represent index and working tree changes.
+
+---
+
+## 9. Staging Changes
+
+### Commands
+
+    git add file.txt
+    git add .
+    git add -A
+    git add -u
+    git add -p
+    git status
+    git diff --staged
+
+### Differences
+
+- **git add file.txt:** Stages changes to a specific file.
+- **git add .:** Stages changes within the current directory and its descendants.
+- **git add -A:** Stages additions, modifications, and deletions across the working tree.
+- **git add -u:** Stages modifications and deletions of tracked files.
+- **git add -p:** Interactively stages selected portions of changes.
+
+### Remove a File
+
+    git rm file.txt
+
+### Stop Tracking but Keep a File Locally
+
+    git rm --cached file.txt
+
+### Rename a File
+
+    git mv old.txt new.txt
+
+Review staged changes before committing.
+
+---
+
+## 10. Creating Commits
+
+### First Commit
+
+    echo "Hello SRE" > app.txt
+    git add app.txt
+    git commit -m "feat: add initial application"
+
+### Common Commands
+
+    git commit -m "fix: correct health check"
+    git commit -am "fix: update configuration"
+    git commit --amend
+    git commit --amend --no-edit
+
+- **git commit -m:** Creates a commit with a message.
+- **git commit -am:** Stages modifications and deletions of tracked files and commits them.
+- **git commit --amend:** Replaces the most recent commit.
+- **git commit --amend --no-edit:** Replaces the latest commit without changing its message.
+
+The -a option does not automatically include new untracked files.
+
+Amending a commit changes its commit ID.
+
+Avoid amending commits already shared with other developers unless explicitly coordinated.
+
+---
+
+## 11. Conventional Commits
+
+Conventional Commits provide a structured format for commit messages.
+
+### Format
+
+    type(scope): description
+
+### Common Types
+
+- **feat:** Introduces a feature.
+- **fix:** Fixes a bug.
+- **docs:** Updates documentation.
+- **refactor:** Changes code structure without intentionally changing behavior.
+- **test:** Adds or updates tests.
+- **ci:** Updates CI/CD configuration.
+- **build:** Updates build systems or dependencies.
+- **chore:** Performs maintenance tasks.
+- **perf:** Improves performance.
+- **revert:** Reverts a previous change.
+
+### SRE Examples
+
+    fix(kubernetes): correct readiness probe
+    feat(terraform): add production worker pool
+    ci(jenkins): add security scanning stage
+    fix(network): update ingress configuration
+    docs(runbook): add disk pressure recovery steps
+    perf(database): optimize connection pool settings
+
+Good commits should be small, focused, understandable, and independently reviewable.
+
+---
+
+## 12. Viewing Commit History
+
+    git log
+    git log --oneline
+    git log --oneline --graph --all --decorate
+    git log -5
+    git log --stat
+    git log -p
+    git log --author="Alice"
+    git log --since="7 days ago"
+    git log -- file.txt
+    git log --follow -- file.txt
+    git show HEAD
+    git show COMMIT_ID
+
+### Useful Options
+
+- **--oneline:** Displays compact commit history.
+- **--graph:** Displays commit relationships.
+- **--all:** Includes commits reachable from all references.
+- **--decorate:** Displays branch and tag references.
+- **--stat:** Displays file change statistics.
+- **-p:** Displays commit patches.
+- **--follow:** Follows a single file across detected renames.
+
+### Search Commit History
+
+    git log --grep="memory leak"
+    git log -S "old_function"
+    git log -G "timeout.*30"
+
+- **--grep:** Searches commit messages.
+- **-S:** Finds changes in the number of occurrences of a string.
+- **-G:** Finds patches matching a regular expression.
+
+---
+
+## 13. Git Diff
+
+Git diff compares changes between different repository states.
+
+### Unstaged Changes
+
+    git diff
+
+Compares the working tree with the staging area.
+
+### Staged Changes
+
+    git diff --staged
+
+Compares the staging area with HEAD.
+
+### All Tracked Uncommitted Changes
+
+    git diff HEAD
+
+Compares the working tree with HEAD.
+
+### Compare Commits
+
+    git diff COMMIT1 COMMIT2
+
+### Compare Branches
+
+    git diff main feature-login
+    git diff main...feature-login
+
+- **Two endpoints:** Compares the snapshots at both branch tips.
+- **Three dots:** Compares the merge base with the second branch tip.
+
+### Compare a Specific File
+
+    git diff -- deployment.yaml
+    git diff main feature-login -- deployment.yaml
+
+### Summary
+
+    git diff --stat
+    git diff --name-only
+    git diff --name-status
+    git diff --check
+
+Always review git diff and git diff --staged before committing infrastructure changes.
+
+---
+
+## 14. HEAD and Commit References
+
+- **HEAD:** Identifies the currently checked-out branch or commit.
+- **HEAD~1:** The first parent of HEAD.
+- **HEAD~2:** Two generations back through first parents.
+- **HEAD^1:** The first parent of HEAD.
+- **HEAD^2:** The second parent of a merge commit.
+- **main:** The commit currently referenced by the local main branch.
+- **origin/main:** The locally stored remote-tracking reference for origin's main branch.
+- **@{upstream}:** The configured upstream branch.
+
+### Commands
+
+    git show HEAD
+    git show HEAD~1
+    git show HEAD~2
+    git rev-parse HEAD
+    git rev-parse --short HEAD
+    git rev-parse --abbrev-ref HEAD
+
+### Detached HEAD
+
+Detached HEAD occurs when HEAD points directly to a commit instead of a branch.
+
+    git switch --detach COMMIT_ID
+    git switch --detach v1.0.0
+
+Preserve work created in detached HEAD:
+
+    git switch -c recovery-branch
+
+Return to main:
+
+    git switch main
+
+---
+
+## 15. Git Branches
+
+A branch is a movable reference to a commit.
+
+### Commands
+
+    git branch
+    git branch -a
+    git branch -r
+    git branch -vv
+    git branch feature-login
+    git switch feature-login
+    git switch -c feature-login
+    git switch main
+    git switch -
+    git branch -d feature-login
+    git branch -D feature-login
+    git branch -m old-name new-name
+
+### Legacy Checkout Commands
+
+    git checkout main
+    git checkout -b feature-login
+
+Modern Git provides git switch for branch operations and git restore for file restoration.
+
+### Delete a Remote Branch
+
+    git push origin --delete feature-login
+
+### Create a Branch from a Specific Commit
+
+    git switch -c hotfix COMMIT_ID
+
+### Track a Remote Branch
+
+    git switch -c develop --track origin/develop
+
+### Branch Naming Examples
+
+    feature/add-monitoring
+    fix/readiness-probe
+    hotfix/database-connection
+    release/v2.1.0
+    docs/update-runbook
+
+---
+
+## 16. Git Merge
+
+Git merge integrates changes from another branch into the current branch.
+
+### Example
+
+    git switch main
+    git merge feature-login
+
+### Fast-Forward Merge
+
+Occurs when the current branch is an ancestor of the incoming branch.
+
+Before:
+
+    main:       A---B
+                     \
+    feature:          C---D
+
+After:
+
+    main:       A---B---C---D
+
+No merge commit is required.
+
+### Three-Way Merge
+
+Combines changes from two diverged branches using their common ancestor.
+
+Before:
+
+    main:       A---B---C
+                     \
+    feature:          D---E
+
+After:
+
+    main:       A---B---C---M
+                     \     /
+    feature:          D---E
+
+### Merge Commands
+
+    git merge feature-login
+    git merge --ff-only feature-login
+    git merge --no-ff feature-login
+    git merge --squash feature-login
+    git merge --abort
+
+- **--ff-only:** Allows only fast-forward merges.
+- **--no-ff:** Creates a merge commit when merging new history.
+- **--squash:** Combines incoming changes without preserving their commit ancestry.
+- **--abort:** Attempts to restore the state before an unfinished merge.
+
+---
+
+## 17. Merge Conflicts
+
+A merge conflict occurs when Git cannot automatically reconcile incompatible changes.
+
+### Common Causes
+
+- Both branches modify overlapping lines.
+- One branch deletes a file modified by another.
+- Both branches rename files incompatibly.
+- Infrastructure configurations contain conflicting changes.
+
+### Conflict Markers
+
+    <<<<<<< HEAD
+    current branch content
+    =======
+    incoming branch content
+    >>>>>>> feature-login
+
+### Resolution Workflow
+
+    git status
+    git diff
+    git diff --name-only --diff-filter=U
+
+1. Open the conflicted files.
+2. Understand both changes.
+3. Keep, combine, or rewrite the correct content.
+4. Remove conflict markers.
+5. Validate the resulting configuration.
+6. Stage the resolved files.
+7. Complete the merge.
+
+    git add deployment.yaml
+    git merge --continue
+
+Alternatively:
+
+    git commit
+
+### Abort the Merge
+
+    git merge --abort
+
+### Inspect Conflict Versions
+
+    git show :1:deployment.yaml
+    git show :2:deployment.yaml
+    git show :3:deployment.yaml
+
+- Stage 1: Common ancestor.
+- Stage 2: Ours.
+- Stage 3: Theirs.
+
+During a normal merge, ours represents the current branch and theirs represents the incoming branch.
+
+During rebase, these meanings can appear reversed relative to the original feature branch.
+
+Never resolve production configuration conflicts without understanding their operational impact.
+
+---
+
+## 18. Git Remotes
+
+A remote is a named reference to another repository.
+
+### Commands
+
+    git remote
+    git remote -v
+    git remote add origin REPOSITORY_URL
+    git remote show origin
+    git remote set-url origin NEW_URL
+    git remote rename origin upstream
+    git remote remove origin
+
+### Origin vs Upstream
+
+- **origin:** The conventional name for the repository originally cloned.
+- **upstream:** A conventional name for the original project when working with a fork.
+
+These are naming conventions, not special Git keywords.
+
+### Fork Workflow
+
+    git remote add upstream ORIGINAL_REPOSITORY_URL
+    git fetch upstream
+    git switch main
+    git merge --ff-only upstream/main
+    git push origin main
+
+---
+
+## 19. Git Fetch
+
+Git fetch downloads objects and updates configured remote-tracking references without integrating them into the current branch.
+
+### Commands
+
+    git fetch
+    git fetch origin
+    git fetch --all
+    git fetch --prune
+    git fetch --tags
+
+### Inspect Remote Changes
+
+    git fetch origin
+    git log HEAD..origin/main --oneline
+    git diff HEAD origin/main
+
+### Ahead and Behind
+
+    git rev-list --left-right --count HEAD...origin/main
+
+- **Ahead:** Local commits not reachable from the compared remote reference.
+- **Behind:** Remote commits not reachable from the local branch.
+- **Diverged:** Both sides contain commits absent from the other.
+
+Fetch before comparing local history with remote history.
+
+---
+
+## 20. Git Pull
+
+Git pull fetches remote changes and integrates them into the current branch.
+
+Integration can use merge or rebase depending on configuration.
+
+### Commands
+
+    git pull
+    git pull origin main
+    git pull --ff-only
+    git pull --rebase
+    git pull --no-rebase
+
+### Pull Strategies
+
+- **Merge:** Integrates remote history using merge.
+- **Rebase:** Reapplies local commits on top of fetched history.
+- **Fast-Forward Only:** Updates the branch only if no history divergence exists.
+
+### Configure Pull Behavior
+
+    git config --global pull.ff only
+
+Alternative:
+
+    git config --global pull.rebase true
+
+Choose a strategy consistent with the team's workflow.
+
+### Important
+
+git pull origin main integrates origin's main branch into your currently checked-out branch.
+
+It does not automatically switch your current branch to main.
+
+---
+
+## 21. Git Push
+
+Git push updates remote references and transfers required Git objects.
+
+### Commands
+
+    git push
+    git push origin main
+    git push -u origin feature-login
+    git push origin v1.0.0
+    git push --tags
+
+### Upstream Tracking
+
+    git push -u origin feature-login
+
+The -u option establishes upstream tracking for the local branch.
+
+Inspect tracking:
+
+    git branch -vv
+
+### Force Push
+
+    git push --force
+    git push --force-with-lease
+
+- **--force:** Allows overwriting remote history without the normal fast-forward protection.
+- **--force-with-lease:** Rejects the update if the remote reference differs from the expected value.
+
+Force-with-lease is safer than force but still rewrites history.
+
+Never force-push protected production branches without an explicitly approved recovery procedure.
+
+---
+
+## 22. Git Restore
+
+Git restore restores file content without moving the current branch.
+
+### Discard Unstaged Changes
+
+    git restore file.txt
+
+Restores the working tree file from the staging area.
+
+### Unstage Changes
+
+    git restore --staged file.txt
+
+Restores the staged version from HEAD while preserving working tree changes.
+
+### Restore a File from a Commit
+
+    git restore --source=COMMIT_ID -- file.txt
+
+### Restore Selected Changes
+
+    git restore -p file.txt
+
+### Restore Both Staged and Unstaged Changes
+
+    git restore --source=HEAD --staged --worktree file.txt
+
+Discarding working tree changes may permanently remove uncommitted work.
+
+---
+
+## 23. Git Reset
+
+Git reset moves the current branch reference when used with a commit and optionally updates the index and working tree.
+
+### Reset Modes
+
+| Mode | Moves HEAD | Updates Index | Updates Working Tree |
+|---|---|---|---|
+| --soft | Yes | No | No |
+| --mixed | Yes | Yes | No |
+| --hard | Yes | Yes | Yes |
+
+### Soft Reset
+
+    git reset --soft HEAD~1
+
+Removes the latest commit from the current branch while keeping its changes staged.
+
+### Mixed Reset
+
+    git reset --mixed HEAD~1
+
+Removes the latest commit from the current branch while keeping its changes in the working tree.
+
+Mixed is the default reset mode.
+
+### Hard Reset
+
+    git reset --hard HEAD~1
+
+Moves the branch and resets tracked working tree content to the target commit.
+
+### Unstage a File
+
+    git reset HEAD -- file.txt
+
+Modern alternative:
+
+    git restore --staged file.txt
+
+### Important
+
+Reset rewrites the current branch history when moving it to an earlier commit.
+
+Hard reset can destroy uncommitted changes.
+
+Use revert instead when undoing published production commits.
+
+---
+
+## 24. Git Revert
+
+Git revert creates a new commit that reverses the changes introduced by an existing commit.
+
+### Commands
+
+    git revert COMMIT_ID
+    git revert HEAD
+
+### Revert Without Immediately Committing
+
+    git revert --no-commit COMMIT_ID
+    git diff --staged
+    git commit -m "revert: rollback problematic change"
+
+### Revert a Merge Commit
+
+    git revert -m 1 MERGE_COMMIT_ID
+
+The -m option selects the parent considered the mainline.
+
+Inspect the merge parents before choosing the mainline.
+
+### Reset vs Revert
+
+- **Reset:** Moves a branch reference and may rewrite history.
+- **Revert:** Creates a new commit that reverses previous changes.
+
+Revert is generally preferred for shared and production branches.
+
+---
+
+## 25. Git Clean
+
+Git clean removes untracked files from the working tree.
+
+### Preview
+
+    git clean -n
+    git clean -nd
+
+### Remove Untracked Files
+
+    git clean -f
+
+### Remove Untracked Files and Directories
+
+    git clean -fd
+
+### Include Ignored Files
+
+    git clean -ndx
+
+The command above previews files that would be removed, including ignored files.
+
+    git clean -fdx
+
+WARNING: This can permanently remove untracked and ignored files.
+
+Git reflog cannot normally recover files that were never committed.
+
+Always preview before cleaning a repository.
+
+---
+
+## 26. Git Stash
+
+Git stash temporarily saves uncommitted changes.
+
+### Commands
+
+    git stash
+    git stash push -m "WIP: monitoring configuration"
+    git stash list
+    git stash show
+    git stash show -p stash@{0}
+    git stash apply stash@{0}
+    git stash pop
+    git stash drop stash@{0}
+
+### Include Untracked Files
+
+    git stash push -u -m "WIP including new files"
+
+### Include Ignored Files
+
+    git stash push -a
+
+### Restore Staged State
+
+    git stash apply --index stash@{0}
+
+### Create a Branch from a Stash
+
+    git stash branch recover-work stash@{0}
+
+### Apply vs Pop
+
+- **apply:** Restores stash changes without removing the stash.
+- **pop:** Restores stash changes and removes the stash if successful.
+
+Stash application can produce merge conflicts.
+
+A stash is local temporary storage, not a permanent backup.
+
+---
+
+## 27. Git Rebase
+
+Git rebase reapplies commits onto a different base commit.
+
+### Before Rebase
+
+    main:       A---B---C
+                     \
+    feature:          D---E
+
+### Commands
+
+    git switch feature
+    git rebase main
+
+### After Rebase
+
+    main:       A---B---C
+                         \
+    feature:              D'---E'
+
+D' and E' are new commits with new commit IDs.
+
+### Update a Feature Branch
+
+    git fetch origin
+    git switch feature-login
+    git rebase origin/main
+
+### Conflict Resolution
+
+    git status
+    git add RESOLVED_FILE
+    git rebase --continue
+
+### Other Commands
+
+    git rebase --abort
+    git rebase --skip
+
+The --skip option omits the current commit and should only be used intentionally.
+
+Avoid rebasing shared history without coordination.
+
+---
+
+## 28. Interactive Rebase
+
+Interactive rebase allows editing and reorganizing commit history.
+
+### Review the Last Three Commits
+
+    git rebase -i HEAD~3
+
+### Common Actions
+
+- **pick:** Keep the commit.
+- **reword:** Change the commit message.
+- **edit:** Pause to modify the commit.
+- **squash:** Combine with the previous commit and edit the message.
+- **fixup:** Combine with the previous commit without retaining its message by default.
+- **drop:** Remove the commit.
+
+### Example
+
+    pick abc123 Add monitoring configuration
+    squash def456 Fix configuration typo
+    fixup ghi789 Remove debugging output
+
+### Autosquash
+
+    git commit --fixup COMMIT_ID
+    git rebase -i --autosquash BASE_COMMIT
+
+Interactive rebase is useful for cleaning private feature branch history before opening a pull request.
+
+---
+
+## 29. Merge vs Rebase vs Squash
+
+| Operation | Behavior |
+|---|---|
+| Merge | Integrates histories while preserving existing commits |
+| Rebase | Reapplies commits and creates new commit IDs |
+| Squash | Combines multiple changes into a single commit |
+
+### Merge
+
+- Preserves branch history.
+- May create merge commits.
+- Suitable for integrating shared histories.
+
+### Rebase
+
+- Produces a more linear history.
+- Rewrites commit IDs.
+- Useful for updating private feature branches.
+
+### Squash
+
+- Reduces multiple development commits to one logical change.
+- Simplifies the target branch history.
+- Does not preserve individual feature commits in the target branch ancestry.
+
+The best strategy depends on team requirements and audit policies.
+
+---
+
+## 30. Git Cherry-Pick
+
+Git cherry-pick applies changes introduced by selected commits to the current branch.
+
+### Example
+
+    git switch release/v1.0
+    git cherry-pick COMMIT_ID
+
+### Multiple Commits
+
+    git cherry-pick COMMIT1 COMMIT2
+
+### Apply Without Committing
+
+    git cherry-pick --no-commit COMMIT_ID
+
+### Record Original Commit Reference
+
+    git cherry-pick -x COMMIT_ID
+
+### Conflict Resolution
+
+    git status
+    git add RESOLVED_FILE
+    git cherry-pick --continue
+
+### Abort
+
+    git cherry-pick --abort
+
+### SRE Use Cases
+
+- Backport a security fix.
+- Apply a hotfix to a release branch.
+- Transfer a specific infrastructure change.
+- Apply a bug fix without merging an entire branch.
+
+Cherry-picking normally creates a new commit ID.
+
+---
+
+## 31. Git Reflog
+
+Git reflog records local updates to references such as HEAD and branch tips.
+
+### Commands
+
+    git reflog
+    git reflog show main
+    git show HEAD@{2}
+
+### Recover a Lost Commit
+
+    git reflog
+    git show COMMIT_ID
+    git branch recovery COMMIT_ID
+    git switch recovery
+
+Creating a recovery branch is safer than immediately performing a hard reset.
+
+### Important
+
+- Reflog is local to a repository.
+- Reflog entries expire.
+- Reflog is not transferred through normal pushes.
+- Unreachable Git objects may eventually be garbage collected.
+- Reflog does not normally recover changes that were never committed or otherwise stored as Git objects.
+
+---
+
+## 32. Git Bisect
+
+Git bisect uses binary search to identify the commit that introduced a reproducible regression.
+
+### Manual Workflow
+
+    git bisect start
+    git bisect bad
+    git bisect good KNOWN_GOOD_COMMIT
+
+Git checks out a commit between the known good and bad versions.
+
+Test the application.
+
+If the tested version works:
+
+    git bisect good
+
+If the tested version fails:
+
+    git bisect bad
+
+Repeat until Git identifies the first bad commit.
+
+### Skip an Untestable Commit
+
+    git bisect skip
+
+### Finish
+
+    git bisect reset
+
+### Automated Bisect
+
+    git bisect start HEAD KNOWN_GOOD_COMMIT
+    git bisect run ./test.sh
+    git bisect reset
+
+Test exit codes:
+
+- 0: Good commit.
+- 1-127 except 125: Bad commit.
+- 125: Skip commit.
+
+### SRE Use Cases
+
+- Identify a commit that introduced a memory leak.
+- Find a configuration change causing failed deployments.
+- Investigate a performance regression.
+- Identify a broken CI/CD pipeline change.
+
+Reliable and reproducible tests are essential for accurate bisect results.
+
+---
+
+## 33. Git Blame
+
+Git blame identifies the commits and authors associated with lines in a file.
+
+### Commands
+
+    git blame deployment.yaml
+    git blame -L 10,30 deployment.yaml
+    git blame -w deployment.yaml
+
+### Investigate a Change
+
+    git blame deployment.yaml
+    git show COMMIT_ID
+
+### Use Cases
+
+- Understand when a configuration was changed.
+- Investigate unexpected infrastructure settings.
+- Identify historical context.
+- Find the commit associated with a specific line.
+
+Use blame to understand changes, not to assign personal blame during incidents.
+
+---
+
+## 34. Git Tags and Releases
+
+A tag is a named reference commonly used to identify a specific release.
+
+### Lightweight Tag
+
+    git tag v1.0.0
+
+A lightweight tag is a direct reference to an object, usually a commit.
+
+### Annotated Tag
+
+    git tag -a v1.0.0 -m "Production release v1.0.0"
+
+An annotated tag stores additional metadata, including tagger information and a message.
+
+### Commands
+
+    git tag
+    git tag -l "v1.*"
+    git show v1.0.0
+    git push origin v1.0.0
+    git push --tags
+    git describe --tags --always
+
+### Tag a Previous Commit
+
+    git tag -a v1.0.0 COMMIT_ID -m "Release v1.0.0"
+
+### Delete a Tag
+
+    git tag -d v1.0.0
+    git push origin --delete v1.0.0
+
+### Inspect a Release
+
+    git switch --detach v1.0.0
+
+### Create a Hotfix Branch from a Release
+
+    git switch -c hotfix/v1.0.1 v1.0.0
+
+Tags are not normally pushed automatically by a standard git push.
+
+Published release tags should be treated as immutable.
+
+A Git tag identifies source code; it does not deploy or roll back an application by itself.
+
+---
+
+## 35. Semantic Versioning
+
+Semantic Versioning communicates compatibility through version numbers.
+
+### Format
+
+    MAJOR.MINOR.PATCH
 
 Example:
 
-git tag v1.0
-git push --tags
+    v2.4.1
 
-git diff origin/<branch> compares your local branch with your remote branch (main)
+- **MAJOR:** Incompatible API changes.
+- **MINOR:** Backward-compatible functionality.
+- **PATCH:** Backward-compatible bug fixes.
 
- git branch -r: shows remote branches:
+### Pre-Release Versions
 
-ubuntu@ubuntu-vm:~/git-lab$ git branch -r
-  origin/main
+    v2.0.0-alpha.1
+    v2.0.0-beta.1
+    v2.0.0-rc.1
 
-Align your local branch with remote:
+### Build Metadata
 
-git checkout master
-git branch -m master main        # rename local branch to main
-git fetch origin
-git diff origin/main             # see differences
-git pull origin main             # merge remote changes into local master
+    2.0.0+build.123
 
-If you do have local commits, Git may create a merge commit.
+Semantic Versioning is most useful when a project defines its public API or compatibility contract.
 
-If you want to make your local branch exactly the same as remote (discard local changes), use:
+---
 
-git fetch origin
-git reset --hard origin/main
+## 36. Git Ignore
 
-17. Stashing
+The .gitignore file defines patterns for untracked files that Git should ignore.
 
+### Example
 
-Temporarily save uncommitted changes:
+    # Environment files
+    .env
+    .env.*
 
-git stash                  # Useful when you need to switch branches, pull updates, or test something quickly without losing your work.
+    # Logs
+    *.log
 
-Leaves your working directory clean.
+    # Python
+    __pycache__/
+    .venv/
 
-git stash list             # list stashes 
-git stash show <stash_id>  # view stash changes and details
-git stash show -p stash@{0} # See full details
-git stash apply <stash_id> # Restores the changes (to the working directory) without removing the stash.
-git stash pop              # apply and remove stash: Restores changes and deletes the stash.
-git stash drop <stash_id>  # delete stash
-git stash clear            # delete all stashes
+    # Terraform
+    .terraform/
+    *.tfstate
+    *.tfstate.*
+    *.tfplan
 
-Note: You CANNOT apply a stash if the same file is already modified
+    # Operating system
+    .DS_Store
+
+    # IDE
+    .idea/
+
+### Pattern Examples
+
+- **\*.log:** Ignores matching log files.
+- **build/:** Ignores directories named build.
+- **/config.local:** Ignores config.local at the repository root.
+- **!example.log:** Negates a previous matching ignore rule.
+
+### Inspect Ignore Rules
+
+    git check-ignore -v file.txt
+    git status --ignored
+
+### Stop Tracking an Already Tracked File
+
+    git rm --cached .env
+    git commit -m "chore: stop tracking environment file"
+
+Important:
+
+- .gitignore does not automatically untrack existing files.
+- Removing a file from tracking does not remove it from previous commits.
+- Do not ignore Terraform's .terraform.lock.hcl by default.
+- Never rely on .gitignore as the only protection against secret exposure.
+
+---
+
+## 37. Git Attributes
+
+The .gitattributes file controls how Git handles selected file types.
+
+### Example
+
+    * text=auto
+    *.sh text eol=lf
+    *.yaml text eol=lf
+    *.png binary
+
+### Concepts
+
+- **LF:** Unix-style line endings.
+- **CRLF:** Windows-style line endings.
+- **Binary File:** A file generally not suitable for ordinary text-based merging.
+- **Normalization:** Converts text content to a consistent repository representation.
+
+### Inspect Attributes
+
+    git check-attr -a script.sh
+
+Consistent line endings help prevent unnecessary diffs and Linux script execution problems.
+
+---
+
+## 38. Git Authentication
+
+Git supports multiple authentication methods for remote repositories.
+
+- **SSH Key:** Uses public-key authentication.
+- **Personal Access Token:** A credential granting scoped access to supported platform operations.
+- **Credential Helper:** Stores or retrieves authentication credentials.
+- **Deploy Key:** A repository-scoped SSH credential used by automation.
+- **Service Account:** A dedicated identity used by automated systems.
+- **OIDC:** Enables supported CI/CD workloads to obtain short-lived identity-based credentials.
+
+### Generate an SSH Key
+
+    ssh-keygen -t ed25519 -C "your@email.com"
+
+### Start SSH Agent
+
+    eval "$(ssh-agent -s)"
+    ssh-add ~/.ssh/id_ed25519
+
+### Test GitHub Authentication
+
+    ssh -T git@github.com
+
+### Change Remote from HTTPS to SSH
+
+    git remote set-url origin git@github.com:USERNAME/REPOSITORY.git
+
+### Troubleshooting
+
+    ssh -vT git@github.com
+    git remote -v
+    ssh-add -l
+
+### Best Practices
+
+- Use least-privilege credentials.
+- Prefer short-lived credentials for automation.
+- Protect private SSH keys.
+- Verify SSH host keys.
+- Rotate compromised credentials.
+- Avoid embedding tokens in repository URLs.
+- Do not store credentials in plaintext.
+
+---
+
+## 39. Git Security
+
+### Core Concepts
+
+- **Signed Commit:** A commit containing a cryptographic signature.
+- **Signed Tag:** A tag containing a cryptographic signature.
+- **Secret Scanning:** Detects potentially exposed credentials.
+- **Push Protection:** Attempts to block supported secrets before they enter remote repositories.
+- **Branch Protection:** Enforces restrictions on important branches.
+- **Supply Chain Security:** Protects source code, dependencies, builds, and deployment artifacts.
+- **SBOM:** A software bill of materials listing software components.
+- **Provenance:** Evidence describing how an artifact was produced.
+
+### Signed Commits
+
+With a signing key and method already configured:
+
+    git commit -S -m "fix: update production configuration"
+
+### Verify Commit Signature
+
+    git log --show-signature
+    git verify-commit COMMIT_ID
+
+### Signed Tags
+
+    git tag -s v1.0.0 -m "Signed production release"
+    git verify-tag v1.0.0
+
+A valid signature provides evidence that the commit or tag was signed by the corresponding key.
+
+It does not prove that the code is safe or correct.
+
+---
+
+## 40. Accidentally Committed Secrets
+
+Examples:
+
+- API keys.
+- Cloud credentials.
+- Database passwords.
+- Private SSH keys.
+- Kubernetes Secret manifests.
+- Terraform state files.
+
+### Incident Response
+
+1. Revoke or rotate the exposed credential immediately.
+2. Determine the exposure scope.
+3. Review repository access and relevant audit logs.
+4. Remove the secret from current files.
+5. Coordinate history rewriting if required.
+6. Review forks, clones, caches, and build artifacts.
+7. Implement preventive controls.
+
+### Remove a File from Repository History
+
+In a dedicated fresh clone, using git-filter-repo:
+
+    git filter-repo --path .env --invert-paths
+
+History rewriting requires coordination with repository administrators and collaborators.
+
+Existing copies may still contain the secret.
+
+### Prevention Tools
+
+- Gitleaks.
+- TruffleHog.
+- GitHub Secret Scanning.
+- GitLab Secret Detection.
+- Pre-commit hooks.
+- External secrets managers.
+
+Deleting a secret from the latest commit does not make an exposed credential safe.
+
+Credential rotation is the first priority.
+
+---
+
+## 41. Git Hooks
+
+Git hooks execute scripts in response to specific Git events.
+
+### Common Hooks
+
+- **pre-commit:** Runs before a commit is created.
+- **commit-msg:** Validates the commit message.
+- **pre-push:** Runs before pushing changes.
+- **post-merge:** Runs after a successful merge.
+- **pre-receive:** Runs on a server before accepting reference updates.
+- **post-receive:** Runs on a server after accepting reference updates.
+
+### Default Hook Directory
+
+    .git/hooks/
+
+### Custom Hook Directory
+
+    git config core.hooksPath .githooks
+
+### SRE Use Cases
+
+- Validate YAML.
+- Run Terraform formatting checks.
+- Detect secrets.
+- Validate commit messages.
+- Execute unit tests.
+- Run security checks.
+
+Client-side hooks are not a substitute for centrally enforced CI/CD checks because users may bypass them.
+
+---
+
+## 42. Git Worktree
+
+Git worktree allows multiple working trees associated with the same repository.
+
+### Commands
+
+    git worktree list
+    git worktree add ../hotfix -b hotfix/production main
+    git worktree remove ../hotfix
+    git worktree prune
+
+### SRE Use Case
+
+Continue working on a feature while investigating a production hotfix in another directory.
+
+Benefits:
+
+- Avoid repeatedly switching branches.
+- Avoid unnecessary stashing.
+- Share the underlying repository objects.
+- Maintain separate working trees and indexes.
+
+A branch generally cannot be checked out in multiple worktrees simultaneously.
+
+---
+
+## 43. Git Submodules
+
+A Git submodule references a specific commit from another Git repository.
+
+### Commands
+
+    git submodule add REPOSITORY_URL modules/shared
+    git submodule status
+    git submodule update --init --recursive
+
+### Clone with Submodules
+
+    git clone --recurse-submodules REPOSITORY_URL
+
+### Configuration
+
+    .gitmodules
+
+### Important
+
+The parent repository records a specific submodule commit, not automatically the latest version of the submodule.
+
+Submodules require careful version management and CI/CD configuration.
+
+---
+
+## 44. Git Subtree
+
+Git subtree incorporates another project's files and optionally its history into a repository subdirectory.
+
+### Submodule vs Subtree
+
+- **Submodule:** References an external repository commit.
+- **Subtree:** Incorporates external project content into the parent repository.
+
+### Example
+
+    git subtree add --prefix=shared REPOSITORY_URL main --squash
+
+Subtrees simplify ordinary cloning but may increase repository size and synchronization complexity.
+
+---
+
+## 45. Git LFS
+
+Git Large File Storage stores large file content outside ordinary Git objects and tracks pointer files in Git.
+
+### Commands
+
+    git lfs install
+    git lfs track "*.bin"
+    git add .gitattributes
+    git lfs ls-files
+    git lfs pull
+
+### Use Cases
+
+- Large binary files.
+- Media files.
+- Large datasets.
+- Large design assets.
+
+Container images and production build artifacts are generally better stored in dedicated artifact or container registries.
+
+---
+
+## 46. Advanced Repository Maintenance
+
+### Inspect Repository Size
+
+    git count-objects -vH
+
+### Check Object Integrity
+
+    git fsck
+
+### Maintenance
+
+    git gc
+    git maintenance run
+
+### Prune Stale Remote-Tracking References
+
+    git fetch --prune
+    git remote prune origin
+
+### Rerere
+
+Git rerere records conflict resolutions so they can be reused when similar conflicts occur.
+
+    git config rerere.enabled true
+
+### Partial Clone
+
+    git clone --filter=blob:none REPOSITORY_URL
+
+A partial clone downloads selected objects on demand.
+
+### Sparse Checkout
+
+    git sparse-checkout init --cone
+    git sparse-checkout set infrastructure kubernetes
+
+Sparse checkout limits which tracked paths appear in the working tree.
+
+It is not an access control mechanism.
+
+---
+
+## 47. Branching Strategies
+
+### Trunk-Based Development
+
+Developers integrate small changes frequently into a shared main branch.
+
+Characteristics:
+
+- Short-lived branches.
+- Frequent integration.
+- Automated testing.
+- Feature flags.
+- Reduced long-term divergence.
+
+### GitHub Flow
+
+A lightweight workflow based on main, short-lived branches, pull requests, and deployment.
+
+    main
+      |
+    feature branch
+      |
+    pull request
+      |
+    review and checks
+      |
+    merge
+      |
+    deploy
+
+### GitFlow
+
+A branching model using long-lived development and production branches together with feature, release, and hotfix branches.
+
+Typical branches:
+
+    main
+    develop
+    feature/*
+    release/*
+    hotfix/*
+
+### Release Branching
+
+Maintains separate branches for supported software releases.
+
+    main
+    release/1.x
+    release/2.x
+
+### Comparison
+
+| Strategy | Main Benefit |
+|---|---|
+| Trunk-Based | Fast integration and continuous delivery |
+| GitHub Flow | Simple collaboration and frequent releases |
+| GitFlow | Structured release management |
+| Release Branching | Maintenance of multiple supported versions |
+
+For continuous delivery, short-lived branches and frequent integration generally reduce merge complexity.
+
+---
+
+## 48. Pull Requests and Code Reviews
+
+- **Pull Request (PR):** A platform-specific request to review and integrate changes.
+- **Merge Request (MR):** GitLab's equivalent collaboration mechanism.
+- **Code Review:** Evaluation of changes before integration.
+- **Required Review:** A policy requiring approval before merging.
+- **Required Status Check:** A mandatory automated validation.
+- **CODEOWNERS:** A file identifying responsible reviewers for repository paths.
+- **Draft PR:** A pull request not yet ready for final review.
+- **Merge Queue:** A mechanism that validates queued changes before integrating them.
+
+### Production Workflow
+
+    Create Branch
+         |
+    Implement Changes
+         |
+    Validate Locally
+         |
+    Commit
+         |
+    Push
+         |
+    Pull Request
+         |
+    CI Checks
+         |
+    Code Review
+         |
+    Merge
+         |
+    Deploy
+         |
+    Validate Production
+
+### SRE Review Checklist
+
+- Is the change necessary?
+- Is the blast radius understood?
+- Are tests included?
+- Are security controls preserved?
+- Are resource limits appropriate?
+- Is backward compatibility considered?
+- Is monitoring available?
+- Is rollback possible?
+- Are secrets excluded?
+- Are documentation and runbooks updated?
+
+---
+
+## 49. Branch Protection and Governance
+
+Branch protection reduces the risk of unauthorized or unvalidated changes.
+
+### Common Controls
+
+- Require pull requests.
+- Require reviewer approval.
+- Require successful CI checks.
+- Restrict direct pushes.
+- Restrict force pushes.
+- Restrict branch deletion.
+- Require signed commits where appropriate.
+- Require code owner approval.
+- Require conversation resolution.
+- Restrict production deployment permissions.
+
+### CODEOWNERS Example
+
+    /terraform/ @organization/platform-team
+    /kubernetes/ @organization/sre-team
+    /.github/workflows/ @organization/devops-team
+
+CODEOWNERS identifies reviewers; mandatory approval depends on repository protection settings.
+
+Production repositories should enforce critical controls on the server rather than relying only on developer conventions.
+
+---
+
+## 50. Git and CI/CD
+
+Git commonly acts as the source of changes that trigger automated pipelines.
+
+### Core Concepts
+
+- **Pipeline:** An automated sequence of build, test, and deployment operations.
+- **Trigger:** An event that starts a pipeline.
+- **Runner:** A system that executes pipeline jobs.
+- **Artifact:** An output produced by a build or pipeline.
+- **Immutable Artifact:** A versioned artifact that is not modified after creation.
+- **Commit SHA:** An identifier used to associate a build with source code.
+- **Environment Promotion:** Deploying a previously validated artifact to another environment.
+- **Deployment Gate:** A required condition before deployment proceeds.
+
+### Common Pipeline Triggers
+
+- Push.
+- Pull request.
+- Merge.
+- Tag creation.
+- Scheduled execution.
+- Manual execution.
+
+### Typical Pipeline
+
+    Git Commit
+         |
+    Build
+         |
+    Unit Tests
+         |
+    Security Scan
+         |
+    Integration Tests
+         |
+    Publish Artifact
+         |
+    Deploy to Staging
+         |
+    Validation
+         |
+    Deploy to Production
+         |
+    Post-Deployment Checks
+
+### Best Practices
+
+- Build once and promote the same artifact.
+- Associate artifacts with commit IDs.
+- Use immutable image digests.
+- Protect production deployment credentials.
+- Require automated validation.
+- Maintain deployment history.
+- Support controlled rollbacks.
+- Avoid exposing secrets in pipeline logs.
+
+---
+
+## 51. GitHub Actions Example
+
+File:
+
+    .github/workflows/ci.yaml
 
 Example:
 
-# Save your changes temporarily
+    name: CI
 
-- Takes your uncommitted changes
-- Saves them in a stash
-- Cleans your working directory
+    on:
+      push:
+        branches: [main]
+      pull_request:
 
-Command: git stash save "WIP hotfix"
+    permissions:
+      contents: read
 
-# Pull latest changes safely
+    jobs:
+      validate:
+        runs-on: ubuntu-latest
 
-- Fetches changes from remote (origin)
-- Merges them into your local branch (main)
+        steps:
+          - name: Checkout repository
+            uses: actions/checkout@v4
 
-Command: git pull origin main
+          - name: Validate shell script
+            run: bash -n scripts/healthcheck.sh
 
-# Restore your work
+          - name: Run tests
+            run: bash scripts/test.sh
 
-- Takes your saved changes from stash
-- Applies them back into your working directory
-- Deletes the stash
+### Important Concepts
 
-Command: git stash pop
+- **Workflow:** An automated process defined in YAML.
+- **Job:** A group of steps executed by a runner.
+- **Step:** An individual command or action.
+- **Action:** A reusable workflow component.
+- **Runner:** The environment executing a job.
 
+For production, pin third-party actions to reviewed full commit SHAs where appropriate.
 
-18. Tags (A tag is a label attached to a specific commit)
+---
 
-git tag -a v1.0 -m "first release" # This attaches v1.0 to your current commit
-git tag # List tags
-git show v1.0  # Show tag details
-git push --tags # Push tags to remote (Tags are NOT pushed automatically with git push)
+## 52. GitOps
 
-If something breaks (rollback):
+GitOps is an operational approach where desired system state is declarative, versioned, automatically retrieved, and continuously reconciled.
 
-git checkout v1.0  : Instantly go back to a stable version
+### Core Principles
 
-19. Advanced Git (Senior SRE Focus)
+- Declarative desired state.
+- Versioned and immutable history.
+- Automatic retrieval of desired state.
+- Continuous reconciliation.
 
-Git Rebase # Instead of merging, it moves your commits on top of another branch
-git rebase main
+### Concepts
 
-Linear history, cleaner logs
+- **Desired State:** The configuration the system should have.
+- **Actual State:** The configuration currently running.
+- **Reconciliation:** Comparing actual state with desired state and attempting to resolve differences.
+- **Configuration Drift:** A difference between desired and actual state.
+- **GitOps Controller:** A component that monitors and reconciles configuration.
+- **Argo CD:** A Kubernetes-focused GitOps continuous delivery tool.
+- **Flux:** A collection of Kubernetes GitOps controllers.
 
-Example
+### Architecture
 
-You have:
+    Developer / SRE
+          |
+    Pull Request
+          |
+    Git Repository
+          |
+    GitOps Controller
+          |
+    Kubernetes API
+          |
+    Kubernetes Cluster
 
-main:      A---B---C
-feature:        D---E
+The GitOps controller continuously evaluates the declared configuration.
 
-Run:
+Whether differences are corrected automatically depends on controller configuration.
 
-git rebase main
+### Benefits
 
-Result:
+- Auditable infrastructure changes.
+- Repeatable deployments.
+- Reduced manual configuration.
+- Easier change tracking.
+- Configuration drift detection.
+- Declarative recovery.
 
-main:      A---B---C
-feature:            D'---E'
+---
 
-👉 Your commits are reapplied on top of main
+## 53. GitOps vs Traditional CI/CD
 
+### Traditional Push-Based Deployment
 
+    Git
+      |
+    CI/CD Pipeline
+      |
+    kubectl apply
+      |
+    Kubernetes Cluster
 
-Git Cherry-Pick # Takes one specific commit and applies it to your current branch.
+The pipeline actively sends changes to the target environment.
 
-git cherry-pick <commit_id>
+### Pull-Based GitOps Deployment
 
-Apply a specific commit, useful for hotfixes
+    Git
+      ^
+      |
+    GitOps Controller
+      |
+    Kubernetes Cluster
 
-git checkout main
-git cherry-pick abc123
+The controller retrieves desired configuration and reconciles the cluster.
 
-Only that commit is copied into main
+### Differences
 
-If cherry-pick pauses → just:
-git add .
-git cherry-pick --continue
+| Traditional CI/CD | GitOps |
+|---|---|
+| Pipeline commonly initiates deployment | Controller continuously evaluates desired state |
+| Deployment credentials may reside in CI | Controller uses scoped deployment credentials |
+| Drift detection requires additional mechanisms | Drift detection is a core principle |
+| Pipeline controls deployment execution | Controller manages reconciliation |
 
-Git Reflog (Recovery) # Shows every action you've done locally, even deleted commits.
+CI/CD and GitOps are complementary.
 
-git reflog   
-git reset --hard HEAD@{2}   # Restores your repo to that state/commit
-Git Bisect (Debugging) # Finds the exact commit that introduced a bug using binary search.
-git bisect start
-git bisect bad              # current version is broken
-git bisect good <commit>    # known good version
+CI builds and validates artifacts; GitOps can manage their deployment.
 
-Summary:
+---
 
-Rebase      → clean history
-Cherry-pick → copy one commit
-Reflog      → recover lost work
-Bisect      → find buggy commit
+## 54. Git for Infrastructure as Code
 
-20. Git Troubleshooting (SRE Section)
+Infrastructure as Code manages infrastructure through version-controlled definitions.
 
-Recover deleted commit:
+### Common Tools
 
-git reflog # shows a history of where your HEAD (and branches) have been
-git reset --hard <commit> : This command moves your current branch AND working directory back to a specific commit.
+- Terraform.
+- OpenTofu.
+- Ansible.
+- Helm.
+- Kustomize.
+- Kubernetes manifests.
 
-Undo bad merge:
+### Example Repository Structure
 
-git reset --hard HEAD~1 # Moves your branch one commit back (Completely removes the last commit)
+    infrastructure/
+      terraform/
+        modules/
+        environments/
+          dev/
+          staging/
+          production/
 
-Restore deleted file:
+      kubernetes/
+        base/
+        overlays/
+          dev/
+          staging/
+          production/
 
-git checkout <commit> -- file.txt
+      ansible/
+        inventories/
+        playbooks/
+        roles/
 
-Takes file.txt from a specific commit
-Restores it into your current working directory
+      scripts/
+      docs/
+      .github/workflows/
+      README.md
 
-👉 It does NOT change your branch, only that file
+### Terraform Workflow
 
-Find bug introduction commit:
+    Create Branch
+         |
+    Modify Terraform
+         |
+    terraform fmt
+         |
+    terraform validate
+         |
+    terraform plan
+         |
+    Pull Request
+         |
+    Review Plan
+         |
+    Merge
+         |
+    Approved Apply
 
-git bisect  # Finds the exact commit that introduced a bug using binary search
+### Validation Commands
 
+    terraform fmt -check -recursive
+    terraform init
+    terraform validate
+    terraform plan
 
-21. Production Workflow Example
+### Best Practices
 
-git checkout -b fix-memory-leak # Never work directly on main in production systems
-git add .
-git commit -m "fix: memory leak in worker"
-git push origin fix-memory-leak  # Uploads branch to remote repository
+- Store Terraform configuration in Git.
+- Store state in a secure backend.
+- Use state locking where supported.
+- Review infrastructure plans before applying.
+- Protect sensitive plan outputs.
+- Separate environment configurations.
+- Pin provider and module versions appropriately.
+- Avoid committing secrets and state files.
 
-Workflow:
+---
 
-Create branch → Implement → Commit → Push → PR → Review → Merge → Deploy
+## 55. Git for Kubernetes
 
-22. Quick Command Reference
+Kubernetes configuration should be declarative and version controlled.
 
-git init
-git clone
-git status
-git add .
-git commit -m
-git log
-git diff
-git branch
-git checkout
-git merge
-git push
-git pull # Fetch + merge changes from remote
-git stash
-git stash pop
-git tag
-git reflog # Show history of HEAD movements (recovery tool)
-git bisect # Debugging regressions
-git rebase # To have a clean history
+### Common Version-Controlled Resources
 
-23. Practice Labs
+- Deployments.
+- StatefulSets.
+- Services.
+- ConfigMaps.
+- Ingress.
+- Gateway API resources.
+- NetworkPolicies.
+- RBAC.
+- StorageClasses.
+- Helm values.
+- Kustomize overlays.
 
-Lab 1: Create repository, commit 3 files, view history
-Lab 2: Create feature branch, make changes, merge to main
-Lab 3: Create merge conflict, resolve manually
-Lab 4: Use git stash during branch switch
-Lab 5: Recover lost commit using reflog
+### Example Change
 
-24. Senior SRE Skills with Git
+    git switch -c fix/readiness-probe
 
-✔ Branching strategies
-✔ Rebasing vs merging
-✔ Resolving conflicts (Identify conflict markers (<<<<<<)) , Decide correct version. Use git status/diff
-✔ Recovering lost commits # git reflog and git reset --hard <commit>
-✔ Debugging history with bisect
-✔ Managing remote repositories # git fetch/pull/push
-✔ CI/CD Git workflows
+Modify deployment.yaml.
+
+    git diff
+    git add deployment.yaml
+    git diff --staged
+    git commit -m "fix(kubernetes): correct readiness probe"
+    git push -u origin fix/readiness-probe
+
+### Validation Examples
+
+    kubectl apply --dry-run=client -f deployment.yaml
+    kubectl apply --dry-run=server -f deployment.yaml
+    helm lint ./chart
+    helm template myapp ./chart
+    kubectl kustomize overlays/production
+
+Server-side dry runs require cluster access and appropriate permissions.
+
+### Important
+
+- Do not commit plaintext credentials.
+- Base64 encoding does not encrypt Kubernetes Secrets.
+- Review resource requests and limits.
+- Review RBAC and NetworkPolicy changes.
+- Validate compatibility with the target cluster.
+- Understand the deployment and rollback strategy.
+
+---
+
+## 56. Production Rollbacks
+
+A rollback restores a previously working application or infrastructure state.
+
+### Source Code Rollback
+
+    git revert BAD_COMMIT_ID
+    git push origin rollback-branch
+
+The revert must be integrated and deployed through the approved workflow.
+
+### GitOps Rollback
+
+1. Identify the last known good configuration.
+2. Revert the problematic Git change.
+3. Merge the approved rollback PR.
+4. Allow or trigger controller reconciliation.
+5. Validate application health.
+
+### Kubernetes Rollback
+
+    kubectl rollout history deployment/myapp
+    kubectl rollout undo deployment/myapp
+    kubectl rollout status deployment/myapp
+
+A manual Kubernetes rollback may be overwritten by GitOps reconciliation if Git still declares the problematic version.
+
+### Artifact Rollback
+
+Redeploy a previously validated immutable image or artifact.
+
+### Important
+
+- Git rollback does not automatically reverse database migrations.
+- Terraform revert does not guarantee safe infrastructure restoration.
+- Persistent data changes may require separate recovery procedures.
+- Validate application compatibility before rolling back.
+
+---
+
+## 57. Production Hotfix Workflow
+
+A hotfix is an urgent change addressing a production issue.
+
+### Workflow
+
+    git fetch origin
+    git switch -c hotfix/database-timeout origin/main
+
+Implement and validate the fix.
+
+    git diff
+    git add configuration.yaml
+    git diff --staged
+    git commit -m "fix: correct database connection timeout"
+    git push -u origin hotfix/database-timeout
+
+### Production Process
+
+1. Identify the issue and customer impact.
+2. Create a branch from the appropriate production source.
+3. Implement the smallest safe fix.
+4. Validate the change.
+5. Obtain required approval.
+6. Merge through the approved process.
+7. Deploy and monitor.
+8. Backport or forward-port the fix when required.
+9. Update incident documentation.
+
+Emergency changes should remain traceable and auditable.
+
+---
+
+## 58. Troubleshooting - Non-Fast-Forward Push
+
+### Symptoms
+
+    ! [rejected] main -> main (non-fast-forward)
+
+### Cause
+
+The remote branch contains history not included in the proposed local update.
+
+### Investigate
+
+    git status
+    git fetch origin
+    git branch -vv
+    git log --oneline --graph --all
+    git log HEAD..origin/main --oneline
+    git log origin/main..HEAD --oneline
+
+### Resolution
+
+For a private feature branch, if rebase is appropriate:
+
+    git rebase origin/main
+
+For a branch that only needs a fast-forward update:
+
+    git merge --ff-only origin/main
+
+For shared divergent history, use the approved merge or rebase strategy.
+
+Do not force-push simply to bypass a rejected push.
+
+---
+
+## 59. Troubleshooting - Local Branch Behind Remote
+
+### Investigate
+
+    git fetch origin
+    git status
+    git branch -vv
+
+### Update Local Main
+
+    git switch main
+    git pull --ff-only origin main
+
+If the branches have diverged, inspect both histories before choosing a resolution.
+
+---
+
+## 60. Troubleshooting - Discard Local History and Match Remote
+
+Use only when local commits and tracked changes are intentionally being discarded.
+
+### Inspect
+
+    git status
+    git fetch origin
+    git log origin/main..HEAD --oneline
+    git diff HEAD origin/main
+
+### Preserve Existing Commit History
+
+    git branch backup-before-reset
+
+### Preserve Uncommitted Changes
+
+    git stash push -u -m "backup before reset"
+
+### Reset
+
+    git reset --hard origin/main
+
+### Validate
+
+    git status
+    git log -1
+
+Untracked files may remain after a hard reset.
+
+A branch backup preserves committed history, not uncommitted working tree changes.
+
+---
+
+## 61. Troubleshooting - Committed to the Wrong Branch
+
+Assume the latest commit was accidentally created on main and has not been published.
+
+### Preserve the Commit
+
+    git branch feature/correct-branch
+
+### Verify History
+
+    git log --oneline -3
+    git status
+
+### Move Main Back
+
+    git reset --hard HEAD~1
+
+### Continue on the Correct Branch
+
+    git switch feature/correct-branch
+
+Only use this procedure when the latest commit is the unwanted local commit and the working tree is safely preserved.
+
+If the commit was already published, coordinate a revert and apply the required change to the correct branch.
+
+---
+
+## 62. Troubleshooting - Recover Deleted Branch
+
+### Find the Lost Commit
+
+    git reflog
+    git log --all --oneline --graph
+
+### Recover
+
+    git branch recovered-branch COMMIT_ID
+    git switch recovered-branch
+
+If the commit is still present in the object database, a new branch can make it reachable again.
+
+---
+
+## 63. Troubleshooting - Undo an Accidental Commit
+
+### Keep Changes Staged
+
+    git reset --soft HEAD~1
+
+### Keep Changes Unstaged
+
+    git reset HEAD~1
+
+### Modify the Latest Unpublished Commit
+
+    git add file.txt
+    git commit --amend
+
+### Undo a Published Commit
+
+    git revert COMMIT_ID
+
+Choose the operation based on whether the commit is shared and whether its changes must be preserved.
+
+---
+
+## 64. Troubleshooting - Restore a Deleted File
+
+### File Deleted but Not Committed
+
+    git restore file.txt
+
+If the deletion was staged:
+
+    git restore --source=HEAD --staged --worktree file.txt
+
+### Restore from an Earlier Commit
+
+    git log --all -- file.txt
+    git restore --source=GOOD_COMMIT -- file.txt
+    git add file.txt
+    git commit -m "fix: restore deleted configuration"
+
+Restoring a file does not require moving the entire branch to an earlier commit.
+
+---
+
+## 65. Troubleshooting - Undo a Bad Merge
+
+### Merge Still in Progress
+
+    git merge --abort
+
+### Completed Unpublished Merge
+
+Inspect the history:
+
+    git log --oneline --graph -10
+    git show HEAD
+
+Preserve the current commit:
+
+    git branch backup-before-undo
+
+If HEAD is the unwanted merge commit and the first parent is the desired previous state:
+
+    git reset --hard HEAD^1
+
+### Published Merge
+
+    git revert -m 1 MERGE_COMMIT_ID
+
+Validate the selected mainline parent before reverting.
+
+Reverting a merge can affect how Git handles future merges from the same history.
+
+---
+
+## 66. Troubleshooting - Rebase Conflict
+
+### Inspect
+
+    git status
+    git diff
+    git diff --name-only --diff-filter=U
+
+### Resolve
+
+Edit the conflicted files and validate the result.
+
+    git add RESOLVED_FILE
+    git rebase --continue
+
+### Abort
+
+    git rebase --abort
+
+Do not skip a conflicting commit unless its changes are intentionally unnecessary.
+
+---
+
+## 67. Troubleshooting - Authentication Failure
+
+### Common Causes
+
+- Expired access token.
+- Missing SSH key.
+- Incorrect remote URL.
+- Insufficient permissions.
+- Organization SSO requirements.
+- Revoked credentials.
+- Network or proxy problems.
+
+### Commands
+
+    git remote -v
+    ssh-add -l
+    ssh -vT git@github.com
+    git ls-remote origin
+
+### HTTPS Debugging
+
+    GIT_TRACE=1 GIT_CURL_VERBOSE=1 git fetch origin
+
+Debug output may contain sensitive information.
+
+Review and redact logs before sharing them.
+
+---
+
+## 68. Troubleshooting - Git Lock File
+
+### Example Error
+
+    fatal: Unable to create '.git/index.lock': File exists.
+
+### Possible Causes
+
+- Another Git operation is running.
+- A previous Git process terminated unexpectedly.
+- A tool is accessing the repository concurrently.
+
+### Investigate
+
+    ps aux | grep '[g]it'
+    git rev-parse --git-path index.lock
+
+Only remove a stale lock file after confirming that no active Git operation is using it.
+
+For a standard repository:
+
+    rm .git/index.lock
+
+Never remove lock files blindly during active Git operations.
+
+---
+
+## 69. Troubleshooting - Unrelated Histories
+
+### Example Error
+
+    fatal: refusing to merge unrelated histories
+
+### Cause
+
+The branches do not share a common commit ancestor.
+
+This may occur when local and remote repositories were initialized independently.
+
+### Investigate
+
+    git log --oneline --graph --all
+    git remote -v
+
+### Resolution
+
+If combining independent histories is intentional:
+
+    git merge --allow-unrelated-histories origin/main
+
+Resolve conflicts and validate the result.
+
+Do not use this option to bypass unexpected repository history problems without investigation.
+
+---
+
+## 70. Troubleshooting - Configuration Drift
+
+Configuration drift occurs when actual infrastructure differs from the declared configuration.
+
+### GitOps Investigation
+
+    git fetch origin
+    git log -5 --oneline
+    git diff HEAD origin/main
+
+### Kubernetes Investigation
+
+    kubectl get deployment myapp -o yaml
+    kubectl describe deployment myapp
+    kubectl diff -f deployment.yaml
+
+### Argo CD Investigation
+
+    argocd app get myapp
+    argocd app diff myapp
+    argocd app history myapp
+
+### Possible Causes
+
+- Manual kubectl changes.
+- Failed synchronization.
+- Admission controller mutations.
+- Incorrect Git revision.
+- Controller permissions.
+- Changes made by another automation system.
+
+Determine whether the difference is expected before attempting reconciliation.
+
+---
+
+## 71. Essential Senior SRE Git Interview Questions
+
+### Git Fundamentals
+
+**What is Git?**
+
+A distributed version control system that tracks project changes and maintains commit history.
+
+**What is the difference between Git and GitHub?**
+
+Git is a version control system, while GitHub is a hosting and collaboration platform.
+
+**What is a repository?**
+
+A collection of project files, Git objects, references, and history.
+
+**What is a commit?**
+
+A recorded snapshot of tracked project content and associated metadata.
+
+**What is a branch?**
+
+A movable reference to a commit.
+
+**What is HEAD?**
+
+A reference identifying the currently checked-out branch or commit.
+
+**What is the staging area?**
+
+The index containing content prepared for the next commit.
+
+**What is a remote?**
+
+A named reference to another Git repository.
+
+**What is a detached HEAD?**
+
+A state where HEAD points directly to a commit rather than a branch.
+
+**What is a Git object?**
+
+An immutable object representing file content, directory structure, commits, or annotated tags.
+
+**What is a Git blob?**
+
+An object containing file content.
+
+**What is a Git tree?**
+
+An object representing directory entries and their referenced objects.
+
+### Repository Operations
+
+**What is the difference between git fetch and git pull?**
+
+Fetch downloads changes without integrating them, while pull fetches and integrates them.
+
+**What is the difference between git pull and git push?**
+
+Pull integrates remote changes locally, while push updates remote references.
+
+**What is the difference between origin/main and main?**
+
+origin/main is a local remote-tracking reference, while main is a local branch.
+
+**What is an upstream branch?**
+
+The branch configured as the tracking target for a local branch.
+
+**What is a shallow clone?**
+
+A clone containing limited commit history.
+
+**What is a partial clone?**
+
+A clone that initially omits selected objects and retrieves them when needed.
+
+**What is sparse checkout?**
+
+A mechanism that limits which tracked paths appear in the working tree.
+
+### Branching and Merging
+
+**What is the difference between merge and rebase?**
+
+Merge integrates histories while preserving commits, whereas rebase reapplies commits with new IDs.
+
+**What is a fast-forward merge?**
+
+A merge that advances a branch without requiring a merge commit.
+
+**What is a three-way merge?**
+
+A merge that combines two branch histories using their common ancestor.
+
+**What is a merge conflict?**
+
+A condition where Git cannot automatically reconcile incompatible changes.
+
+**What is a squash merge?**
+
+An operation that combines incoming changes into one logical commit without preserving their original ancestry.
+
+**What is cherry-pick?**
+
+An operation that applies changes from selected commits to the current branch.
+
+**What is interactive rebase?**
+
+A mechanism for editing, combining, reordering, or removing commits.
+
+**Why should you avoid rebasing shared branches?**
+
+Rebase changes commit IDs and can disrupt collaborators who depend on the original history.
+
+**What is trunk-based development?**
+
+A workflow where developers integrate small changes frequently into a shared main branch.
+
+**What is GitFlow?**
+
+A branching model using development, production, feature, release, and hotfix branches.
+
+### Undo and Recovery
+
+**What is the difference between reset and revert?**
+
+Reset moves a branch reference, while revert creates a new commit reversing previous changes.
+
+**What is the difference between restore and reset?**
+
+Restore updates file content, while reset can move branch references and update repository state.
+
+**What is git reset --soft?**
+
+Moves the branch reference while preserving the index and working tree.
+
+**What is git reset --mixed?**
+
+Moves the branch and updates the index while preserving working tree changes.
+
+**What is git reset --hard?**
+
+Moves the branch and resets the index and tracked working tree content.
+
+**How do you safely undo a production commit?**
+
+Create a revert commit and deploy it through the approved release process.
+
+**What is git reflog?**
+
+A local record of reference updates used to investigate and recover previous states.
+
+**How do you recover a deleted branch?**
+
+Find its commit using reflog or available history and create a new branch at that commit.
+
+**What is git stash?**
+
+A mechanism for temporarily storing uncommitted changes.
+
+**What is the difference between stash apply and stash pop?**
+
+Apply preserves the stash, while pop removes it after successful application.
+
+**What is git clean?**
+
+A command that removes untracked files and optionally directories or ignored files.
+
+### Troubleshooting
+
+**What is git bisect?**
+
+A binary search mechanism for identifying the commit that introduced a regression.
+
+**What is git blame?**
+
+A command that associates file lines with their recorded commits and authors.
+
+**What is a non-fast-forward error?**
+
+A rejected update where the proposed branch history does not contain the existing remote history.
+
+**What is the difference between force and force-with-lease?**
+
+Force overwrites remote history, while force-with-lease checks an expected remote reference before allowing the update.
+
+**How do you troubleshoot a failed push?**
+
+Check authentication, permissions, remote configuration, branch protection, and history divergence.
+
+**How do you compare local and remote changes?**
+
+Fetch remote references and compare the local branch with its remote-tracking reference.
+
+**How do you investigate a configuration regression?**
+
+Review commit history, inspect diffs, reproduce the issue, and use bisect when appropriate.
+
+### Security
+
+**What is a signed commit?**
+
+A commit containing a cryptographic signature that can be verified.
+
+**What is branch protection?**
+
+A collection of policies restricting changes to important repository branches.
+
+**What is CODEOWNERS?**
+
+A file defining responsible reviewers for selected repository paths.
+
+**What should you do if a secret is committed?**
+
+Rotate or revoke the secret immediately, investigate exposure, and remove it through an approved remediation process.
+
+**Does gitignore remove secrets from Git history?**
+
+No, it only controls whether matching untracked files are normally ignored.
+
+**What is a Git hook?**
+
+A script executed in response to a specific Git event.
+
+### CI/CD and GitOps
+
+**How is Git used in CI/CD?**
+
+Git changes trigger automated build, test, security, and deployment workflows.
+
+**What is GitOps?**
+
+An operational approach using versioned declarative configuration and continuous reconciliation.
+
+**What is reconciliation?**
+
+The process of comparing actual system state with desired state and attempting to resolve differences.
+
+**What is configuration drift?**
+
+A difference between the declared desired configuration and actual running configuration.
+
+**What is the difference between CI/CD and GitOps?**
+
+CI/CD automates software delivery, while GitOps manages declarative system state through reconciliation.
+
+**What is Argo CD?**
+
+A Kubernetes GitOps continuous delivery tool.
+
+**How do you roll back a GitOps deployment?**
+
+Revert the problematic desired-state change and allow the controller to reconcile the approved configuration.
+
+**Why should production artifacts be immutable?**
+
+Immutability ensures that the validated artifact is the same artifact deployed across environments.
+
+**What is the difference between a Git tag and a release?**
+
+A tag identifies a Git object, while a release commonly packages a version with artifacts and release information.
+
+**Why should Terraform state not be committed to Git?**
+
+Terraform state may contain sensitive data and requires controlled storage and concurrency management.
+
+**How do you safely manage production infrastructure changes?**
+
+Use version control, peer review, automated validation, approved deployment, monitoring, and rollback procedures.
+
+---
+
+## 72. Essential Git Command Cheat Sheet
+
+### Repository
+
+| Command | Purpose |
+|---|---|
+| git init | Initialize repository |
+| git clone URL | Clone repository |
+| git status | Inspect repository state |
+| git config --list | Inspect configuration |
+
+### Changes
+
+| Command | Purpose |
+|---|---|
+| git add FILE | Stage file changes |
+| git add -p | Stage selected changes |
+| git add -A | Stage all changes |
+| git commit -m | Create commit |
+| git commit --amend | Replace latest commit |
+| git diff | Inspect unstaged changes |
+| git diff --staged | Inspect staged changes |
+| git diff HEAD | Inspect tracked uncommitted changes |
+
+### History
+
+| Command | Purpose |
+|---|---|
+| git log --oneline | Compact history |
+| git log --graph --all | Visualize commit relationships |
+| git show COMMIT | Inspect commit |
+| git blame FILE | Investigate line history |
+| git reflog | Inspect local reference history |
+| git bisect | Find regression commit |
+
+### Branches
+
+| Command | Purpose |
+|---|---|
+| git branch -a | List local and remote-tracking branches |
+| git branch -vv | Inspect upstream tracking |
+| git switch BRANCH | Switch branch |
+| git switch -c BRANCH | Create and switch branch |
+| git branch -d BRANCH | Delete branch with safety checks |
+| git merge BRANCH | Integrate branch |
+| git rebase BRANCH | Reapply commits onto another base |
+| git cherry-pick COMMIT | Apply selected commit changes |
+
+### Remote
+
+| Command | Purpose |
+|---|---|
+| git remote -v | Inspect remote URLs |
+| git fetch | Download remote changes |
+| git fetch --prune | Fetch and remove stale tracking references |
+| git pull --ff-only | Integrate fast-forward changes |
+| git pull --rebase | Fetch and rebase |
+| git push | Update remote branch |
+| git push -u origin BRANCH | Push and configure upstream |
+| git push --force-with-lease | Rewrite remote history with a reference check |
+
+### Recovery
+
+| Command | Purpose |
+|---|---|
+| git restore FILE | Restore unstaged file content |
+| git restore --staged FILE | Unstage file |
+| git reset --soft HEAD~1 | Undo commit and keep changes staged |
+| git reset HEAD~1 | Undo commit and keep changes unstaged |
+| git reset --hard COMMIT | Reset branch and tracked files |
+| git revert COMMIT | Reverse commit using a new commit |
+| git stash | Temporarily save changes |
+| git stash pop | Restore and remove stash if successful |
+| git clean -n | Preview untracked file removal |
+| git merge --abort | Abort unfinished merge |
+| git rebase --abort | Abort unfinished rebase |
+
+### Releases
+
+| Command | Purpose |
+|---|---|
+| git tag | List tags |
+| git tag -a VERSION -m MESSAGE | Create annotated tag |
+| git push origin VERSION | Publish tag |
+| git describe --tags --always | Identify version relative to tags |
+
+---
+
+## 73. Recommended Hands-On Labs
+
+### Lab 1 - Git Fundamentals
+
+- [ ] Initialize a repository.
+- [ ] Create three files.
+- [ ] Stage selected files.
+- [ ] Create multiple commits.
+- [ ] Inspect commit history.
+- [ ] Compare staged and unstaged changes.
+
+### Lab 2 - Branching
+
+- [ ] Create a feature branch.
+- [ ] Make independent changes.
+- [ ] Perform a fast-forward merge.
+- [ ] Perform a three-way merge.
+- [ ] Inspect the commit graph.
+
+### Lab 3 - Merge Conflicts
+
+- [ ] Create two branches.
+- [ ] Modify overlapping lines.
+- [ ] Generate a merge conflict.
+- [ ] Inspect conflict markers.
+- [ ] Resolve and validate the conflict.
+- [ ] Complete the merge.
+
+### Lab 4 - Reset and Revert
+
+- [ ] Create multiple commits.
+- [ ] Practice soft reset.
+- [ ] Practice mixed reset.
+- [ ] Practice hard reset in a disposable repository.
+- [ ] Revert a commit.
+- [ ] Explain the differences.
+
+### Lab 5 - Rebase
+
+- [ ] Create diverged branches.
+- [ ] Rebase a feature branch onto main.
+- [ ] Resolve a rebase conflict.
+- [ ] Compare commit IDs.
+- [ ] Squash commits using interactive rebase.
+
+### Lab 6 - Recovery
+
+- [ ] Delete a test branch.
+- [ ] Recover it using reflog.
+- [ ] Recover a commit after reset.
+- [ ] Restore a deleted file.
+- [ ] Preserve detached HEAD work.
+
+### Lab 7 - Remote Repositories
+
+- [ ] Create a GitHub repository.
+- [ ] Configure SSH authentication.
+- [ ] Clone the repository.
+- [ ] Configure upstream tracking.
+- [ ] Simulate divergent history using two clones.
+- [ ] Resolve a non-fast-forward push.
+
+### Lab 8 - Git Bisect
+
+- [ ] Create a series of commits.
+- [ ] Introduce a reproducible bug.
+- [ ] Identify known good and bad commits.
+- [ ] Use git bisect.
+- [ ] Automate bisect with a test script.
+
+### Lab 9 - Git Security
+
+- [ ] Configure .gitignore.
+- [ ] Configure a pre-commit hook.
+- [ ] Scan a repository using Gitleaks.
+- [ ] Configure branch protection.
+- [ ] Configure CODEOWNERS.
+- [ ] Practice signed commits.
+- [ ] Simulate secret exposure using a fake credential.
+
+### Lab 10 - CI/CD
+
+- [ ] Create a GitHub Actions workflow.
+- [ ] Trigger CI from a pull request.
+- [ ] Run automated tests.
+- [ ] Configure required status checks.
+- [ ] Associate an artifact with a commit ID.
+- [ ] Create a release tag.
+
+### Lab 11 - GitOps
+
+- [ ] Create a Kubernetes configuration repository.
+- [ ] Install Argo CD in a test cluster.
+- [ ] Deploy an application from Git.
+- [ ] Modify the desired replica count.
+- [ ] Observe reconciliation.
+- [ ] Simulate configuration drift.
+- [ ] Revert a problematic configuration.
+- [ ] Validate application recovery.
+
+### Lab 12 - Infrastructure as Code
+
+- [ ] Create a Terraform repository.
+- [ ] Configure .gitignore.
+- [ ] Organize reusable modules.
+- [ ] Create environment configurations.
+- [ ] Validate changes through CI.
+- [ ] Review a Terraform plan.
+- [ ] Document deployment and recovery procedures.
+
+Perform destructive Git operations and infrastructure experiments only in disposable repositories and test environments.
+
+---
+
+## 74. Recommended Documentation
+
+- Git Documentation: https://git-scm.com/docs
+- Pro Git Book: https://git-scm.com/book/en/v2
+- GitHub Documentation: https://docs.github.com/
+- GitLab Documentation: https://docs.gitlab.com/
+- Conventional Commits: https://www.conventionalcommits.org/
+- Semantic Versioning: https://semver.org/
+- OpenGitOps: https://opengitops.dev/
+- Argo CD: https://argo-cd.readthedocs.io/
+- Flux: https://fluxcd.io/docs/
+- Terraform: https://developer.hashicorp.com/terraform
+- Kubernetes: https://kubernetes.io/docs/
+- Gitleaks: https://github.com/gitleaks/gitleaks
+- Git Filter Repo: https://github.com/newren/git-filter-repo
+- Pre-commit: https://pre-commit.com/
+
+---
+
+## 75. Final Principles
+
+A Senior SRE must understand Git as more than a source code management tool.
+
+Git supports infrastructure reliability through:
+
+- Traceable changes.
+- Automated validation.
+- Controlled deployments.
+- Infrastructure as Code.
+- GitOps reconciliation.
+- Security governance.
+- Incident investigation.
+- Reproducible releases.
+- Safe recovery.
+
+Always follow these principles:
+
+- Inspect before modifying.
+- Review before committing.
+- Fetch before comparing remote history.
+- Preserve work before destructive operations.
+- Prefer revert for shared production history.
+- Avoid unnecessary force pushes.
+- Never commit secrets.
+- Protect production branches.
+- Keep changes small and understandable.
+- Validate deployments after every change.
+- Maintain an auditable history.
+
+Git is not just about storing code.
+
+It is about controlling, understanding, and safely delivering change.
