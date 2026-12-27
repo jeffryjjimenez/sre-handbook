@@ -1,620 +1,4492 @@
-Kubernetes is a container orchestration platform used to deploy, scale, and operate containerized applications in production environments.
 
-It automates:
+# Kubernetes Engineering Handbook for Senior SRE
 
-Scheduling
-Scaling
-Load balancing
-Self-healing
-Rollouts and rollbacks
-Service discovery
+A practical guide to Kubernetes architecture, administration,
+networking, security, storage, reliability, observability,
+and production troubleshooting.
 
-Kubernetes is designed for distributed systems reliability.
+---
 
-Kubernetes Cluster Architecture:
+## 1. What Is Kubernetes?
 
-A Kubernetes cluster consists of two main parts:
+Kubernetes is an open-source container orchestration platform
+used to deploy, scale, manage, and operate containerized workloads.
 
-Control Plane (Master)
-Worker Nodes
+Kubernetes automates:
 
-Control Plane:
+- Container scheduling.
+- Application scaling.
+- Service discovery.
+- Service load balancing.
+- Self-healing.
+- Rolling updates.
+- Rollbacks.
+- Resource management.
+- Workload orchestration.
 
-The control plane manages the entire cluster and makes global decisions.
+Kubernetes provides mechanisms for reliability, but applications
+must still be designed to tolerate failures.
 
-Components:
+---
 
-API Server
-etcd
-Scheduler
-Controller Manager
+## 2. Kubernetes Fundamentals
 
-API Server:
+| Concept | Definition |
+|---|---|
+| Cluster | Collection of nodes managed by Kubernetes. |
+| Node | Physical or virtual machine running Kubernetes components. |
+| Control Plane | Components responsible for managing cluster state. |
+| Worker Node | Node responsible for running workloads. |
+| Pod | Smallest deployable unit in Kubernetes. |
+| Workload | Application running on Kubernetes. |
+| Controller | Component that reconciles actual and desired state. |
+| Manifest | YAML or JSON definition of a Kubernetes resource. |
+| Desired State | Configuration that Kubernetes attempts to maintain. |
+| Actual State | Current observed condition of a resource. |
+| Reconciliation | Process of bringing actual state toward desired state. |
+| Orchestration | Automated coordination and management of workloads. |
 
-The API Server is the entry point to the cluster.
+---
 
-All operations go through it:
+## 3. Kubernetes Cluster Architecture
 
-kubectl
-CI/CD pipelines
-Controllers
-Internal cluster components
+    Kubernetes Cluster
+    |
+    +-- Control Plane
+    |   |
+    |   +-- kube-apiserver
+    |   +-- etcd
+    |   +-- kube-scheduler
+    |   +-- kube-controller-manager
+    |   +-- cloud-controller-manager (optional)
+    |
+    +-- Worker Nodes
+        |
+        +-- kubelet
+        +-- Container Runtime
+        +-- kube-proxy or alternative
+        +-- CNI Components
+        +-- Application Pods
 
-The API server:
+Control plane components manage cluster state.
 
-Validates requests
-Updates cluster state
-Stores data in etcd
+Worker nodes execute application workloads.
 
-Kubernetes follows a declarative model.
+---
 
-You declare desired state, Kubernetes reconciles it.
+## 4. Kubernetes Control Plane
 
-etcd
+| Component | Responsibility |
+|---|---|
+| kube-apiserver | Exposes the Kubernetes API. |
+| etcd | Stores persistent Kubernetes cluster state. |
+| kube-scheduler | Selects nodes for unscheduled Pods. |
+| kube-controller-manager | Runs Kubernetes reconciliation controllers. |
+| cloud-controller-manager | Integrates Kubernetes with supported cloud providers. |
 
-etcd is the key-value distributed database used by Kubernetes.
+---
+
+## 5. Kubernetes API Server
+
+The API Server is the central interface for interacting
+with Kubernetes resources.
+
+Responsibilities:
+
+- Authentication.
+- Authorization.
+- Admission control.
+- Request validation.
+- Resource persistence.
+- API communication.
+
+Typical request flow:
+
+    kubectl / Client
+           |
+    Authentication
+           |
+    Authorization
+           |
+    Admission Control
+           |
+    Validation
+           |
+    Persistence in etcd
+
+Controllers and other Kubernetes components communicate
+through the API Server.
+
+---
+
+## 6. Kubernetes API Internals
+
+| Concept | Definition |
+|---|---|
+| API Group | Collection of related Kubernetes API resources. |
+| API Version | Version of a Kubernetes API schema. |
+| Resource | API representation of a Kubernetes object type. |
+| Kind | Object type, such as Pod or Deployment. |
+| spec | Desired configuration of an object. |
+| status | Observed state reported by Kubernetes. |
+| resourceVersion | Identifier used for resource versioning and concurrency. |
+| generation | Version of the desired state of supported resources. |
+| observedGeneration | Generation observed by a controller. |
+| Watch | API mechanism for receiving resource change notifications. |
+| Finalizer | Prevents object deletion until required cleanup completes. |
+| Owner Reference | Defines ownership relationships between resources. |
+
+Discover API resources:
+
+```bash
+kubectl api-resources
+kubectl api-versions
+kubectl explain deployment
+kubectl explain deployment.spec
+```
+
+---
+
+## 7. etcd
+
+etcd is a distributed key-value database used to store
+persistent Kubernetes cluster state.
 
 It stores:
 
-Cluster state
-Configuration
-Secrets
-Metadata
+- Resource definitions.
+- Configuration.
+- Secrets.
+- Metadata.
+- Resource status.
 
-Important production concept:
+etcd uses the Raft consensus algorithm.
 
-etcd uses quorum consensus.
+### Quorum
 
-If quorum is lost, the cluster cannot update state.
+Quorum is the majority of members required to reach consensus.
 
-This is why production clusters use:
+| Members | Quorum | Failures Tolerated |
+|---|---|---|
+| 1 | 1 | 0 |
+| 3 | 2 | 1 |
+| 5 | 3 | 2 |
+| 7 | 4 | 3 |
 
-3 or 5 etcd nodes.
+Production etcd clusters commonly use three or five members.
 
-Scheduler
+Losing quorum prevents normal consensus-backed state updates.
 
-The scheduler decides which node runs a pod.
+Existing workloads may continue running even when etcd
+or the API Server becomes unavailable.
 
-It evaluates:
+---
 
-Resource availability
-Scheduling rules
-Constraints
-Affinity rules
-Taints and tolerations
+## 8. kube-scheduler
 
-Scheduling happens in two phases:
+The scheduler selects suitable nodes for unscheduled Pods.
 
-Filtering
-Ranking
+Main scheduling stages:
 
-Filtering removes nodes that cannot run the pod.
+1. Filtering: Removes unsuitable nodes.
+2. Scoring: Assigns scores to suitable nodes.
+3. Binding: Associates the Pod with the selected node.
 
-Ranking chooses the best node.
+Scheduling decisions consider:
 
-Controller Manager
+- Resource requests.
+- Node labels.
+- Affinity rules.
+- Taints and tolerations.
+- Topology constraints.
+- Storage requirements.
+- Pod priority.
 
-Controllers constantly compare:
+The scheduler does not directly start containers.
 
-Current State vs Desired State.
+---
 
-Examples of controllers:
+## 9. Kubernetes Controllers
 
-Deployment Controller
-Node Controller
-Replication Controller
-Endpoint Controller
-
-This is called a control loop.
-
-Worker Nodes
-
-Worker nodes run the workloads.
-
-Components:
-
-Kubelet
-Kube Proxy
-Container Runtime
-
-Kubelet
-
-The kubelet is the node agent.
-
-It:
-
-Communicates with the API server
-Ensures containers are running
-Reports node health
-
-If a container crashes, kubelet restarts it.
-
-Container Runtime
-
-The container runtime runs containers.
+Controllers continuously reconcile actual state
+with desired state.
 
 Examples:
 
-containerd
-CRI-O
-Docker (legacy support)
+| Controller | Responsibility |
+|---|---|
+| Deployment Controller | Manages Deployment revisions and ReplicaSets. |
+| ReplicaSet Controller | Maintains the desired number of Pods. |
+| StatefulSet Controller | Manages workloads with stable identities. |
+| DaemonSet Controller | Maintains Pods on eligible nodes. |
+| Job Controller | Manages workloads that run to completion. |
+| Node Controller | Monitors and responds to node health. |
+| EndpointSlice Controller | Maintains Service endpoint information. |
 
-Kube Proxy:
+Example:
 
-Kube Proxy manages networking rules.
+    Desired replicas: 3
+    Actual replicas: 2
+    Controller creates: 1
 
-It enables:
+This continuous process is called a reconciliation loop.
 
-Pod communication
-Service load balancing
+---
 
-Kube Proxy modes:
+## 10. Worker Node Components
 
-iptables
-IPVS
+### kubelet
 
-IPVS is more scalable in large clusters.
+The kubelet is the Kubernetes node agent.
 
-Kubernetes Core Concepts:
+Responsibilities:
 
-Pods:
+- Watches assigned Pod specifications.
+- Requests container creation through the runtime.
+- Executes health probes.
+- Reports Pod and node status.
+- Restarts containers according to restart policies.
 
-The smallest deployable unit in Kubernetes is a Pod.
+### Container Runtime
 
-A Pod can contain:
+The container runtime manages container execution.
 
-One container (most common)
-Multiple containers (sidecar pattern)
+Common runtimes:
 
-Example Pod:
+- containerd.
+- CRI-O.
 
+Kubernetes communicates with runtimes through CRI.
+
+### kube-proxy
+
+Implements Service traffic forwarding on nodes.
+
+Common implementations include:
+
+- iptables.
+- IPVS.
+- nftables on supported versions.
+
+Some CNIs provide an alternative Service dataplane.
+
+---
+
+## 11. Kubernetes Interfaces
+
+| Interface | Purpose |
+|---|---|
+| CRI | Container Runtime Interface. |
+| CNI | Container Network Interface. |
+| CSI | Container Storage Interface. |
+
+CRI connects Kubernetes to container runtimes.
+
+CNI provides Pod networking.
+
+CSI integrates external storage systems.
+
+---
+
+## 12. Pods
+
+A Pod is the smallest deployable unit in Kubernetes.
+
+Containers in a Pod share:
+
+- Network namespace.
+- Pod IP address.
+- Port space.
+- Configured shared volumes.
+
+Containers in the same Pod can communicate using localhost.
+
+Example:
+
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
   name: nginx
 spec:
   containers:
-  - name: nginx
-    image: nginx
+    - name: nginx
+      image: nginx:1.28
+      ports:
+        - containerPort: 80
+```
 
-Pod characteristics:
+Pods are disposable.
 
-Ephemeral
-Scheduled once
-Recreated when deleted
+Controllers normally replace failed or deleted Pods.
 
-Pod Lifecycle
+Standalone Pods are not automatically recreated.
 
-Understanding this is critical for SRE troubleshooting.
+---
 
-Pod states:
+## 13. Multi-Container Pod Patterns
 
-Pending
-ContainerCreating
-Running
-Succeeded
-Failed
-CrashLoopBackOff
-Terminating
+| Pattern | Description |
+|---|---|
+| Sidecar | Supporting container that provides additional functionality. |
+| Init Container | Runs initialization tasks before application startup. |
+| Ambassador | Provides a local proxy to external services. |
+| Adapter | Transforms application output into a required format. |
+| Ephemeral Container | Temporary container used for troubleshooting. |
 
-Common production issue:
+Common sidecar use cases:
 
-CrashLoopBackOff happens when:
+- Log collection.
+- Service mesh proxies.
+- Configuration synchronization.
+- Supporting application processes.
 
-Application crashes repeatedly.
+---
 
-Typical causes:
+## 14. Init Containers
 
-Bad configuration
-Missing secrets
-Application errors
-Resource limits exceeded
-
-ReplicaSets
-
-ReplicaSets ensure a fixed number of pods are running.
+Init containers perform initialization tasks before
+regular application containers start.
 
 Example:
 
-replicas: 3
+```yaml
+initContainers:
+  - name: initialize
+    image: busybox:1.37
+    command:
+      - sh
+      - -c
+      - echo Initialization completed
+```
 
-If one pod fails:
+Traditional init containers run sequentially
+and must complete successfully.
 
-Kubernetes automatically creates a new one.
+Kubernetes also supports native sidecar containers
+through restartable init containers on supported versions.
 
-This provides self-healing.
+---
 
-Deployments
+## 15. Pod Lifecycle
 
-Deployments manage ReplicaSets and allow safe updates.
+Official Pod phases:
 
-Key features:
+| Phase | Description |
+|---|---|
+| Pending | Pod accepted but not fully running. |
+| Running | Pod assigned to a node and containers created. |
+| Succeeded | All containers terminated successfully. |
+| Failed | Containers terminated and at least one failed. |
+| Unknown | Pod state could not be determined. |
 
-Rolling updates
-Rollbacks
-Version control
+Common displayed statuses and reasons:
+
+| Status | Description |
+|---|---|
+| ContainerCreating | Container setup is in progress. |
+| CrashLoopBackOff | Container repeatedly fails and restart attempts are delayed. |
+| ImagePullBackOff | Image retrieval failed and retries are delayed. |
+| ErrImagePull | Container image could not be downloaded. |
+| OOMKilled | Container was terminated by an out-of-memory condition. |
+| Terminating | Pod deletion is in progress. |
+| Evicted | Pod was removed due to an eviction condition. |
+
+Displayed statuses are not necessarily official Pod phases.
+
+---
+
+## 16. Container States
+
+| State | Description |
+|---|---|
+| Waiting | Container has not started or is waiting for an operation. |
+| Running | Container is currently executing. |
+| Terminated | Container execution has ended. |
+
+Inspect container states:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl get pod POD -n NAMESPACE -o json
+```
+
+---
+
+## 17. Restart Policies
+
+| Policy | Behavior |
+|---|---|
+| Always | Restarts terminated containers. |
+| OnFailure | Restarts containers after unsuccessful termination. |
+| Never | Does not restart terminated containers. |
 
 Example:
 
+```yaml
+spec:
+  restartPolicy: Always
+```
+
+Deployments require the Always restart policy.
+
+Jobs commonly use OnFailure or Never.
+
+---
+
+## 18. Kubernetes Workload Types
+
+| Workload | Purpose |
+|---|---|
+| Pod | Runs one or more containers. |
+| ReplicaSet | Maintains a desired number of Pods. |
+| Deployment | Manages stateless application releases. |
+| StatefulSet | Manages workloads requiring stable identities. |
+| DaemonSet | Runs Pods on eligible nodes. |
+| Job | Runs tasks to completion. |
+| CronJob | Runs Jobs according to a schedule. |
+
+---
+
+## 19. ReplicaSets
+
+A ReplicaSet maintains a desired number of matching Pods.
+
+If a managed Pod is deleted, the ReplicaSet
+normally creates a replacement.
+
+Deployments are generally preferred over directly
+managing ReplicaSets.
+
+```bash
+kubectl get replicasets -A
+```
+
+---
+
+## 20. Deployments
+
+A Deployment manages ReplicaSets and application revisions.
+
+Example:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28
+          ports:
+            - containerPort: 80
+```
+
+Common commands:
+
+```bash
+kubectl create deployment nginx --image=nginx:1.28
+
+kubectl scale deployment nginx --replicas=3
+
+kubectl get deployments
+
+kubectl describe deployment nginx
+```
+
+---
+
+## 21. Deployment Strategies
+
+| Strategy | Description |
+|---|---|
+| Rolling Update | Gradually replaces old Pods with new Pods. |
+| Recreate | Terminates existing Pods before creating replacements. |
+| Blue-Green | Maintains two environments and switches traffic between them. |
+| Canary | Gradually introduces a new version to a subset of traffic. |
+
+Kubernetes Deployments natively support RollingUpdate
+and Recreate.
+
+Blue-green and canary strategies require additional
+workload and traffic management configuration.
+
+---
+
+## 22. Rolling Updates
+
+Example:
+
+```yaml
 strategy:
   type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+```
 
-Production deployment strategies:
+- maxSurge: Additional Pods allowed during an update.
+- maxUnavailable: Maximum unavailable Pods during an update.
 
-Rolling Update
-Blue/Green Deployment
-Canary Deployment
+Monitor a rollout:
 
-Rolling update is the default.
+```bash
+kubectl rollout status deployment/nginx
 
-Kubernetes Services
+kubectl rollout history deployment/nginx
+```
 
-Pods are ephemeral, so we need stable networking.
+Update an image:
 
-Services provide a stable endpoint.
+```bash
+kubectl set image deployment/nginx nginx=nginx:1.28
+```
 
-Service types:
+Rollback:
 
-ClusterIP
-NodePort
-LoadBalancer
+```bash
+kubectl rollout undo deployment/nginx
+```
 
-ClusterIP
+Restart:
 
-Default service type.
+```bash
+kubectl rollout restart deployment/nginx
+```
 
-Accessible only inside the cluster.
+A successful rollout does not automatically prove
+application-level correctness.
 
-Used for:
+---
 
-Internal microservices communication.
+## 23. StatefulSets
 
-NodePort
+A StatefulSet manages applications requiring stable
+network identities or persistent storage associations.
 
-Exposes service on node IP.
+Characteristics:
 
-Port range:
+- Stable Pod names.
+- Stable ordinal identities.
+- Persistent storage associations.
+- Configurable ordered deployment and termination.
 
-30000–32767
+Example Pod names:
 
-Example:
+    database-0
+    database-1
+    database-2
 
-nodeIP:30007
+Common use cases:
 
-Used mainly for testing.
+- Databases.
+- Kafka.
+- ZooKeeper.
+- Elasticsearch.
+- Distributed storage systems.
 
-LoadBalancer
+A StatefulSet does not automatically provide
+database replication or application-level failover.
 
-Used in cloud environments.
+---
 
-Cloud provider creates an external load balancer.
+## 24. DaemonSets
 
-Example:
+A DaemonSet ensures that a Pod runs on each eligible node.
 
-AWS ELB
-GCP Load Balancer
-Azure Load Balancer
+Common use cases:
 
-Kubernetes Networking Model
+- Log collection agents.
+- Monitoring agents.
+- CNI components.
+- Storage agents.
+- Security agents.
 
-Kubernetes networking is based on these principles:
+```bash
+kubectl get daemonsets -A
 
-Every Pod gets an IP address.
-Pods communicate directly.
-No NAT required between pods.
+kubectl rollout status daemonset/NAME -n NAMESPACE
+```
 
-This is implemented through CNI plugins.
+---
 
-Common CNIs:
+## 25. Jobs
 
-Calico
-Flannel
-Cilium
-Weave
-
-Advanced clusters use:
-
-Cilium (eBPF-based networking).
-
-Labels and Selectors
-
-Labels organize Kubernetes objects.
-
-Example:
-
-env=production
-app=frontend
-tier=backend
-
-Selectors allow grouping.
-
-Example usage:
-
-Services
-Deployments
-Network policies
-
-Annotations
-
-Annotations store metadata not used for scheduling.
-
-Examples:
-
-Build information
-Monitoring metadata
-Deployment notes
-
-Taints and Tolerations
-
-Taints prevent pods from being scheduled on nodes.
+A Job runs one or more Pods until the required
+successful completions are reached.
 
 Example:
 
-kubectl taint nodes node1 key=value:NoSchedule
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: example-job
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: task
+          image: busybox:1.37
+          command: ["echo", "Task completed"]
+```
 
-Pods must define tolerations to run there.
+Common use cases:
 
-This is used for:
+- Batch processing.
+- Database maintenance.
+- Data migration.
+- One-time administrative tasks.
 
-Dedicated nodes
-GPU workloads
-Specialized hardware
+---
 
-Node Selectors and Node Affinity
+## 26. CronJobs
 
-Used to control pod placement.
-
-Node Selector:
-
-Simplest method.
+A CronJob creates Jobs according to a schedule.
 
 Example:
 
-run pods only on nodes labeled:
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scheduled-task
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: task
+              image: busybox:1.37
+              command: ["date"]
+```
 
-ssd=true
+Concurrency policies:
 
-Node Affinity:
+- Allow: Permits overlapping Jobs.
+- Forbid: Prevents overlapping Jobs from this CronJob.
+- Replace: Replaces an active Job with a new one.
 
-More advanced scheduling rules.
+CronJob workloads should be idempotent because
+execution is not guaranteed to occur exactly once.
 
-Types:
+---
 
-RequiredDuringScheduling
-PreferredDuringScheduling
+## 27. Namespaces
 
-Namespaces
-
-Namespaces isolate resources in the cluster.
+Namespaces provide logical separation for namespaced resources.
 
 Default namespaces:
 
-default
-kube-system
-kube-public
+- default.
+- kube-system.
+- kube-public.
+- kube-node-lease.
 
-Used for:
+Create a namespace:
 
-Multi-team environments
-Resource isolation
-Access control
+```bash
+kubectl create namespace development
+```
 
-Create namespace:
+List namespaces:
 
-kubectl create namespace dev
+```bash
+kubectl get namespaces
+```
 
-Resource Quotas
+Namespaces do not automatically provide network isolation.
 
-Used to prevent one namespace from consuming all resources.
+Use RBAC, NetworkPolicies, quotas, and security policies
+to establish appropriate isolation.
 
-Example limits:
+---
 
-CPU
-Memory
-Pods
-Services
+## 28. Namespaced vs. Cluster-Scoped Resources
 
-Example configuration:
+| Namespaced | Cluster-Scoped |
+|---|---|
+| Pods | Nodes |
+| Deployments | Namespaces |
+| Services | PersistentVolumes |
+| Secrets | StorageClasses |
+| ConfigMaps | ClusterRoles |
+| Roles | ClusterRoleBindings |
+| NetworkPolicies | CustomResourceDefinitions |
 
-cpu: 10
-memory: 20Gi
-pods: 10
+Discover resource scope:
 
-This is critical in multi-tenant clusters.
+```bash
+kubectl api-resources --namespaced=true
 
-Resource Management
+kubectl api-resources --namespaced=false
+```
 
-Pods define:
+---
 
-Requests
-Limits
+## 29. Labels and Selectors
 
-Requests = guaranteed resources
-Limits = maximum resources allowed
+Labels are key-value pairs used to identify
+and organize Kubernetes objects.
 
 Example:
 
+```yaml
+metadata:
+  labels:
+    app: frontend
+    environment: production
+    tier: web
+```
+
+Select resources:
+
+```bash
+kubectl get pods -l app=frontend
+
+kubectl get pods -l environment=production
+
+kubectl get pods --show-labels
+```
+
+Add a label:
+
+```bash
+kubectl label pod nginx environment=development
+```
+
+Selectors are used by Services, controllers,
+NetworkPolicies, and scheduling rules.
+
+---
+
+## 30. Annotations
+
+Annotations store non-identifying metadata.
+
+Common use cases:
+
+- Build information.
+- Monitoring configuration.
+- Controller-specific settings.
+- Deployment information.
+- External system integrations.
+
+Example:
+
+```yaml
+metadata:
+  annotations:
+    description: "Frontend application"
+```
+
+Annotations are not used by standard label selectors.
+
+---
+
+## 31. ConfigMaps
+
+ConfigMaps store non-sensitive configuration data.
+
+Create a ConfigMap:
+
+```bash
+kubectl create configmap app-config \
+  --from-literal=APP_ENV=production
+```
+
+Consume as an environment variable:
+
+```yaml
+env:
+  - name: APP_ENV
+    valueFrom:
+      configMapKeyRef:
+        name: app-config
+        key: APP_ENV
+```
+
+ConfigMaps can also be mounted as files.
+
+Environment variables do not automatically update
+when a ConfigMap changes.
+
+Mounted ConfigMap volumes may update eventually,
+but applications must reload the configuration.
+
+SubPath mounts do not receive these automatic updates.
+
+---
+
+## 32. Secrets
+
+Secrets store sensitive configuration data.
+
+Common Secret types:
+
+- Opaque.
+- kubernetes.io/tls.
+- kubernetes.io/dockerconfigjson.
+
+Secrets can be consumed through:
+
+- Environment variables.
+- Mounted files.
+- Image pull credentials.
+
+Example reference:
+
+```yaml
+env:
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: database-secret
+        key: password
+```
+
+Base64 encoding is not encryption.
+
+Production environments should use:
+
+- Encryption at rest.
+- Restricted RBAC.
+- External secret managers.
+- Credential rotation.
+- Audit logging.
+
+Never commit real Secrets to Git.
+
+---
+
+## 33. Kubernetes Resource Management
+
+Resources are configured using requests and limits.
+
+### Requests
+
+Used by the scheduler to determine whether a Pod
+can fit on a node.
+
+### Limits
+
+Define resource consumption boundaries.
+
+Example:
+
+```yaml
 resources:
   requests:
-    cpu: "500m"
+    cpu: "250m"
+    memory: "256Mi"
   limits:
-    cpu: "1"
+    cpu: "500m"
+    memory: "512Mi"
+```
 
-QoS Classes (Very Important for SRE)
+CPU units:
 
-Kubernetes assigns QoS classes.
+    1 CPU = 1000m
+    500m = 0.5 CPU
+    250m = 0.25 CPU
 
-Guaranteed
-Burstable
-BestEffort
+Memory units:
 
-If a node runs out of resources:
+    1Gi = 1024Mi
+    1Mi = 1024Ki
 
-BestEffort pods are evicted first.
+CPU limits may cause throttling.
 
-Probes (Health Checks)
+Memory limits may cause OOM termination.
 
-Health checks are critical in production.
+---
 
-Types:
+## 34. Capacity vs. Allocatable
 
-Liveness Probe
-Readiness Probe
-Startup Probe
+| Concept | Description |
+|---|---|
+| Capacity | Total resources available on a node. |
+| Allocatable | Resources available for scheduling workloads. |
+| Requests | Resources requested by scheduled workloads. |
+| Actual Usage | Resources currently consumed by workloads. |
 
-Liveness Probe
+Inspect node resources:
 
-Checks if the container is alive.
+```bash
+kubectl describe node NODE
 
-If it fails:
+kubectl top nodes
 
-Container is restarted.
+kubectl top pods -A
+```
 
-Readiness Probe
+The scheduler uses resource requests rather than
+current CPU or memory usage when evaluating resource fit.
 
-Checks if the application is ready to receive traffic.
+kubectl top requires the Metrics API.
 
-If it fails:
+---
 
-Traffic is stopped.
+## 35. Kubernetes QoS Classes
 
-Startup Probe
+| Class | Description |
+|---|---|
+| Guaranteed | Every container has equal CPU requests/limits and equal memory requests/limits. |
+| Burstable | At least one resource request or limit exists, but Guaranteed requirements are not met. |
+| BestEffort | No CPU or memory requests or limits are configured. |
 
-Used for slow-starting applications.
+Check QoS:
 
-Prevents false failures during startup.
+```bash
+kubectl get pod POD \
+  -o jsonpath='{.status.qosClass}'
+```
+
+QoS influences resource management and OOM behavior.
+
+Node-pressure eviction also considers:
+
+- Pod priority.
+- Usage relative to requests.
+- Type of resource pressure.
+
+---
+
+## 36. CPU Throttling
+
+CPU throttling occurs when a container reaches
+its configured CPU quota.
+
+Possible symptoms:
+
+- Increased application latency.
+- Slow request processing.
+- Reduced throughput.
+- Timeouts despite available node CPU.
+
+Investigate:
+
+- Container CPU usage.
+- CPU limits.
+- CPU throttling metrics.
+- Application latency.
+
+Do not assume high CPU usage always requires a restart.
+
+---
+
+## 37. OOMKilled vs. Evicted
+
+### OOMKilled
+
+A container process was terminated by an
+out-of-memory condition.
+
+Possible causes:
+
+- Container memory limit reached.
+- Memory leak.
+- Unexpected workload growth.
+- Node-level memory exhaustion.
+
+### Evicted
+
+Kubernetes removed a Pod due to an eviction condition,
+commonly node resource pressure.
+
+Possible causes:
+
+- MemoryPressure.
+- DiskPressure.
+- PIDPressure.
+- Ephemeral storage pressure.
+
+Inspect:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl describe node NODE
+
+kubectl top pods -A
+```
+
+---
+
+## 38. ResourceQuota
+
+ResourceQuota limits aggregate resource consumption
+or object counts within a namespace.
 
 Example:
+
+```yaml
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: namespace-quota
+  namespace: development
+spec:
+  hard:
+    requests.cpu: "10"
+    requests.memory: 20Gi
+    limits.memory: 30Gi
+    pods: "20"
+```
+
+Inspect:
+
+```bash
+kubectl get resourcequota -A
+
+kubectl describe resourcequota -n development
+```
+
+---
+
+## 39. LimitRange
+
+LimitRange defines default or permitted resource
+requests and limits within a namespace.
+
+Example:
+
+```yaml
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: container-defaults
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 500m
+        memory: 512Mi
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+```
+
+ResourceQuota controls aggregate consumption.
+
+LimitRange controls defaults and constraints
+for individual resources.
+
+---
+
+## 40. Kubernetes Health Probes
+
+| Probe | Purpose |
+|---|---|
+| Liveness | Determines whether a container should be restarted. |
+| Readiness | Determines whether a Pod is ready to receive normal Service traffic. |
+| Startup | Protects slow-starting containers from premature liveness and readiness checks. |
+
+Probe mechanisms:
+
+- HTTP GET.
+- TCP socket.
+- Exec command.
+- gRPC.
+
+Example:
+
+```yaml
+startupProbe:
+  httpGet:
+    path: /
+    port: 80
+  periodSeconds: 5
+  failureThreshold: 30
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 80
+  periodSeconds: 5
 
 livenessProbe:
   httpGet:
     path: /
     port: 80
+  periodSeconds: 10
+```
 
+A failed readiness probe does not restart a container.
 
-The scheduler considers:
+A repeatedly failed liveness probe causes
+the kubelet to restart the container.
 
-Node capacity
-Pod requirements
-Affinity rules
-Taints
-Resource pressure
+Avoid liveness probes that depend on unrelated
+external services.
 
-Advanced scheduling features:
+---
 
-Priority Classes
-Preemption
+## 41. Graceful Shutdown
 
-Preemption allows high priority pods to evict lower priority ones.
+Kubernetes normally sends SIGTERM when terminating
+an application container.
 
-Cluster Reliability Concepts
+The application should:
 
-Production clusters must consider:
+1. Stop accepting new requests.
+2. Complete or safely terminate active requests.
+3. Close connections.
+4. Release resources.
+5. Exit before the grace period expires.
 
-Failure domains
-Node failure
-Network partition
-Control plane redundancy
+Example:
 
-High availability control plane includes:
+```yaml
+spec:
+  terminationGracePeriodSeconds: 60
+```
 
-Multiple API servers
-Multiple etcd nodes
-Load balanced API access
+A preStop hook can perform additional shutdown actions.
 
-Troubleshooting Kubernetes (Real SRE Workflow)
+The termination grace period includes preStop execution.
 
-Check cluster health:
+Kubernetes may force termination when the grace period expires.
 
+---
+
+## 42. Node Selectors
+
+Node selectors constrain Pods to nodes with matching labels.
+
+Label a node:
+
+```bash
+kubectl label node NODE storage=ssd
+```
+
+Pod configuration:
+
+```yaml
+nodeSelector:
+  storage: ssd
+```
+
+Node selectors are simple hard scheduling constraints.
+
+---
+
+## 43. Node Affinity
+
+Node affinity provides more flexible node selection.
+
+Types:
+
+- requiredDuringSchedulingIgnoredDuringExecution.
+- preferredDuringSchedulingIgnoredDuringExecution.
+
+Example:
+
+```yaml
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: storage
+              operator: In
+              values:
+                - ssd
+```
+
+Required rules must be satisfied.
+
+Preferred rules influence scheduling scores.
+
+IgnoredDuringExecution means later label changes
+do not automatically evict existing Pods.
+
+---
+
+## 44. Pod Affinity and Anti-Affinity
+
+Pod affinity places workloads near matching Pods.
+
+Pod anti-affinity separates workloads from matching Pods.
+
+Common use cases:
+
+- Separate application replicas.
+- Reduce correlated failures.
+- Improve workload locality.
+- Distribute database members.
+
+Example:
+
+```yaml
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              app: frontend
+          topologyKey: kubernetes.io/hostname
+```
+
+Strict anti-affinity may leave Pods Pending
+when insufficient eligible nodes exist.
+
+---
+
+## 45. Taints and Tolerations
+
+Taints repel Pods that do not have matching tolerations.
+
+| Effect | Behavior |
+|---|---|
+| NoSchedule | Prevents new Pods from being scheduled. |
+| PreferNoSchedule | Attempts to avoid scheduling new Pods. |
+| NoExecute | Can evict existing Pods and prevent new scheduling. |
+
+Add a taint:
+
+```bash
+kubectl taint nodes NODE dedicated=database:NoSchedule
+```
+
+Matching toleration:
+
+```yaml
+tolerations:
+  - key: dedicated
+    operator: Equal
+    value: database
+    effect: NoSchedule
+```
+
+Remove the taint:
+
+```bash
+kubectl taint nodes NODE dedicated:NoSchedule-
+```
+
+A toleration permits scheduling but does not force
+the Pod onto the tainted node.
+
+Use node affinity or selectors for dedicated placement.
+
+---
+
+## 46. Topology Spread Constraints
+
+Topology spread constraints distribute Pods across
+failure domains.
+
+Common topology keys:
+
+- kubernetes.io/hostname.
+- topology.kubernetes.io/zone.
+- topology.kubernetes.io/region.
+
+Example:
+
+```yaml
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app: frontend
+```
+
+This helps reduce correlated failures across nodes
+or availability zones.
+
+---
+
+## 47. PriorityClass and Preemption
+
+PriorityClass assigns scheduling priority to Pods.
+
+Example:
+
+```yaml
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: high-priority
+value: 100000
+globalDefault: false
+description: "High priority application workloads"
+```
+
+Use in a Pod:
+
+```yaml
+priorityClassName: high-priority
+```
+
+Preemption may remove lower-priority Pods to make
+resources available for a higher-priority Pod.
+
+Priority does not guarantee immediate scheduling.
+
+---
+
+## 48. PodDisruptionBudget
+
+A PodDisruptionBudget limits simultaneous
+voluntary disruptions to matching Pods.
+
+Example:
+
+```yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: frontend
+```
+
+Common use cases:
+
+- Node maintenance.
+- Cluster upgrades.
+- Autoscaler-driven node removal.
+
+Inspect:
+
+```bash
+kubectl get pdb -A
+
+kubectl describe pdb frontend-pdb
+```
+
+PDBs do not prevent involuntary failures such as
+node crashes.
+
+An overly restrictive PDB can block node drains.
+
+---
+
+## 49. Kubernetes Autoscaling
+
+| Autoscaler | Responsibility |
+|---|---|
+| HPA | Changes the number of workload replicas. |
+| VPA | Recommends or adjusts resource requests. |
+| Cluster Autoscaler | Changes node capacity based on scheduling demand and utilization conditions. |
+| KEDA | Provides event-driven workload scaling. |
+
+HPA scales workloads horizontally.
+
+VPA adjusts workload resource sizing.
+
+Cluster Autoscaler manages infrastructure capacity.
+
+---
+
+## 50. Horizontal Pod Autoscaler
+
+HPA scales workloads using configured metrics.
+
+Example:
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frontend
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+```
+
+CPU utilization is calculated relative to CPU requests.
+
+Common metrics:
+
+- CPU utilization.
+- Memory utilization.
+- Request rate.
+- Queue depth.
+- Custom application metrics.
+
+Inspect:
+
+```bash
+kubectl get hpa -A
+
+kubectl describe hpa frontend-hpa
+```
+
+---
+
+## 51. Vertical Pod Autoscaler
+
+VPA recommends or adjusts resource requests
+based on observed workload consumption.
+
+Depending on configuration and supported features,
+updates may require Pod replacement.
+
+Common use cases:
+
+- Resource rightsizing.
+- Reducing overprovisioning.
+- Improving scheduling efficiency.
+
+Avoid conflicting HPA and VPA configurations
+that control the same resource signal.
+
+---
+
+## 52. Cluster Autoscaler
+
+Cluster Autoscaler adjusts node capacity.
+
+Scale-up commonly occurs when Pods cannot be scheduled
+and adding suitable nodes would resolve the problem.
+
+Scale-down occurs when eligible nodes can be removed
+without violating configured constraints.
+
+Common scale-up blockers:
+
+- Maximum node group size.
+- Unsupported resource requirements.
+- Node affinity.
+- Taints.
+- Storage topology.
+- Cloud capacity shortages.
+
+Common scale-down blockers:
+
+- PodDisruptionBudgets.
+- Non-evictable workloads.
+- Minimum node group size.
+- Scheduling constraints.
+
+Inspect Pending Pods and autoscaler logs
+before changing node pool capacity.
+
+---
+
+## 53. Kubernetes Networking Model
+
+Kubernetes networking generally follows these principles:
+
+- Each Pod receives its own IP address.
+- Containers within a Pod share networking.
+- Pods can communicate across nodes.
+- Pod-to-Pod communication normally does not require NAT.
+- Services provide stable workload access.
+
+NetworkPolicies can restrict permitted communication.
+
+CNI plugins implement Pod networking.
+
+---
+
+## 54. Container Network Interface (CNI)
+
+CNI defines how container networking is configured.
+
+Common CNI implementations:
+
+| CNI | Description |
+|---|---|
+| Calico | Networking and network security policies. |
+| Cilium | eBPF-based networking, security, and observability. |
+| Flannel | Provides basic Pod networking. |
+| Antrea | Kubernetes networking using Open vSwitch. |
+
+Basic Flannel does not independently enforce
+Kubernetes NetworkPolicies.
+
+CNI capabilities depend on implementation
+and configuration.
+
+---
+
+## 55. Kubernetes Services
+
+A Service provides stable network access
+to a group of workload endpoints.
+
+| Service Type | Description |
+|---|---|
+| ClusterIP | Provides an internal virtual IP. |
+| NodePort | Exposes a port through eligible node addresses. |
+| LoadBalancer | Requests load balancer integration. |
+| ExternalName | Returns a DNS alias to an external name. |
+
+Services commonly use label selectors
+to identify matching Pods.
+
+---
+
+## 56. ClusterIP Service
+
+Example:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP
+```
+
+- port: Port exposed by the Service.
+- targetPort: Destination port on the selected endpoints.
+- containerPort: Declares a container port but does not open it.
+
+Inspect:
+
+```bash
+kubectl get svc
+
+kubectl describe svc frontend
+```
+
+---
+
+## 57. NodePort Service
+
+A NodePort Service exposes a Service through
+a configured port on eligible nodes.
+
+Default NodePort range:
+
+    30000-32767
+
+Example:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-nodeport
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30080
+```
+
+External accessibility depends on routing,
+firewalls, node configuration, and Service policies.
+
+---
+
+## 58. LoadBalancer Service
+
+A LoadBalancer Service requests integration with
+a supported load balancer implementation.
+
+Example:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-lb
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 8080
+```
+
+Cloud providers may create internal or external
+load balancers depending on configuration.
+
+Bare-metal environments may use implementations
+such as MetalLB.
+
+---
+
+## 59. Headless Services
+
+A headless Service does not allocate a ClusterIP.
+
+Example:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+spec:
+  clusterIP: None
+  selector:
+    app: database
+  ports:
+    - port: 5432
+```
+
+DNS normally returns eligible endpoint addresses.
+
+Commonly used with StatefulSets and distributed databases.
+
+---
+
+## 60. EndpointSlices
+
+EndpointSlices contain Service backend endpoint information.
+
+They are the modern scalable mechanism for tracking
+Service endpoints.
+
+Inspect:
+
+```bash
+kubectl get endpointslices -A
+
+kubectl get endpointslices \
+  -l kubernetes.io/service-name=frontend
+```
+
+A Service with no eligible endpoints may be caused by:
+
+- Incorrect selectors.
+- Incorrect Pod labels.
+- Failed readiness probes.
+- Missing workloads.
+- Endpoint configuration problems.
+
+---
+
+## 61. Service Traffic Policies
+
+| Policy | Description |
+|---|---|
+| externalTrafficPolicy: Cluster | External traffic may reach endpoints across nodes. |
+| externalTrafficPolicy: Local | External traffic uses eligible node-local endpoints. |
+| internalTrafficPolicy: Cluster | Internal traffic may reach endpoints across nodes. |
+| internalTrafficPolicy: Local | Internal traffic uses eligible node-local endpoints. |
+
+Local policies may reduce network hops.
+
+External Local policy can help preserve source IP addresses.
+
+Nodes without eligible local endpoints may not serve
+traffic under Local policies.
+
+---
+
+## 62. Kubernetes DNS
+
+Kubernetes commonly uses CoreDNS for service discovery.
+
+Example Service DNS name:
+
+    frontend.production.svc.cluster.local
+
+The cluster domain is configurable.
+
+Inspect DNS:
+
+```bash
+kubectl get pods -n kube-system \
+  -l k8s-app=kube-dns
+
+kubectl get svc kube-dns -n kube-system
+
+kubectl get configmap coredns \
+  -n kube-system -o yaml
+```
+
+From an affected Pod:
+
+```bash
+kubectl exec -n NAMESPACE POD -- cat /etc/resolv.conf
+```
+
+Important concepts:
+
+- Cluster DNS.
+- Search domains.
+- ndots.
+- Upstream forwarding.
+- NodeLocal DNSCache.
+- DNS over UDP and TCP port 53.
+
+See the DNS Deep Dive handbook for detailed troubleshooting.
+
+---
+
+## 63. Ingress
+
+Ingress defines HTTP and HTTPS routing
+to Kubernetes Services.
+
+An Ingress controller is required to implement
+the routing configuration.
+
+Example:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+```
+
+Common implementations include:
+
+- Traefik.
+- HAProxy-based controllers.
+- Cloud provider Ingress controllers.
+- NGINX-based controllers.
+
+Verify controller support and maintenance status
+before selecting an implementation.
+
+Ingress does not itself implement a proxy.
+
+---
+
+## 64. Gateway API
+
+Gateway API provides an extensible model
+for Kubernetes traffic management.
+
+Main resources:
+
+| Resource | Purpose |
+|---|---|
+| GatewayClass | Defines the Gateway implementation. |
+| Gateway | Defines network listeners and traffic entry points. |
+| HTTPRoute | Defines HTTP routing rules. |
+| GRPCRoute | Defines gRPC routing rules. |
+| ReferenceGrant | Authorizes supported cross-namespace references. |
+
+Example Gateway:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web-gateway
+spec:
+  gatewayClassName: nginx-class
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+```
+
+Example HTTPRoute:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-route
+spec:
+  parentRefs:
+    - name: web-gateway
+      sectionName: http
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: frontend
+          port: 80
+```
+
+Gateway API requires installed CRDs and a compatible controller.
+
+---
+
+## 65. Gateway API HTTPS and TLS
+
+An HTTPS listener terminating TLS requires
+appropriate certificate configuration.
+
+Example listener:
+
+```yaml
+listeners:
+  - name: https
+    hostname: app.example.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - kind: Secret
+          name: web-tls
+```
+
+The referenced TLS Secret must contain
+a valid certificate and private key.
+
+The backend Service can still use HTTP port 80
+when TLS terminates at the Gateway.
+
+Check:
+
+```bash
+kubectl get gatewayclass
+
+kubectl get gateway -A
+
+kubectl get httproute -A
+
+kubectl describe gateway web-gateway
+```
+
+Inspect Accepted, Programmed, and ResolvedRefs conditions.
+
+---
+
+## 66. NetworkPolicies
+
+NetworkPolicies define permitted Pod network traffic.
+
+They require a compatible CNI implementation.
+
+Default-deny ingress example:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+```
+
+Allow frontend traffic to backend Pods:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - protocol: TCP
+          port: 8080
+```
+
+NetworkPolicies are additive.
+
+If both source egress and destination ingress
+are isolated, both directions must permit the connection.
+
+Remember DNS access when restricting egress traffic.
+
+---
+
+## 67. Kubernetes Network Troubleshooting
+
+Typical external request flow:
+
+    Client
+       |
+    Load Balancer
+       |
+    Ingress / Gateway
+       |
+    Service
+       |
+    Backend Pod
+       |
+    Application
+
+EndpointSlices provide backend discovery information
+to relevant networking components.
+
+They are not packet-forwarding hops.
+
+Check:
+
+```bash
+kubectl get pods -A -o wide
+
+kubectl get svc -A
+
+kubectl get endpointslices -A
+
+kubectl get networkpolicy -A
+
+kubectl get ingress -A
+```
+
+Create a temporary debugging Pod:
+
+```bash
+kubectl run net-debug \
+  --rm -it \
+  --restart=Never \
+  --image=nicolaka/netshoot \
+  -- /bin/bash
+```
+
+Inside the debugging Pod:
+
+```bash
+dig frontend.default.svc.cluster.local
+
+nc -vz frontend 80
+
+curl -v http://frontend
+```
+
+Use approved debug images in production.
+
+A separate debug Pod may not have the same
+network policies or configuration as the affected Pod.
+
+---
+
+## 68. Service Mesh
+
+A service mesh manages service-to-service communication.
+
+Common capabilities:
+
+- Mutual TLS.
+- Traffic routing.
+- Retries.
+- Timeouts.
+- Traffic observability.
+- Access policies.
+- Canary deployments.
+
+Examples:
+
+- Istio.
+- Linkerd.
+
+A service mesh introduces additional operational
+complexity and resource overhead.
+
+Use it when the benefits justify the complexity.
+
+---
+
+## 69. Kubernetes Storage Architecture
+
+    Application Pod
+          |
+    PersistentVolumeClaim
+          |
+    PersistentVolume
+          |
+    CSI Driver / Storage Backend
+
+Kubernetes separates storage consumption
+from storage infrastructure.
+
+---
+
+## 70. Kubernetes Volume Types
+
+| Volume | Description |
+|---|---|
+| emptyDir | Temporary storage associated with a Pod. |
+| hostPath | Mounts a path from the underlying node. |
+| ConfigMap | Mounts configuration data. |
+| Secret | Mounts sensitive configuration data. |
+| PersistentVolumeClaim | Mounts claimed persistent storage. |
+| projected | Combines supported volume sources. |
+| CSI | Integrates storage through CSI drivers. |
+
+emptyDir survives container restarts within the same Pod
+but is removed when the Pod is removed.
+
+hostPath creates node dependencies and security risks.
+
+---
+
+## 71. PersistentVolumes
+
+A PersistentVolume represents storage available
+to the Kubernetes cluster.
+
+Important properties:
+
+- Capacity.
+- Access modes.
+- StorageClass.
+- Volume mode.
+- Reclaim policy.
+- Storage backend.
+
+PV phases:
+
+- Available.
+- Bound.
+- Released.
+- Failed.
+
+Inspect:
+
+```bash
+kubectl get pv
+
+kubectl describe pv PV_NAME
+```
+
+---
+
+## 72. PersistentVolumeClaims
+
+A PVC requests persistent storage.
+
+Example:
+
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: database-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: standard
+```
+
+Mount in a Pod:
+
+```yaml
+volumes:
+  - name: database-data
+    persistentVolumeClaim:
+      claimName: database-storage
+
+containers:
+  - name: database
+    image: postgres:17
+    volumeMounts:
+      - name: database-data
+        mountPath: /var/lib/postgresql/data
+```
+
+This is a storage configuration fragment,
+not a complete database deployment.
+
+---
+
+## 73. Storage Access Modes
+
+| Mode | Description |
+|---|---|
+| ReadWriteOnce | Read-write access from a single node. |
+| ReadOnlyMany | Read-only access from multiple nodes. |
+| ReadWriteMany | Read-write access from multiple nodes. |
+| ReadWriteOncePod | Read-write access restricted to a single Pod. |
+
+ReadWriteOnce does not necessarily mean one Pod.
+
+Multiple Pods on the same node may access an RWO volume,
+depending on the storage implementation.
+
+---
+
+## 74. StorageClasses
+
+A StorageClass defines dynamic storage provisioning behavior.
+
+Example:
+
+```yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-path
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+```
+
+The corresponding storage provisioner must be installed.
+
+Check StorageClasses:
+
+```bash
+kubectl get storageclass
+```
+
+Remove the default annotation from an old class:
+
+```bash
+kubectl patch storageclass OLD_CLASS \
+  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+```
+
+Normally maintain one intended default StorageClass.
+
+---
+
+## 75. Volume Binding Modes
+
+| Mode | Description |
+|---|---|
+| Immediate | Provisions or binds storage when the PVC is created. |
+| WaitForFirstConsumer | Delays provisioning or binding until workload scheduling determines suitable topology. |
+
+WaitForFirstConsumer helps prevent storage
+and node topology conflicts.
+
+A Pending PVC may be expected until a consuming
+Pod is scheduled.
+
+---
+
+## 76. PersistentVolume Reclaim Policies
+
+| Policy | Description |
+|---|---|
+| Retain | Preserves storage for manual recovery or cleanup. |
+| Delete | Requests deletion of the associated storage. |
+
+Always verify reclaim policies before deleting PVCs.
+
+Deleting a PVC may eventually delete the underlying
+storage when the reclaim policy is Delete.
+
+---
+
+## 77. PVC Troubleshooting
+
+Check:
+
+```bash
+kubectl get pvc -A
+
+kubectl describe pvc PVC -n NAMESPACE
+
+kubectl get pv
+
+kubectl get storageclass
+
+kubectl get events -n NAMESPACE
+```
+
+Common causes of Pending PVCs:
+
+- Incorrect StorageClass.
+- Missing provisioner.
+- Insufficient storage capacity.
+- Access mode mismatch.
+- Volume mode mismatch.
+- Storage topology conflict.
+- PV already bound to another claim.
+- WaitForFirstConsumer behavior.
+
+For a retained PV in Released state:
+
+1. Verify the previous claim is no longer required.
+2. Verify data ownership and recovery requirements.
+3. Inspect the existing claimRef.
+4. Verify the new PVC matches the PV requirements.
+5. Remove obsolete claim references only when authorized.
+
+Never clear claimRef blindly on production storage.
+
+---
+
+## 78. CSI Troubleshooting
+
+CSI drivers integrate Kubernetes with storage systems.
+
+Common CSI operations:
+
+- Volume provisioning.
+- Volume attachment.
+- Volume mounting.
+- Volume expansion.
+- Volume snapshots.
+
+Inspect:
+
+```bash
+kubectl get csidrivers
+
+kubectl get csinodes
+
+kubectl get volumeattachments
+
+kubectl get pods -A | grep -i csi
+```
+
+Common errors:
+
+- FailedAttachVolume.
+- FailedMount.
+- Multi-Attach error.
+- ProvisioningFailed.
+- Volume expansion failure.
+
+Investigate CSI logs, storage backend health,
+node availability, and volume topology.
+
+---
+
+## 79. Volume Snapshots
+
+VolumeSnapshots represent point-in-time storage snapshots.
+
+Main resources:
+
+- VolumeSnapshot.
+- VolumeSnapshotContent.
+- VolumeSnapshotClass.
+
+Inspect:
+
+```bash
+kubectl get volumesnapshots -A
+
+kubectl get volumesnapshotcontents
+
+kubectl get volumesnapshotclasses
+```
+
+Snapshot support requires appropriate CSI capabilities
+and snapshot components.
+
+A storage snapshot is not automatically
+an application-consistent backup.
+
+Database consistency and recovery must be validated.
+
+---
+
+## 80. Kubernetes Authentication and Authorization
+
+Authentication determines who is making a request.
+
+Authorization determines whether the identity
+is permitted to perform the requested action.
+
+Admission control evaluates authorized requests
+before persistence.
+
+Common authentication mechanisms:
+
+- Client certificates.
+- OIDC.
+- ServiceAccount tokens.
+- External identity providers.
+
+---
+
+## 81. RBAC
+
+Role-Based Access Control manages Kubernetes API permissions.
+
+| Resource | Purpose |
+|---|---|
+| Role | Defines permissions within a namespace. |
+| ClusterRole | Defines reusable or cluster-scoped permissions. |
+| RoleBinding | Grants permissions within a namespace. |
+| ClusterRoleBinding | Grants permissions across the cluster. |
+
+Example Role:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+  namespace: development
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+```
+
+Example RoleBinding:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-reader-binding
+  namespace: development
+subjects:
+  - kind: ServiceAccount
+    name: monitoring
+    namespace: development
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pod-reader
+```
+
+Check permissions:
+
+```bash
+kubectl auth can-i get pods -n development
+
+kubectl auth can-i list nodes
+
+kubectl auth can-i get pods \
+  --as=system:serviceaccount:development:monitoring \
+  -n development
+```
+
+Impersonation requires appropriate authorization.
+
+---
+
+## 82. ServiceAccounts
+
+ServiceAccounts provide identities for workloads
+and automated processes.
+
+Create:
+
+```bash
+kubectl create serviceaccount monitoring \
+  -n development
+```
+
+Assign to a Pod:
+
+```yaml
+spec:
+  serviceAccountName: monitoring
+```
+
+Disable automatic token mounting when unnecessary:
+
+```yaml
+automountServiceAccountToken: false
+```
+
+Prefer short-lived, scoped credentials
+and least-privilege permissions.
+
+---
+
+## 83. Kubernetes SecurityContext
+
+SecurityContext defines security settings
+for Pods and containers.
+
+Example:
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+```
+
+This example belongs under a container's securityContext.
+
+Application compatibility must be verified.
+
+Common controls:
+
+- Non-root execution.
+- Linux capabilities.
+- Seccomp.
+- Filesystem permissions.
+- Privilege escalation restrictions.
+- SELinux or AppArmor where supported.
+
+---
+
+## 84. Pod Security Standards
+
+Kubernetes defines three Pod Security Standards.
+
+| Level | Description |
+|---|---|
+| Privileged | Minimal restrictions. |
+| Baseline | Prevents common privilege escalation risks. |
+| Restricted | Enforces stronger workload security requirements. |
+
+Pod Security Admission can enforce these standards.
+
+Example namespace label:
+
+```bash
+kubectl label namespace development \
+  pod-security.kubernetes.io/enforce=restricted
+```
+
+Test with audit and warn modes before enforcing
+new restrictions on existing production workloads.
+
+PodSecurityPolicy was removed in Kubernetes 1.25.
+
+---
+
+## 85. Admission Controllers
+
+Admission controllers evaluate requests after
+authentication and authorization.
+
+| Type | Description |
+|---|---|
+| Mutating | Modifies eligible incoming objects. |
+| Validating | Accepts or rejects objects based on policy. |
+
+Common use cases:
+
+- Inject sidecars.
+- Enforce security requirements.
+- Require resource requests.
+- Restrict container registries.
+- Validate organizational standards.
+
+Common policy engines:
+
+- Kyverno.
+- OPA Gatekeeper.
+- ValidatingAdmissionPolicy.
+
+Admission webhook failures can block resource creation
+depending on webhook configuration.
+
+---
+
+## 86. Kubernetes Security Best Practices
+
+- Enable least-privilege RBAC.
+- Restrict privileged containers.
+- Avoid unnecessary hostPath mounts.
+- Restrict host networking.
+- Use approved container images.
+- Scan images for vulnerabilities.
+- Encrypt Secrets at rest.
+- Restrict API Server access.
+- Enable audit logging.
+- Use NetworkPolicies.
+- Rotate credentials and certificates.
+- Keep Kubernetes components supported and patched.
+- Protect etcd access.
+- Protect kubelet endpoints.
+- Apply appropriate CIS hardening controls.
+
+Security settings must be compatible with
+the cluster distribution and workload requirements.
+
+---
+
+## 87. Kubernetes Audit Logging
+
+Audit logging records Kubernetes API activity.
+
+Useful for:
+
+- Security investigations.
+- Unauthorized access detection.
+- Configuration change tracking.
+- Compliance.
+- Incident analysis.
+
+Audit levels:
+
+| Level | Description |
+|---|---|
+| None | Does not record the event. |
+| Metadata | Records request metadata. |
+| Request | Records metadata and request body. |
+| RequestResponse | Records metadata, request, and response bodies. |
+
+Audit policies must avoid unnecessarily recording
+Secrets or sensitive application information.
+
+---
+
+## 88. Custom Resource Definitions
+
+A CRD extends the Kubernetes API
+with a custom resource type.
+
+Examples:
+
+- Certificate.
+- Prometheus.
+- ServiceMonitor.
+- Application.
+- DatabaseCluster.
+
+Inspect:
+
+```bash
+kubectl get crd
+
+kubectl get crd | grep cert-manager
+
+kubectl explain certificate.spec.subject
+```
+
+A CRD defines the resource schema.
+
+A controller normally implements the resource behavior.
+
+---
+
+## 89. Kubernetes Operators
+
+An Operator combines custom resources
+with controllers to automate application operations.
+
+Common capabilities:
+
+- Application provisioning.
+- Configuration management.
+- Database backups.
+- Failover.
+- Scaling.
+- Upgrades.
+- Recovery.
+
+Example:
+
+    Database Custom Resource
+              |
+    Database Operator
+              |
+    StatefulSets / Services / PVCs
+
+Operators encode application-specific operational knowledge.
+
+A CRD alone does not provide Operator functionality.
+
+---
+
+## 90. Helm
+
+Helm is a package manager for Kubernetes.
+
+| Concept | Description |
+|---|---|
+| Chart | Package containing Kubernetes templates and configuration. |
+| Release | Installed instance of a chart. |
+| Repository | Location containing Helm charts. |
+| Values | Configuration used to render templates. |
+| Template | Parameterized Kubernetes manifest. |
+
+Common commands:
+
+```bash
+helm repo add argocd \
+  https://argoproj.github.io/argo-helm
+
+helm repo update
+
+helm search repo argocd/argo-cd
+
+helm show values argocd/argo-cd
+
+helm list -A
+```
+
+Render manifests:
+
+```bash
+helm template argocd argocd/argo-cd \
+  --version 7.7.3 \
+  -n argocd \
+  --set crds.install=false \
+  > /tmp/argo-helm.yaml
+```
+
+Chart versions and values must match
+the actual deployment requirements.
+
+---
+
+## 91. Helm Release Management
+
+Install:
+
+```bash
+helm install RELEASE REPOSITORY/CHART \
+  -n NAMESPACE \
+  --create-namespace
+```
+
+Upgrade:
+
+```bash
+helm upgrade RELEASE REPOSITORY/CHART \
+  -n NAMESPACE \
+  -f values.yaml
+```
+
+Inspect:
+
+```bash
+helm status RELEASE -n NAMESPACE
+
+helm history RELEASE -n NAMESPACE
+
+helm get values RELEASE -n NAMESPACE
+
+helm get manifest RELEASE -n NAMESPACE
+```
+
+Rollback:
+
+```bash
+helm rollback RELEASE REVISION -n NAMESPACE
+```
+
+Uninstall:
+
+```bash
+helm uninstall RELEASE -n NAMESPACE
+```
+
+Helm rollback does not automatically reverse
+database schema or persistent data changes.
+
+---
+
+## 92. GitOps
+
+GitOps uses version-controlled desired state
+and automated reconciliation.
+
+Common tools:
+
+- Argo CD.
+- Flux.
+
+Typical workflow:
+
+    Git Repository
+          |
+    GitOps Controller
+          |
+    Kubernetes API
+          |
+    Cluster Resources
+
+Benefits:
+
+- Change traceability.
+- Declarative infrastructure.
+- Drift detection.
+- Auditable deployments.
+- Reproducible configuration.
+
+GitOps controllers may revert manual cluster changes
+when automated reconciliation is enabled.
+
+---
+
+## 93. Kustomize
+
+Kustomize customizes Kubernetes manifests
+without requiring a templating language.
+
+Example structure:
+
+    application/
+    ├── base/
+    └── overlays/
+        ├── development/
+        └── production/
+
+Render:
+
+```bash
+kubectl kustomize overlays/production
+```
+
+Apply:
+
+```bash
+kubectl apply -k overlays/production
+```
+
+Helm uses templates and values.
+
+Kustomize uses bases, overlays, and patches.
+
+---
+
+## 94. Kubernetes High Availability
+
+Production clusters should account for:
+
+- Control plane failure.
+- Node failure.
+- Availability zone failure.
+- Network partitions.
+- Storage failures.
+- Application failures.
+
+High availability mechanisms:
+
+- Multiple API Servers.
+- Highly available etcd.
+- Load-balanced API access.
+- Multiple workload replicas.
+- Topology spread constraints.
+- Pod anti-affinity.
+- PodDisruptionBudgets.
+- Application-level replication.
+
+Multiple replicas alone do not guarantee high availability
+when they share the same failure domain.
+
+---
+
+## 95. Control Plane Failure Scenarios
+
+| Component Failure | Potential Impact |
+|---|---|
+| API Server | Cluster API operations become unavailable. |
+| etcd quorum | Normal cluster state persistence becomes unavailable. |
+| Scheduler | New unscheduled Pods remain Pending. |
+| Controller Manager | Reconciliation and controller operations are disrupted. |
+| kubelet | Workload management and node reporting are disrupted. |
+| CNI | Pod networking may fail. |
+| Service dataplane | Service connectivity may fail. |
+| CoreDNS | DNS-based service discovery may fail. |
+
+Existing containers may continue running
+during certain control plane failures.
+
+---
+
+## 96. Kubernetes Cluster Installation
+
+kubeadm is a tool for bootstrapping Kubernetes clusters.
+
+Common installation components:
+
+- Linux operating system.
+- Container runtime.
+- kubeadm.
+- kubelet.
+- kubectl.
+- CNI plugin.
+
+Initialize a laboratory cluster:
+
+```bash
+sudo kubeadm init \
+  --pod-network-cidr=192.168.0.0/16
+```
+
+The Pod CIDR must match the selected CNI configuration.
+
+Generate a worker join command:
+
+```bash
+kubeadm token create --print-join-command
+```
+
+Production installation requires additional
+security, availability, networking, and lifecycle planning.
+
+---
+
+## 97. Static Pods
+
+Static Pods are managed directly by the kubelet
+from local manifest files.
+
+Common kubeadm manifest directory:
+
+    /etc/kubernetes/manifests/
+
+Typical control plane static Pods:
+
+- kube-apiserver.
+- kube-scheduler.
+- kube-controller-manager.
+- etcd in stacked etcd configurations.
+
+Inspect:
+
+```bash
+ls -l /etc/kubernetes/manifests/
+
+sudo crictl ps -a
+```
+
+Deleting a mirror Pod through kubectl does not
+permanently remove its underlying static Pod.
+
+Editing a static Pod manifest can restart
+the associated control plane component.
+
+---
+
+## 98. kubeconfig and Contexts
+
+A kubeconfig file contains cluster access configuration.
+
+Main sections:
+
+- Clusters.
+- Users.
+- Contexts.
+- Current context.
+
+Common commands:
+
+```bash
+kubectl config get-contexts
+
+kubectl config current-context
+
+kubectl config use-context CONTEXT
+
+kubectl config view --minify
+```
+
+Set a default namespace:
+
+```bash
+kubectl config set-context --current \
+  --namespace=development
+```
+
+Always verify the current context before making
+production changes.
+
+Protect kubeconfig files because they may contain credentials.
+
+---
+
+## 99. Kubernetes Node Maintenance
+
+### Cordon
+
+Prevents normal scheduling of new Pods.
+
+```bash
+kubectl cordon NODE
+```
+
+### Drain
+
+Evicts eligible workloads for maintenance.
+
+```bash
+kubectl drain NODE --ignore-daemonsets
+```
+
+### Uncordon
+
+Allows normal scheduling again.
+
+```bash
+kubectl uncordon NODE
+```
+
+Before draining:
+
+- Check workload health.
+- Check available cluster capacity.
+- Check PodDisruptionBudgets.
+- Check local storage dependencies.
+- Check StatefulSet and database availability.
+- Check active maintenance operations.
+
+Do not bypass eviction safeguards without authorization.
+
+---
+
+## 100. Kubernetes Cluster Upgrades
+
+General upgrade workflow:
+
+1. Review release notes and compatibility.
+2. Verify supported version skew.
+3. Validate cluster health.
+4. Back up cluster state and critical data.
+5. Validate CNI and CSI compatibility.
+6. Upgrade control plane components.
+7. Upgrade worker nodes in controlled batches.
+8. Validate workloads and networking.
+9. Monitor application health.
+10. Document the result.
+
+For kubeadm-managed clusters:
+
+```bash
+kubeadm upgrade plan
+```
+
+Upgrade procedures vary by distribution.
+
+Managed Kubernetes services normally provide
+provider-specific upgrade mechanisms.
+
+---
+
+## 101. etcd Backup
+
+For self-managed etcd, use etcdctl to create snapshots.
+
+Example for a kubeadm-style environment:
+
+```bash
+sudo etcdctl \
+  --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key \
+  snapshot save /secure-backups/etcd.db
+```
+
+Inspect the snapshot using compatible etcd tools:
+
+```bash
+etcdutl snapshot status \
+  /secure-backups/etcd.db \
+  --write-out=table
+```
+
+Certificate paths and endpoints depend on installation.
+
+Snapshots contain sensitive cluster state.
+
+Protect backups and validate recovery procedures.
+
+---
+
+## 102. etcd Disaster Recovery
+
+An etcd restore reconstructs cluster state
+from a previously created snapshot.
+
+General workflow:
+
+1. Identify the correct snapshot.
+2. Verify snapshot integrity.
+3. Follow the distribution-specific recovery procedure.
+4. Restore etcd data into the required data directory.
+5. Reconfigure or restart affected components.
+6. Validate etcd health.
+7. Validate Kubernetes API availability.
+8. Validate controllers and workloads.
+
+Modern etcd versions use etcdutl for snapshot restoration.
+
+Kubernetes recovery may require revision bumping
+and marking revisions compacted to invalidate stale watches.
+
+Never perform an etcd restore directly in production
+without a validated recovery plan.
+
+---
+
+## 103. Kubernetes Certificates
+
+Kubernetes uses certificates to secure
+communication between cluster components.
+
+Examples:
+
+- API Server certificate.
+- etcd certificates.
+- API Server client certificates.
+- Kubelet certificates.
+- Front proxy certificates.
+
+For kubeadm-managed clusters:
+
+```bash
+sudo kubeadm certs check-expiration
+```
+
+Inspect a certificate:
+
+```bash
+openssl x509 \
+  -in /etc/kubernetes/pki/apiserver.crt \
+  -noout -subject -issuer -dates
+```
+
+Certificate expiration can cause authentication,
+control plane, and communication failures.
+
+Certificate renewal procedures depend on cluster ownership
+and installation method.
+
+---
+
+## 104. Kubernetes Observability
+
+The three common observability pillars are:
+
+- Metrics.
+- Logs.
+- Traces.
+
+Common tools:
+
+| Tool | Purpose |
+|---|---|
+| Prometheus | Metrics collection and querying. |
+| Grafana | Visualization and dashboards. |
+| Alertmanager | Alert routing and notifications. |
+| kube-state-metrics | Exposes Kubernetes object state metrics. |
+| Node Exporter | Exposes Linux node metrics. |
+| cAdvisor | Exposes container resource metrics. |
+| Metrics Server | Provides resource metrics for kubectl top and autoscaling. |
+| Loki | Log aggregation. |
+| OpenTelemetry | Telemetry instrumentation and collection. |
+| Jaeger | Distributed tracing. |
+
+---
+
+## 105. Kubernetes Golden Signals
+
+| Signal | Description |
+|---|---|
+| Latency | Time required to process requests. |
+| Traffic | Amount of demand placed on a service. |
+| Errors | Rate of unsuccessful requests. |
+| Saturation | Degree of resource capacity consumption. |
+
+Infrastructure metrics should be correlated
+with customer-facing service indicators.
+
+---
+
+## 106. Important Kubernetes Metrics
+
+Monitor:
+
+- Node availability.
+- Pod availability.
+- Container restarts.
+- Pending Pods.
+- Deployment replica availability.
+- CPU utilization.
+- CPU throttling.
+- Memory utilization.
+- OOM events.
+- Filesystem usage.
+- PVC capacity.
+- API Server latency.
+- etcd latency and health.
+- CoreDNS latency and failures.
+- Network errors.
+- Scheduler failures.
+- Autoscaler activity.
+
+---
+
+## 107. Kubernetes PromQL Examples
+
+Container restart increases:
+
+```promql
+increase(
+  kube_pod_container_status_restarts_total[15m]
+)
+```
+
+Pending Pods:
+
+```promql
+sum by (namespace) (
+  kube_pod_status_phase{phase="Pending"} == 1
+)
+```
+
+Unavailable Deployment replicas:
+
+```promql
+kube_deployment_status_replicas_unavailable
+```
+
+Node readiness problems:
+
+```promql
+kube_node_status_condition{
+  condition="Ready",
+  status="true"
+} == 0
+```
+
+Container CPU usage:
+
+```promql
+sum by (namespace, pod) (
+  rate(
+    container_cpu_usage_seconds_total{
+      container!="",
+      container!="POD"
+    }[5m]
+  )
+)
+```
+
+Container memory working set:
+
+```promql
+sum by (namespace, pod) (
+  container_memory_working_set_bytes{
+    container!="",
+    container!="POD"
+  }
+)
+```
+
+CPU throttled periods percentage:
+
+```promql
+100 *
+rate(container_cpu_cfs_throttled_periods_total[5m])
+/
+rate(container_cpu_cfs_periods_total[5m])
+```
+
+Metric names and labels depend on the monitoring
+configuration, exporter, and Kubernetes version.
+
+---
+
+## 108. kubectl Fundamentals
+
+```bash
 kubectl get nodes
-
-Check pods:
 
 kubectl get pods -A
 
-Describe pod:
+kubectl get deployments -A
 
-kubectl describe pod podname
+kubectl get svc -A
 
-Check logs:
+kubectl get events -A
 
-kubectl logs podname
+kubectl describe pod POD -n NAMESPACE
 
-Check events:
+kubectl logs POD -n NAMESPACE
 
-kubectl get events
+kubectl exec -it POD -n NAMESPACE -- /bin/sh
+```
 
-Check scheduling problems:
+kubectl get all does not display every resource type.
 
-kubectl describe pod
+---
 
-Look for:
+## 109. Advanced kubectl Output
 
-FailedScheduling
-ImagePullBackOff
-OOMKilled
+YAML:
 
-Real SRE Debugging Flow
+```bash
+kubectl get pod POD -o yaml
+```
 
-Pod not starting:
+JSON:
 
-1 Check pod state
-2 Check events
-3 Check node resources
-4 Check scheduling constraints
-5 Check image registry
-6 Check secrets/configmaps
-7 Check probes
+```bash
+kubectl get pod POD -o json
+```
 
-Node problems:
+Wide output:
 
-1 Check node conditions
-2 Check disk pressure
-3 Check memory pressure
-4 Check kubelet logs
+```bash
+kubectl get pods -A -o wide
+```
 
-Production Best Practices
+Custom columns:
 
-Use readiness probes
-Define resource limits
-Avoid running everything in default namespace
-Use autoscaling
-Implement monitoring
-Design stateless applications when possible
+```bash
+kubectl get pods -A \
+  -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,NODE:.spec.nodeName'
+```
 
-Observability (Essential for SRE)
+JSONPath:
 
-Production clusters require observability.
+```bash
+kubectl get pod POD \
+  -o jsonpath='{.status.podIP}'
+```
 
-Three pillars:
+Field selectors:
 
-Metrics
-Logs
-Tracing
+```bash
+kubectl get pods -A \
+  --field-selector=status.phase=Pending
+```
 
-Typical stack:
+JSON processing:
 
-Prometheus
-Grafana
-ELK stack
-OpenTelemetry
+```bash
+kubectl get pods -A -o json |
+  jq '.items[].metadata.name'
+```
 
-Key SRE metrics:
+---
 
-Latency
-Error rate
-Traffic
-Saturation
+## 110. Kubernetes Resource Modification
 
-Also known as:
+### Declarative Apply
 
-Golden Signals.
+```bash
+kubectl apply -f resource.yaml
+```
 
-Future Advanced Topics for This Repo
+### Interactive Edit
 
-Ingress Controllers
-Helm
-Service Mesh
-Advanced networking
-Security policies
-Platform engineering patterns
+```bash
+kubectl edit deployment nginx
+```
+
+### Merge Patch
+
+```bash
+kubectl patch deployment nginx \
+  --type=merge \
+  -p '{"spec":{"replicas":3}}'
+```
+
+### Preview Changes
+
+```bash
+kubectl diff -f resource.yaml
+```
+
+### Client-Side Dry Run
+
+```bash
+kubectl apply -f resource.yaml \
+  --dry-run=client -o yaml
+```
+
+### Server-Side Dry Run
+
+```bash
+kubectl apply -f resource.yaml \
+  --dry-run=server
+```
+
+Some fields are immutable and require controlled
+resource replacement.
+
+Do not delete and recreate production resources
+without evaluating availability and data impact.
+
+---
+
+## 111. Kubernetes Logging
+
+Current container logs:
+
+```bash
+kubectl logs POD -n NAMESPACE
+```
+
+Specific container:
+
+```bash
+kubectl logs POD -c CONTAINER -n NAMESPACE
+```
+
+Previous container instance:
+
+```bash
+kubectl logs POD -c CONTAINER \
+  -n NAMESPACE --previous
+```
+
+Follow logs:
+
+```bash
+kubectl logs -f POD -n NAMESPACE
+```
+
+Recent logs:
+
+```bash
+kubectl logs POD -n NAMESPACE \
+  --since=30m --tail=100
+```
+
+Logs from matching Pods:
+
+```bash
+kubectl logs -l app=frontend \
+  -n NAMESPACE \
+  --all-containers=true \
+  --tail=100
+```
+
+---
+
+## 112. Kubernetes Events
+
+Events provide diagnostic information
+about resource operations and failures.
+
+```bash
+kubectl get events -A \
+  --sort-by=.lastTimestamp
+```
+
+Warning events:
+
+```bash
+kubectl get events -A \
+  --field-selector type=Warning
+```
+
+Inspect resource-specific events:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+```
+
+Events are temporary and should not be treated
+as a permanent audit history.
+
+---
+
+## 113. kubectl debug
+
+Debug containers help investigate workloads
+that lack troubleshooting tools.
+
+Example:
+
+```bash
+kubectl debug -it POD \
+  -n NAMESPACE \
+  --image=nicolaka/netshoot \
+  --target=CONTAINER
+```
+
+Node debugging:
+
+```bash
+kubectl debug node/NODE \
+  -it --image=ubuntu
+```
+
+Node debugging may expose sensitive host resources
+and requires appropriate authorization.
+
+Use approved images and permissions.
+
+---
+
+## 114. Container Runtime Troubleshooting
+
+crictl communicates with CRI-compatible runtimes.
+
+Common commands:
+
+```bash
+sudo crictl info
+
+sudo crictl pods
+
+sudo crictl ps -a
+
+sudo crictl images
+
+sudo crictl inspect CONTAINER_ID
+
+sudo crictl logs CONTAINER_ID
+```
+
+Check runtime services:
+
+```bash
+sudo systemctl status containerd
+
+sudo journalctl -u containerd -n 100
+```
+
+Check kubelet:
+
+```bash
+sudo systemctl status kubelet
+
+sudo journalctl -u kubelet -n 100
+```
+
+Runtime endpoint configuration depends on the node.
+
+---
+
+## 115. Kubernetes Troubleshooting Methodology
+
+1. Identify customer impact.
+2. Identify the affected namespace and workload.
+3. Determine whether the issue is isolated or widespread.
+4. Review recent changes.
+5. Inspect resource status.
+6. Inspect events.
+7. Inspect logs.
+8. Inspect resource utilization.
+9. Investigate dependencies.
+10. Identify the failure layer.
+11. Apply the smallest safe mitigation.
+12. Validate application recovery.
+13. Document root cause and preventive actions.
+
+Do not restart workloads before collecting
+important diagnostic evidence when possible.
+
+---
+
+## 116. Troubleshooting Pending Pods
+
+Commands:
+
+```bash
+kubectl get pods -A \
+  --field-selector=status.phase=Pending
+
+kubectl describe pod POD -n NAMESPACE
+
+kubectl describe node NODE
+
+kubectl get pvc -n NAMESPACE
+```
+
+Common causes:
+
+- Insufficient CPU or memory.
+- Untolerated taints.
+- Node affinity mismatch.
+- Pod anti-affinity constraints.
+- Unbound PVC.
+- Storage topology restrictions.
+- Node unavailable.
+- ResourceQuota or admission rejection.
+
+Quota and admission failures may prevent the Pod
+from being created at all.
+
+---
+
+## 117. Troubleshooting CrashLoopBackOff
+
+Commands:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl logs POD -n NAMESPACE
+
+kubectl logs POD -n NAMESPACE --previous
+```
+
+Common causes:
+
+- Application startup failure.
+- Invalid command or arguments.
+- Incorrect configuration.
+- Missing dependencies.
+- Failed liveness probes.
+- Memory exhaustion.
+- Permission errors.
+- Application process exits.
+
+Check the previous container termination reason
+and exit code.
+
+CrashLoopBackOff is a symptom, not a root cause.
+
+---
+
+## 118. Troubleshooting ImagePullBackOff
+
+Commands:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl get secret -n NAMESPACE
+
+kubectl get serviceaccount -n NAMESPACE
+```
+
+Common causes:
+
+- Incorrect image name.
+- Missing image tag.
+- Registry unavailable.
+- Registry authentication failure.
+- Missing imagePullSecret.
+- Network or DNS failure.
+- Registry rate limiting.
+- TLS certificate problems.
+
+Verify registry connectivity from the affected node
+when appropriate.
+
+---
+
+## 119. Troubleshooting ContainerCreating
+
+Commands:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl get pvc -n NAMESPACE
+
+kubectl get volumeattachments
+
+kubectl describe node NODE
+```
+
+Common causes:
+
+- Volume attachment delays.
+- Volume mount failures.
+- CNI failures.
+- Container runtime problems.
+- Image download delays.
+- Missing ConfigMaps or Secrets.
+
+Inspect kubelet, CSI, CNI, and runtime logs
+according to the reported events.
+
+---
+
+## 120. Troubleshooting OOMKilled
+
+Commands:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl top pod POD -n NAMESPACE
+
+kubectl get pod POD -n NAMESPACE -o yaml
+```
+
+Investigate:
+
+- Memory requests and limits.
+- Historical memory consumption.
+- Application memory leaks.
+- Workload growth.
+- Node memory pressure.
+- Kernel OOM events.
+
+Increasing memory limits may provide temporary relief,
+but the underlying memory behavior must be understood.
+
+---
+
+## 121. Troubleshooting Node NotReady
+
+Commands:
+
+```bash
+kubectl get nodes -o wide
+
+kubectl describe node NODE
+
+kubectl get pods -A -o wide \
+  --field-selector spec.nodeName=NODE
+```
+
+On the affected node:
+
+```bash
+sudo systemctl status kubelet
+
+sudo journalctl -u kubelet -n 100
+
+sudo systemctl status containerd
+
+sudo crictl ps -a
+
+df -h
+
+df -i
+
+free -h
+
+ip -br addr
+
+ip route
+```
+
+Common causes:
+
+- Kubelet failure.
+- Runtime failure.
+- Network connectivity failure.
+- Certificate expiration.
+- Disk pressure.
+- Node resource exhaustion.
+- CNI initialization failure.
+
+---
+
+## 122. Troubleshooting DiskPressure
+
+Inspect:
+
+```bash
+kubectl describe node NODE
+
+df -hT
+
+df -i
+
+sudo du -xhd1 /var/lib
+
+sudo journalctl --disk-usage
+
+sudo crictl images
+```
+
+Common causes:
+
+- Container logs.
+- Unused images.
+- Container writable layers.
+- Application temporary files.
+- Inode exhaustion.
+- Excessive ephemeral storage consumption.
+
+Do not manually delete container runtime directories.
+
+Use supported cleanup procedures.
+
+---
+
+## 123. Troubleshooting Services
+
+Commands:
+
+```bash
+kubectl get svc SERVICE -n NAMESPACE
+
+kubectl describe svc SERVICE -n NAMESPACE
+
+kubectl get pods -n NAMESPACE --show-labels
+
+kubectl get endpointslices -n NAMESPACE \
+  -l kubernetes.io/service-name=SERVICE
+```
+
+Verify:
+
+- Service selector.
+- Pod labels.
+- Service port.
+- Target port.
+- Endpoint readiness.
+- Application listener.
+- NetworkPolicies.
+- Service dataplane.
+
+Test the Pod IP and Service IP separately.
+
+If the Pod IP works but the Service IP fails,
+investigate Service configuration and forwarding.
+
+---
+
+## 124. Troubleshooting DNS
+
+Commands:
+
+```bash
+kubectl get pods -n kube-system \
+  -l k8s-app=kube-dns
+
+kubectl get svc kube-dns -n kube-system
+
+kubectl logs -n kube-system \
+  -l k8s-app=kube-dns --tail=100
+
+kubectl get configmap coredns \
+  -n kube-system -o yaml
+```
+
+From the affected workload:
+
+```bash
+cat /etc/resolv.conf
+
+nslookup kubernetes.default.svc.cluster.local
+
+nslookup example.com
+```
+
+Common causes:
+
+- CoreDNS unavailable.
+- Incorrect upstream resolver.
+- NetworkPolicy blocking DNS.
+- Incorrect Service name.
+- Search-domain expansion.
+- NodeLocal DNSCache failure.
+- DNS resource saturation.
+
+---
+
+## 125. Troubleshooting Failed Deployments
+
+Commands:
+
+```bash
+kubectl rollout status deployment/APP \
+  -n NAMESPACE
+
+kubectl rollout history deployment/APP \
+  -n NAMESPACE
+
+kubectl describe deployment APP \
+  -n NAMESPACE
+
+kubectl get replicasets -n NAMESPACE
+
+kubectl get pods -n NAMESPACE
+```
+
+Common causes:
+
+- Invalid image.
+- Failed readiness probes.
+- Insufficient resources.
+- Admission policy rejection.
+- Incorrect configuration.
+- Scheduling constraints.
+
+Rollback when appropriate:
+
+```bash
+kubectl rollout undo deployment/APP \
+  -n NAMESPACE
+```
+
+For GitOps-managed workloads, update the desired state
+through the approved GitOps workflow.
+
+---
+
+## 126. Troubleshooting Stuck Terminating Pods
+
+Common causes:
+
+- Long termination grace period.
+- Unavailable node.
+- Stuck preStop hook.
+- Storage unmount failure.
+- Finalizers.
+- Kubelet or runtime failure.
+
+Inspect:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl get pod POD -n NAMESPACE -o yaml
+```
+
+Force deletion does not guarantee the underlying
+container process has stopped.
+
+This is particularly dangerous for StatefulSets
+and distributed databases.
+
+Investigate before removing finalizers
+or force-deleting stateful workloads.
+
+---
+
+## 127. Troubleshooting Multi-Attach Errors
+
+A Multi-Attach error may occur when a volume
+cannot be attached to the required node.
+
+Common causes:
+
+- Previous node still owns the volume attachment.
+- Storage backend detach operation is incomplete.
+- ReadWriteOnce restrictions.
+- Node failure.
+- CSI controller problems.
+
+Inspect:
+
+```bash
+kubectl get pods -A -o wide
+
+kubectl get volumeattachments
+
+kubectl describe pvc PVC -n NAMESPACE
+
+kubectl describe pod POD -n NAMESPACE
+```
+
+Never force-detach database storage without confirming
+that the previous workload can no longer write to it.
+
+---
+
+## 128. Troubleshooting API Server Failures
+
+Check API health:
+
+```bash
+kubectl get --raw='/livez?verbose'
+
+kubectl get --raw='/readyz?verbose'
+```
+
+On a self-managed control plane:
+
+```bash
+sudo crictl ps -a
+
+sudo journalctl -u kubelet -n 100
+
+ls -l /etc/kubernetes/manifests/
+
+sudo ss -lntp
+```
+
+Common causes:
+
+- etcd unavailable.
+- Certificate expiration.
+- Incorrect static Pod configuration.
+- Resource exhaustion.
+- API Server networking problems.
+- Authentication or authorization problems.
+
+---
+
+## 129. Troubleshooting Scheduler Failures
+
+Symptoms:
+
+- New Pods remain Pending.
+- Pods have no assigned node.
+- Scheduling events are missing or show failures.
+
+Check:
+
+```bash
+kubectl describe pod POD -n NAMESPACE
+
+kubectl get pods -n kube-system
+
+kubectl get events -A
+```
+
+On a self-managed control plane:
+
+```bash
+sudo crictl ps -a | grep scheduler
+```
+
+Investigate scheduler logs and Pod constraints.
+
+A Pending Pod does not automatically indicate
+a scheduler component failure.
+
+---
+
+## 130. Troubleshooting Cluster Autoscaler
+
+Common investigation steps:
+
+1. Identify unschedulable Pods.
+2. Inspect FailedScheduling events.
+3. Verify resource requests.
+4. Verify eligible node groups.
+5. Verify minimum and maximum node group sizes.
+6. Verify autoscaler configuration.
+7. Review cloud provisioning errors.
+8. Check node registration and readiness.
+
+For scale-down problems:
+
+- Check PDBs.
+- Check non-evictable workloads.
+- Check node group minimum size.
+- Check workload placement constraints.
+- Check local storage dependencies.
+
+Autoscaler configuration varies by cloud provider.
+
+---
+
+## 131. Kubernetes Port Reference
+
+| Port | Component |
+|---|---|
+| 6443/TCP | Kubernetes API Server. |
+| 2379/TCP | etcd client communication. |
+| 2380/TCP | etcd peer communication. |
+| 10250/TCP | Kubelet API. |
+| 10257/TCP | Controller Manager secure endpoint. |
+| 10259/TCP | Scheduler secure endpoint. |
+| 10256/TCP | kube-proxy health endpoint where enabled. |
+| 53/UDP and TCP | DNS. |
+| 30000-32767 | Default NodePort range. |
+
+Actual ports depend on cluster configuration.
+
+Do not expose internal control plane ports
+to untrusted networks.
+
+---
+
+## 132. Kubernetes Essential Command Cheat Sheet
+
+| Command | Purpose |
+|---|---|
+| kubectl get nodes | Inspect node availability. |
+| kubectl get pods -A | Inspect cluster workloads. |
+| kubectl describe pod | Investigate Pod status and events. |
+| kubectl logs | Inspect application logs. |
+| kubectl logs --previous | Inspect previous container logs. |
+| kubectl exec | Execute commands inside containers. |
+| kubectl debug | Create debugging environments. |
+| kubectl top nodes | Inspect node resource usage. |
+| kubectl top pods | Inspect Pod resource usage. |
+| kubectl get events | Inspect resource events. |
+| kubectl get endpointslices | Inspect Service backends. |
+| kubectl get pv,pvc | Inspect persistent storage. |
+| kubectl get storageclass | Inspect storage provisioning classes. |
+| kubectl get networkpolicy | Inspect network security rules. |
+| kubectl auth can-i | Verify API permissions. |
+| kubectl rollout status | Monitor application rollouts. |
+| kubectl rollout undo | Roll back a workload revision. |
+| kubectl cordon | Prevent normal node scheduling. |
+| kubectl drain | Prepare a node for maintenance. |
+| kubectl uncordon | Restore normal node scheduling. |
+| kubectl explain | Inspect resource schema documentation. |
+| kubectl api-resources | Discover available API resources. |
+| kubectl diff | Preview declarative changes. |
+| crictl ps -a | Inspect runtime containers. |
+| journalctl -u kubelet | Inspect kubelet logs. |
+
+---
+
+## 133. Senior SRE Interview Questions
+
+### What is Kubernetes?
+
+A container orchestration platform that manages
+the deployment, scaling, and operation of workloads.
+
+### What is the Kubernetes control plane?
+
+The components responsible for managing cluster
+state and coordinating cluster operations.
+
+### What is etcd?
+
+A distributed key-value database storing persistent
+Kubernetes cluster state.
+
+### What happens if etcd loses quorum?
+
+Normal consensus-backed cluster state updates
+become unavailable.
+
+### What is the difference between kubelet and scheduler?
+
+The scheduler selects nodes; the kubelet manages
+assigned workloads on a node.
+
+### What is a reconciliation loop?
+
+A continuous process that compares actual state
+with desired state and performs corrective actions.
+
+### What happens if the API Server becomes unavailable?
+
+Cluster API operations fail, but existing workloads
+may continue running.
+
+### What is the difference between a Pod and a container?
+
+A Pod is a Kubernetes execution unit containing
+one or more containers with shared resources.
+
+### What is the difference between a Deployment and StatefulSet?
+
+Deployments manage interchangeable replicas;
+StatefulSets provide stable workload identities.
+
+### What is a DaemonSet?
+
+A controller that runs a Pod on each eligible node.
+
+### What is the difference between a Job and CronJob?
+
+A Job runs tasks to completion;
+a CronJob creates Jobs on a schedule.
+
+### What is the difference between requests and limits?
+
+Requests influence scheduling and resource allocation;
+limits constrain resource consumption.
+
+### What causes CPU throttling?
+
+A container reaches its configured CPU quota.
+
+### What causes OOMKilled?
+
+A process is terminated due to an out-of-memory condition.
+
+### What is the difference between OOMKilled and Evicted?
+
+OOMKilled concerns memory-related process termination;
+Evicted concerns Kubernetes removing a Pod.
+
+### What is the difference between liveness and readiness?
+
+Liveness determines whether a container should restart;
+readiness determines whether it should receive traffic.
+
+### What is a startup probe?
+
+A probe that protects slow-starting applications
+from premature health-check failures.
+
+### What is the difference between node affinity and tolerations?
+
+Node affinity selects suitable nodes;
+tolerations permit scheduling despite matching taints.
+
+### What is Pod anti-affinity?
+
+A scheduling mechanism that separates Pods
+according to labels and topology.
+
+### What is a PodDisruptionBudget?
+
+A policy limiting simultaneous voluntary disruptions.
+
+### What is the difference between HPA and VPA?
+
+HPA adjusts replica counts;
+VPA recommends or adjusts resource requests.
+
+### What is Cluster Autoscaler?
+
+A component that adjusts cluster node capacity.
+
+### What is a Kubernetes Service?
+
+A stable networking abstraction for workload endpoints.
+
+### What is the difference between ClusterIP and NodePort?
+
+ClusterIP provides an internal virtual endpoint;
+NodePort exposes a Service through node ports.
+
+### What is a headless Service?
+
+A Service without a ClusterIP that exposes endpoint
+addresses through DNS.
+
+### What is an EndpointSlice?
+
+A resource containing Service backend endpoint information.
+
+### What is the difference between port and targetPort?
+
+port is the Service port;
+targetPort is the destination endpoint port.
+
+### What is CNI?
+
+An interface for configuring container networking.
+
+### What is CSI?
+
+An interface for integrating storage systems.
+
+### What is CRI?
+
+An interface connecting Kubernetes to container runtimes.
+
+### What is the difference between Ingress and Gateway API?
+
+Ingress defines basic HTTP routing;
+Gateway API provides a more extensible traffic model.
+
+### What is a NetworkPolicy?
+
+A resource defining permitted Pod network communication.
+
+### What is the difference between PV and PVC?
+
+A PV represents storage;
+a PVC requests storage.
+
+### What is a StorageClass?
+
+A definition of storage provisioning behavior.
+
+### What is WaitForFirstConsumer?
+
+A volume binding mode that delays storage provisioning
+or binding until workload placement is determined.
+
+### What is the difference between RWO and RWX?
+
+RWO permits read-write access from one node;
+RWX permits read-write access from multiple nodes.
+
+### What is RBAC?
+
+Role-Based Access Control for Kubernetes API permissions.
+
+### What is the difference between a Role and ClusterRole?
+
+A Role defines namespaced permissions;
+a ClusterRole defines reusable or cluster-scoped permissions.
+
+### What is a ServiceAccount?
+
+An identity used by workloads and automated processes.
+
+### Are Kubernetes Secrets encrypted by Base64?
+
+No. Base64 is encoding, not encryption.
+
+### What is an admission controller?
+
+A component that evaluates authorized API requests
+before persistence.
+
+### What is a CRD?
+
+A mechanism for extending the Kubernetes API
+with custom resource types.
+
+### What is a Kubernetes Operator?
+
+A controller that automates application-specific operations.
+
+### What is a static Pod?
+
+A Pod managed directly by the kubelet
+from a local manifest.
+
+### What is the difference between cordon and drain?
+
+Cordon prevents normal new scheduling;
+drain evicts eligible existing workloads.
+
+### What is Helm?
+
+A package manager for Kubernetes applications.
+
+### What is GitOps?
+
+Managing desired infrastructure state through Git
+and automated reconciliation.
+
+### How do you troubleshoot CrashLoopBackOff?
+
+Inspect events, previous logs, termination reasons,
+configuration, probes, and resource limits.
+
+### How do you troubleshoot a Pending Pod?
+
+Inspect scheduling events, resource requests,
+taints, affinity, and storage requirements.
+
+### How do you troubleshoot a NotReady node?
+
+Inspect node conditions, kubelet, runtime,
+network connectivity, and resource pressure.
+
+### How do you troubleshoot a Service with no endpoints?
+
+Verify selectors, Pod labels, readiness,
+and EndpointSlice configuration.
+
+### How do you troubleshoot a Pending PVC?
+
+Inspect events, StorageClass, provisioner,
+access modes, capacity, and topology.
+
+### How do you troubleshoot a failed rollout?
+
+Inspect Deployment conditions, ReplicaSets,
+Pod events, logs, probes, and recent changes.
+
+### How do you design a highly available Kubernetes application?
+
+Distribute replicas across failure domains,
+use health checks, manage disruptions,
+and design application-level failure recovery.
+
+---
+
+## 134. CKA Hands-On Labs
+
+### Cluster Architecture and Administration
+
+- [ ] Bootstrap a cluster using kubeadm.
+- [ ] Join worker nodes.
+- [ ] Inspect control plane static Pods.
+- [ ] Troubleshoot kubelet failures.
+- [ ] Troubleshoot container runtime failures.
+- [ ] Back up and restore etcd in a lab.
+- [ ] Inspect certificate expiration.
+- [ ] Perform controlled cluster upgrades.
+- [ ] Configure RBAC.
+- [ ] Create ServiceAccounts.
+- [ ] Install a CNI.
+- [ ] Render Helm charts.
+- [ ] Inspect CRDs.
+
+### Workloads and Scheduling
+
+- [ ] Create Pods and Deployments.
+- [ ] Configure sidecar containers.
+- [ ] Configure init containers.
+- [ ] Configure resource requests and limits.
+- [ ] Configure health probes.
+- [ ] Configure PriorityClasses.
+- [ ] Configure taints and tolerations.
+- [ ] Configure node affinity.
+- [ ] Configure PodDisruptionBudgets.
+- [ ] Configure autoscaling.
+- [ ] Perform rollouts and rollbacks.
+
+### Services and Networking
+
+- [ ] Create ClusterIP Services.
+- [ ] Create NodePort Services.
+- [ ] Configure named container ports.
+- [ ] Troubleshoot Service selectors.
+- [ ] Configure NetworkPolicies.
+- [ ] Troubleshoot CoreDNS.
+- [ ] Configure Ingress resources.
+- [ ] Configure Gateway API resources.
+- [ ] Configure HTTPS listeners with TLS Secrets.
+- [ ] Troubleshoot Pod-to-Pod connectivity.
+
+### Storage
+
+- [ ] Create PersistentVolumes.
+- [ ] Create PersistentVolumeClaims.
+- [ ] Configure StorageClasses.
+- [ ] Configure a default StorageClass.
+- [ ] Investigate Released PVs.
+- [ ] Troubleshoot Pending PVCs.
+- [ ] Investigate volume attachment failures.
+- [ ] Test storage recovery procedures.
+
+### Troubleshooting
+
+- [ ] Recover a failed kubelet.
+- [ ] Recover a failed container runtime.
+- [ ] Investigate CrashLoopBackOff.
+- [ ] Investigate ImagePullBackOff.
+- [ ] Investigate OOMKilled.
+- [ ] Investigate Pending Pods.
+- [ ] Investigate Node NotReady.
+- [ ] Investigate failed Services.
+- [ ] Investigate DNS failures.
+- [ ] Investigate failed control plane components.
+
+---
+
+## 135. Senior SRE Advanced Labs
+
+- [ ] Build a highly available Kubernetes application.
+- [ ] Distribute replicas across availability zones.
+- [ ] Implement controlled node maintenance.
+- [ ] Configure Prometheus and Grafana.
+- [ ] Create application SLO dashboards.
+- [ ] Configure Alertmanager notifications.
+- [ ] Investigate CPU throttling.
+- [ ] Investigate memory exhaustion.
+- [ ] Investigate TCP retransmissions.
+- [ ] Investigate conntrack saturation.
+- [ ] Investigate DNS latency.
+- [ ] Implement least-privilege RBAC.
+- [ ] Enforce Pod Security Standards.
+- [ ] Configure default-deny NetworkPolicies.
+- [ ] Deploy an application using Helm.
+- [ ] Implement GitOps using Argo CD.
+- [ ] Configure canary deployments.
+- [ ] Implement automated deployment validation.
+- [ ] Perform a database backup and recovery test.
+- [ ] Build an incident diagnostics automation tool.
+- [ ] Implement controlled event-driven remediation.
+- [ ] Perform controlled failure injection.
+- [ ] Document incident root cause analysis.
+
+---
+
+## 136. Official Documentation
+
+Kubernetes:
+
+https://kubernetes.io/docs/
+
+Kubernetes API Reference:
+
+https://kubernetes.io/docs/reference/kubernetes-api/
+
+Kubernetes Troubleshooting:
+
+https://kubernetes.io/docs/tasks/debug/
+
+Kubernetes Security:
+
+https://kubernetes.io/docs/concepts/security/
+
+Gateway API:
+
+https://gateway-api.sigs.k8s.io/
+
+etcd:
+
+https://etcd.io/docs/
+
+Helm:
+
+https://helm.sh/docs/
+
+Argo CD:
+
+https://argo-cd.readthedocs.io/
+
+Prometheus:
+
+https://prometheus.io/docs/
+
+Calico:
+
+https://docs.tigera.io/calico/
+
+Cilium:
+
+https://docs.cilium.io/
+
+Google SRE Books:
+
+https://sre.google/books/
+
+---
+
+## 137. Final Kubernetes Engineering Principles
+
+- Understand cluster architecture.
+- Understand reconciliation.
+- Use declarative configuration.
+- Define appropriate resource requests.
+- Configure meaningful health probes.
+- Design for failure.
+- Distribute workloads across failure domains.
+- Protect persistent data.
+- Implement least-privilege access.
+- Monitor customer-facing reliability.
+- Automate repetitive operational tasks.
+- Collect evidence before making changes.
+- Limit the blast radius of operations.
+- Validate application recovery.
+- Test disaster recovery procedures.
+- Keep infrastructure changes auditable.
+- Avoid unnecessary production complexity.
+
+A Senior Kubernetes SRE does not simply deploy containers.
+
+A Senior Kubernetes SRE designs, operates, secures,
+troubleshoots, and continuously improves reliable
+distributed systems.
