@@ -1,0 +1,2586 @@
+
+# Senior SRE Automation Lab — Bash & Python
+
+## 1. Objective
+
+A hands-on engineering laboratory focused on production
+automation, infrastructure monitoring, troubleshooting,
+incident response, and controlled auto-remediation.
+
+The objective is to develop reliable automation skills
+required by Senior SRE, DevOps, and Platform Engineers.
+
+---
+
+## 2. Technologies
+
+- Bash
+- Python 3
+- Linux
+- systemd
+- REST APIs
+- JSON and YAML
+- Kubernetes
+- Prometheus
+- Alertmanager
+- Slack Webhooks
+- GitHub Actions
+- Pytest
+- ShellCheck
+- Ruff
+
+---
+
+## 3. Learning Path
+
+### Beginner
+
+- Variables and data types.
+- Conditionals.
+- Loops.
+- Functions.
+- Arguments.
+- Exit codes.
+- File operations.
+- Data structures.
+
+### Intermediate
+
+- System monitoring.
+- Process management.
+- Log parsing.
+- REST API integration.
+- JSON processing.
+- Error handling.
+- Logging.
+- Timeouts.
+- Retries.
+- Configuration management.
+
+### Advanced
+
+- Concurrent execution.
+- Infrastructure automation.
+- Kubernetes automation.
+- Prometheus metrics.
+- Incident diagnostics.
+- Controlled auto-remediation.
+- Automated testing.
+- CI/CD integration.
+- Event-driven automation.
+
+---
+
+## 4. Bash vs. Python
+
+| Bash | Python |
+|---|---|
+| Shell automation | General-purpose programming |
+| Linux command execution | Complex automation workflows |
+| Small operational scripts | Large maintainable applications |
+| Native command pipelines | Structured data processing |
+| Simple file manipulation | REST API integration |
+| System administration | Concurrent monitoring |
+| Limited complex data structures | Lists, dictionaries, sets and classes |
+
+Use Bash for simple operating system automation.
+
+Use Python when automation requires complex logic,
+structured data, APIs, concurrency, or extensive testing.
+
+---
+
+## 5. Bash Fundamentals
+
+| Concept | Definition |
+|---|---|
+| Shell | Interface used to execute operating system commands. |
+| Bash | Shell and scripting language commonly used on Linux. |
+| Shebang | Defines the interpreter used to execute a script. |
+| Variable | Stores a value for later use. |
+| Environment Variable | Variable inherited by child processes when exported. |
+| Array | Collection of values stored in a variable. |
+| Conditional | Executes logic based on a condition. |
+| Loop | Repeats operations. |
+| Function | Reusable block of commands. |
+| Exit Code | Numeric result indicating command success or failure. |
+| Pipe | Sends standard output from one command to another. |
+| Redirection | Changes where input or output is read or written. |
+| Command Substitution | Captures command output using $(command). |
+| Subshell | Separate shell execution environment. |
+| Trap | Executes configured actions when specified events occur. |
+| Cron | Schedules recurring commands. |
+| flock | Prevents concurrent execution using file locks. |
+
+---
+
+## 6. Bash Special Variables
+
+| Variable | Meaning |
+|---|---|
+| $0 | Script name. |
+| $1 | First positional argument. |
+| $2 | Second positional argument. |
+| $# | Number of positional arguments. |
+| "$@" | All positional arguments, preserving argument boundaries. |
+| $? | Exit status of the previous command. |
+| $$ | Process ID of the invoking shell. |
+| $! | Process ID of the most recent background job. |
+| $HOME | User home directory. |
+| $PATH | Directories searched for executable commands. |
+| $USER | Common environment variable containing the username. |
+
+---
+
+## 7. Bash Exit Codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Successful execution. |
+| 1 | General failure, depending on the command. |
+| 2 | Commonly incorrect usage or syntax. |
+| 126 | Command found but cannot be executed. |
+| 127 | Command not found. |
+| 130 | Commonly interrupted by SIGINT. |
+| 137 | Commonly terminated by SIGKILL. |
+| 143 | Commonly terminated by SIGTERM. |
+
+Exit code meanings may vary between applications.
+
+Exit code 137 does not automatically prove an OOM event.
+
+---
+
+## 8. Bash Safety Practices
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+```
+
+- set -e: Exit on many unhandled command failures.
+- set -u: Treat unset variables as errors.
+- pipefail: Return failure when a pipeline component fails.
+
+Strict mode does not replace explicit error handling.
+
+Always quote variables when word splitting is not intended.
+
+```bash
+"$VARIABLE"
+"${ARRAY[@]}"
+```
+
+Validate arguments and command results.
+
+Use ShellCheck to identify common scripting problems.
+
+---
+
+## 9. Bash Lab: Variables
+
+File: bash/basics/variables.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+NAME="${1:-SRE}"
+ENVIRONMENT="${2:-development}"
+
+echo "Engineer: $NAME"
+echo "Environment: $ENVIRONMENT"
+echo "Hostname: $(hostname)"
+echo "Date: $(date -Is)"
+```
+
+Run:
+
+```bash
+bash variables.sh Jeffry production
+```
+
+---
+
+## 10. Bash Lab: Conditionals
+
+File: bash/basics/conditionals.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CPU_USAGE=85
+THRESHOLD=80
+
+if (( CPU_USAGE >= THRESHOLD )); then
+    echo "WARNING: High CPU usage"
+else
+    echo "OK: CPU usage is normal"
+fi
+```
+
+This exercise uses simulated CPU usage.
+
+Real CPU monitoring is covered in a separate lab.
+
+---
+
+## 11. Bash Lab: Loops
+
+File: bash/basics/loops.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+for i in {1..5}; do
+    echo "Iteration: $i"
+done
+
+counter=1
+
+while (( counter <= 3 )); do
+    echo "While iteration: $counter"
+    counter=$((counter + 1))
+done
+
+SERVICES=("nginx" "postgresql" "ssh")
+
+for service in "${SERVICES[@]}"; do
+    echo "Checking $service"
+done
+```
+
+---
+
+## 12. Bash Lab: Functions
+
+File: bash/basics/functions.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+log() {
+    printf '[%s] %s\n' "$(date -Is)" "$*"
+}
+
+check_service() {
+    local service="$1"
+
+    if systemctl is-active --quiet "$service"; then
+        log "OK: $service is active"
+        return 0
+    else
+        log "ERROR: $service is not active"
+        return 1
+    fi
+}
+
+check_service "${1:-nginx}"
+```
+
+Functions improve readability and code reuse.
+
+---
+
+## 13. Bash Lab: Arguments
+
+File: bash/basics/arguments.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if (( $# != 2 )); then
+    echo "Usage: $0 HOST PORT" >&2
+    exit 2
+fi
+
+HOST="$1"
+PORT="$2"
+
+nc -vz -w 5 "$HOST" "$PORT"
+```
+
+Run:
+
+```bash
+bash arguments.sh example.com 443
+```
+
+---
+
+## 14. Bash Lab: Service Monitoring
+
+File: bash/intermediate/service_monitor.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SERVICES=("nginx" "postgresql")
+FAILED=0
+
+for service in "${SERVICES[@]}"; do
+    if systemctl is-active --quiet "$service"; then
+        echo "OK: $service"
+    else
+        echo "CRITICAL: $service is not active" >&2
+        FAILED=1
+    fi
+done
+
+exit "$FAILED"
+```
+
+This script detects failures without automatically
+modifying the system.
+
+Detection and remediation should be separate operations.
+
+---
+
+## 15. Bash Lab: Disk Monitoring
+
+File: bash/intermediate/disk_alert.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+THRESHOLD="${1:-80}"
+MOUNT="${2:-/}"
+
+if ! [[ "$THRESHOLD" =~ ^[0-9]+$ ]] ||
+   (( THRESHOLD < 1 || THRESHOLD > 100 )); then
+    echo "Invalid threshold" >&2
+    exit 2
+fi
+
+USAGE=$(df -P "$MOUNT" |
+    awk 'NR == 2 {gsub(/%/, "", $5); print $5}')
+
+if ! [[ "$USAGE" =~ ^[0-9]+$ ]]; then
+    echo "Unable to determine disk usage" >&2
+    exit 2
+fi
+
+if (( USAGE >= THRESHOLD )); then
+    echo "WARNING: $MOUNT usage is ${USAGE}%"
+    exit 1
+fi
+
+echo "OK: $MOUNT usage is ${USAGE}%"
+```
+
+Run:
+
+```bash
+bash disk_alert.sh 80 /
+```
+
+---
+
+## 16. Bash Lab: CPU Monitoring
+
+File: bash/intermediate/cpu_monitor.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+THRESHOLD=80
+
+read_cpu() {
+    awk '/^cpu / {
+        total = $2+$3+$4+$5+$6+$7+$8+$9
+        idle = $5+$6
+        print total, idle
+    }' /proc/stat
+}
+
+read -r TOTAL1 IDLE1 < <(read_cpu)
+
+sleep 1
+
+read -r TOTAL2 IDLE2 < <(read_cpu)
+
+TOTAL_DIFF=$((TOTAL2 - TOTAL1))
+IDLE_DIFF=$((IDLE2 - IDLE1))
+
+if (( TOTAL_DIFF <= 0 )); then
+    echo "Unable to calculate CPU usage" >&2
+    exit 2
+fi
+
+CPU=$((100 * (TOTAL_DIFF - IDLE_DIFF) / TOTAL_DIFF))
+
+echo "CPU usage: ${CPU}%"
+
+if (( CPU >= THRESHOLD )); then
+    echo "WARNING: High CPU usage"
+    exit 1
+fi
+```
+
+This script calculates approximate aggregate CPU usage
+from two Linux kernel counter samples.
+
+It treats idle and I/O wait as non-busy time.
+
+---
+
+## 17. Bash Lab: Memory Monitoring
+
+File: bash/intermediate/memory_monitor.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+THRESHOLD=80
+
+USAGE=$(awk '
+    /^MemTotal:/ {total=$2}
+    /^MemAvailable:/ {available=$2}
+    END {
+        if (total > 0 && available > 0)
+            printf "%.0f", 100*(total-available)/total
+        else if (total > 0 && available == 0)
+            print 100
+        else
+            exit 1
+    }
+' /proc/meminfo)
+
+echo "Estimated memory usage: ${USAGE}%"
+
+if (( USAGE >= THRESHOLD )); then
+    echo "WARNING: High memory usage"
+    exit 1
+fi
+```
+
+MemAvailable estimates memory available for new workloads
+without requiring swapping.
+
+---
+
+## 18. Bash Lab: Configuration Backup
+
+File: bash/intermediate/backup_etc.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+umask 077
+
+BACKUP_DIR="${1:-$HOME/sre-backups}"
+
+mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
+
+BACKUP_FILE=$(mktemp \
+    "$BACKUP_DIR/etc-$(date +%Y%m%d-%H%M%S)-XXXXXX.tar.gz")
+
+trap 'rm -f -- "$BACKUP_FILE"' EXIT
+
+tar -czf "$BACKUP_FILE" -C / etc
+
+tar -tzf "$BACKUP_FILE" > /dev/null
+
+sha256sum "$BACKUP_FILE" > "${BACKUP_FILE}.sha256"
+
+trap - EXIT
+
+echo "Backup created: $BACKUP_FILE"
+```
+
+Important:
+
+- Reading all of /etc may require root privileges.
+- Configuration backups may contain sensitive information.
+- Archive validation is not a complete restore test.
+- Production backups require retention, encryption,
+  off-site storage, and tested recovery procedures.
+
+---
+
+## 19. Bash Lab: Log Aggregation
+
+File: bash/advanced/log_aggregator.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+LOG_FILE="${1:-/var/log/nginx/access.log}"
+
+if [[ ! -r "$LOG_FILE" ]]; then
+    echo "Cannot read log file: $LOG_FILE" >&2
+    exit 1
+fi
+
+echo "Top 10 client addresses:"
+
+awk 'NF {print $1}' "$LOG_FILE" |
+    sort |
+    uniq -c |
+    sort -nr |
+    sed -n '1,10p'
+```
+
+This assumes the first field contains the client address.
+
+Log formats and reverse proxy configurations may differ.
+
+---
+
+## 20. Bash Lab: HTTP Health Check
+
+File: bash/intermediate/health_check.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+URL="${1:-https://example.com}"
+
+if curl --fail --silent --show-error \
+    --connect-timeout 5 \
+    --max-time 10 \
+    --output /dev/null \
+    "$URL"; then
+
+    echo "OK: $URL"
+else
+    echo "CRITICAL: $URL" >&2
+    exit 1
+fi
+```
+
+This checks HTTP connectivity and rejects HTTP errors
+at status 400 or higher.
+
+A complete application health check may also need
+response body validation and dependency checks.
+
+---
+
+## 21. Bash Lab: Network Diagnostics
+
+File: bash/intermediate/network_check.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+HOST="${1:-example.com}"
+PORT="${2:-443}"
+
+echo "=== DNS Resolution ==="
+
+getent ahosts "$HOST"
+
+echo "=== TCP Connectivity ==="
+
+nc -vz -w 5 "$HOST" "$PORT"
+```
+
+This lab separates DNS resolution from TCP connectivity.
+
+---
+
+## 22. Bash Lab: Controlled Auto-Remediation
+
+File: bash/advanced/auto_remediation.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SERVICE="nginx"
+MODE="${1:---dry-run}"
+LOCK_FILE="${XDG_RUNTIME_DIR:-$HOME}/sre-remediation.lock"
+
+exec 9>"$LOCK_FILE"
+
+if ! flock -n 9; then
+    echo "Another remediation process is running"
+    exit 1
+fi
+
+if [[ "$MODE" != "--dry-run" && "$MODE" != "--apply" ]]; then
+    echo "Usage: $0 [--dry-run|--apply]" >&2
+    exit 2
+fi
+
+STATE=$(systemctl show "$SERVICE" \
+    -p ActiveState --value)
+
+if [[ "$STATE" == "active" ]]; then
+    echo "OK: $SERVICE is active"
+    exit 0
+fi
+
+if [[ "$STATE" != "failed" ]]; then
+    echo "Unexpected service state: $STATE"
+    echo "Manual investigation required"
+    exit 1
+fi
+
+echo "Collecting diagnostics"
+
+journalctl -u "$SERVICE" -n 30 --no-pager || true
+
+if [[ "$MODE" == "--dry-run" ]]; then
+    echo "DRY RUN: Would restart $SERVICE"
+    exit 1
+fi
+
+echo "Restarting $SERVICE"
+
+if ! timeout 30s systemctl restart "$SERVICE"; then
+    echo "ERROR: Restart command failed" >&2
+    exit 1
+fi
+
+sleep 5
+
+if systemctl is-active --quiet "$SERVICE"; then
+    echo "Service process recovered"
+else
+    echo "ERROR: Service did not recover" >&2
+    exit 1
+fi
+```
+
+Run without making changes:
+
+```bash
+bash auto_remediation.sh --dry-run
+```
+
+Explicitly authorize remediation in a lab:
+
+```bash
+sudo bash auto_remediation.sh --apply
+```
+
+Production implementations also require:
+
+- Persistent cooldowns.
+- Maximum remediation attempts.
+- Application-level health validation.
+- Maintenance window awareness.
+- Incident escalation.
+- Audit logging.
+- Distributed locking when applicable.
+
+A successful restart does not prove customer recovery.
+
+---
+
+## 23. Bash Lab: Incident Diagnostics
+
+File: bash/advanced/incident_diagnostics.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -u
+
+umask 077
+
+OUTPUT=$(mktemp -d "${TMPDIR:-/tmp}/sre-incident-XXXXXX")
+
+collect() {
+    local name="$1"
+    shift
+
+    timeout 15s "$@" > "$OUTPUT/$name.txt" 2>&1
+
+    local status=$?
+
+    printf '%s exit_code=%s\n' "$name" "$status" \
+        >> "$OUTPUT/collection-status.txt"
+}
+
+collect uptime uptime
+collect memory free -h
+collect disk df -hT
+collect inodes df -i
+collect processes ps aux
+collect sockets ss -ant
+collect listeners ss -lntp
+collect routing ip route
+collect interfaces ip -s link
+collect kernel journalctl -k -n 100 --no-pager
+
+echo "Diagnostics collected in: $OUTPUT"
+```
+
+Collect evidence before changing production systems.
+
+Diagnostic bundles may contain sensitive information.
+
+---
+
+## 24. Bash Lab: TLS Certificate Expiration
+
+File: bash/advanced/certificate_expiry.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+HOST="${1:-example.com}"
+PORT="${2:-443}"
+DAYS="${3:-30}"
+
+if ! [[ "$DAYS" =~ ^[0-9]+$ ]]; then
+    echo "Invalid number of days" >&2
+    exit 2
+fi
+
+CERT=$(timeout 10s openssl s_client \
+    -connect "$HOST:$PORT" \
+    -servername "$HOST" \
+    -verify_hostname "$HOST" \
+    -verify_return_error \
+    </dev/null 2>/dev/null)
+
+if printf '%s\n' "$CERT" |
+    openssl x509 -noout -checkend "$((DAYS * 86400))"; then
+
+    echo "OK: Certificate is valid beyond $DAYS days"
+else
+    echo "WARNING: Certificate expires soon or is invalid"
+    exit 1
+fi
+```
+
+This checks certificate expiration and uses TLS
+certificate verification during connection establishment.
+
+---
+
+## 25. Bash Lab: Kubernetes Health
+
+File: bash/advanced/kubernetes_health.sh
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+echo "=== Current Context ==="
+
+kubectl config current-context
+
+echo "=== Nodes ==="
+
+kubectl get nodes
+
+echo "=== Pods ==="
+
+kubectl get pods -A
+
+echo "=== Containers Not Ready ==="
+
+kubectl get pods -A -o json |
+    jq -r '
+        .items[]
+        | select(.status.phase != "Succeeded")
+        | select(
+            [.status.containerStatuses[]?
+            | select(.ready == false)]
+            | length > 0
+        )
+        | [.metadata.namespace, .metadata.name]
+        | @tsv
+    '
+
+echo "=== Recent Warning Events ==="
+
+kubectl get events -A \
+    --field-selector type=Warning \
+    --sort-by=.lastTimestamp
+```
+
+This is a read-only diagnostic script.
+
+It does not represent a complete cluster health assessment.
+
+---
+
+## 26. Python Fundamentals
+
+| Concept | Definition |
+|---|---|
+| Variable | Name associated with an object or value. |
+| String | Sequence of text characters. |
+| Integer | Whole number. |
+| Float | Floating-point number. |
+| Boolean | True or False value. |
+| List | Ordered mutable collection. |
+| Tuple | Ordered immutable collection. |
+| Dictionary | Collection of key-value pairs. |
+| Set | Collection of unique hashable elements. |
+| Function | Reusable block of code. |
+| Class | Definition used to create objects. |
+| Object | Instance of a Python type. |
+| Module | Python file or importable code unit. |
+| Package | Organization of importable modules. |
+| Exception | Object representing an abnormal execution condition. |
+| Context Manager | Manages resource setup and cleanup. |
+| Generator | Produces values lazily. |
+| Decorator | Wraps or modifies functions or classes. |
+| Type Hint | Describes expected types for static analysis. |
+| Virtual Environment | Isolated Python dependency environment. |
+
+---
+
+## 27. Python Libraries for SRE
+
+| Library | Purpose |
+|---|---|
+| os | Operating system interaction. |
+| pathlib | Filesystem path management. |
+| sys | Interpreter and execution information. |
+| subprocess | External command execution. |
+| shutil | File operations and disk usage. |
+| json | JSON parsing and serialization. |
+| logging | Structured application logging facilities. |
+| argparse | Command-line argument parsing. |
+| datetime | Date and time operations. |
+| time | Timing and delays. |
+| socket | Network socket operations. |
+| ssl | TLS functionality. |
+| re | Regular expressions. |
+| collections | Specialized data structures. |
+| concurrent.futures | Concurrent task execution. |
+| asyncio | Asynchronous programming. |
+| requests | HTTP API integration. |
+| psutil | System and process monitoring. |
+| boto3 | AWS API integration. |
+| kubernetes | Kubernetes API integration. |
+| prometheus_client | Prometheus metrics instrumentation. |
+| pytest | Automated testing. |
+
+Some libraries are part of the standard library.
+
+Others require installation through pip.
+
+---
+
+## 28. Python Environment Setup
+
+```bash
+python3 -m venv .venv
+
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+
+python -m pip install -r requirements.txt
+```
+
+Example requirements.txt:
+
+```text
+requests
+psutil
+prometheus-client
+kubernetes
+pytest
+ruff
+```
+
+Pin and lock tested dependency versions for
+reproducible production deployments.
+
+---
+
+## 29. Python Lab: Variables and Loops
+
+File: python/basics/variables_loops.py
+
+```python
+cpu_usage = 85
+threshold = 80
+
+if cpu_usage >= threshold:
+    print(f"WARNING: CPU usage is {cpu_usage}%")
+else:
+    print("CPU usage is normal")
+
+services = ["nginx", "postgresql", "ssh"]
+
+for service in services:
+    print(f"Checking {service}")
+```
+
+---
+
+## 30. Python Lab: Data Structures
+
+File: python/basics/data_structures.py
+
+```python
+services = ["nginx", "postgresql"]
+
+service_status = {
+    "nginx": "running",
+    "postgresql": "failed",
+}
+
+failed_services = [
+    name
+    for name, status in service_status.items()
+    if status == "failed"
+]
+
+print(f"Services: {services}")
+print(f"Failed services: {failed_services}")
+```
+
+Dictionaries are particularly useful for infrastructure
+configuration and structured monitoring results.
+
+---
+
+## 31. Python Lab: Functions
+
+File: python/basics/functions.py
+
+```python
+def check_threshold(
+    usage: float,
+    threshold: float = 80,
+) -> bool:
+    return usage >= threshold
+
+
+if check_threshold(85):
+    print("Threshold exceeded")
+```
+
+Type hints improve readability and static analysis.
+
+Python does not enforce them automatically at runtime.
+
+---
+
+## 32. Python Lab: Exception Handling
+
+File: python/basics/exception_handling.py
+
+```python
+from pathlib import Path
+
+try:
+    content = Path("/var/log/example.log").read_text()
+    print(content)
+
+except FileNotFoundError:
+    print("Log file does not exist")
+
+except PermissionError:
+    print("Permission denied")
+
+except OSError as exc:
+    print(f"Filesystem error: {exc}")
+
+finally:
+    print("Operation completed")
+```
+
+Handle specific exceptions instead of silently
+ignoring all errors.
+
+---
+
+## 33. Python Lab: JSON Processing
+
+File: python/basics/json_parser.py
+
+```python
+import json
+
+raw_data = """
+{
+    "service": "nginx",
+    "status": "running",
+    "cpu": 35
+}
+"""
+
+data = json.loads(raw_data)
+
+print(data["service"])
+print(data["status"])
+
+print(json.dumps(data, indent=2))
+```
+
+JSON is commonly used by REST APIs,
+cloud platforms, and Kubernetes.
+
+---
+
+## 34. Python Lab: System Commands
+
+File: python/basics/run_system_command.py
+
+```python
+import subprocess
+
+
+def main() -> int:
+    try:
+        result = subprocess.run(
+            ["uptime"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+
+        print(result.stdout.strip())
+        return 0
+
+    except subprocess.TimeoutExpired:
+        print("Command timed out")
+
+    except subprocess.CalledProcessError as exc:
+        print(f"Command failed: {exc.stderr}")
+
+    except FileNotFoundError:
+        print("Command not found")
+
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+Avoid shell=True with untrusted input.
+
+Use argument lists, explicit timeouts, and exit-code
+validation.
+
+---
+
+## 35. Python Lab: Log Parsing
+
+File: python/intermediate/log_parser.py
+
+```python
+import argparse
+import re
+from pathlib import Path
+
+ERROR_PATTERN = re.compile(
+    r"\[(error|crit|alert|emerg)\]|\bERROR\b",
+    re.IGNORECASE,
+)
+
+
+def count_errors(path: Path) -> int:
+    with path.open(
+        encoding="utf-8",
+        errors="replace",
+    ) as log_file:
+
+        return sum(
+            1
+            for line in log_file
+            if ERROR_PATTERN.search(line)
+        )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "path",
+        type=Path,
+        help="Path to the log file",
+    )
+
+    args = parser.parse_args()
+
+    try:
+        count = count_errors(args.path)
+        print(f"Found {count} error entries")
+        return 0
+
+    except OSError as exc:
+        print(f"Unable to read logs: {exc}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+Run:
+
+```bash
+python log_parser.py /var/log/nginx/error.log
+```
+
+Streaming files line by line avoids loading
+large log files entirely into memory.
+
+---
+
+## 36. Python Lab: Structured Logging
+
+```python
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+logging.info("Starting health check")
+logging.warning("Disk usage is increasing")
+logging.error("Service is unavailable")
+```
+
+Common logging levels:
+
+- DEBUG: Detailed diagnostic information.
+- INFO: Normal operational events.
+- WARNING: Unexpected but recoverable conditions.
+- ERROR: Failed operations.
+- CRITICAL: Severe failures.
+
+Never log passwords, API tokens, or webhook URLs.
+
+For machine-readable structured logs, use JSON
+formatting or a dedicated logging library.
+
+---
+
+## 37. Python Lab: Slack Alerting
+
+File: python/intermediate/slack_alert.py
+
+```python
+import os
+import requests
+
+
+def send_alert(message: str) -> None:
+    webhook = os.environ.get("SLACK_WEBHOOK_URL")
+
+    if not webhook:
+        raise RuntimeError(
+            "SLACK_WEBHOOK_URL is not configured"
+        )
+
+    try:
+        response = requests.post(
+            webhook,
+            json={"text": message},
+            timeout=(3, 10),
+        )
+
+        response.raise_for_status()
+
+    except requests.RequestException:
+        raise RuntimeError(
+            "Slack alert delivery failed"
+        ) from None
+
+
+if __name__ == "__main__":
+    try:
+        send_alert("SRE Lab: Test alert")
+        print("Alert delivered")
+
+    except RuntimeError as exc:
+        print(exc)
+        raise SystemExit(1)
+```
+
+Provide the webhook through an approved secret manager
+or environment variable.
+
+Never commit real webhook URLs to GitHub.
+
+---
+
+## 38. Python Lab: REST API Health Check
+
+File: python/intermediate/api_health_check.py
+
+```python
+import requests
+
+
+def check_health(url: str) -> bool:
+    try:
+        response = requests.get(
+            url,
+            timeout=(3, 5),
+            allow_redirects=False,
+        )
+
+        return response.status_code == 200
+
+    except requests.RequestException:
+        return False
+
+
+if __name__ == "__main__":
+    url = "https://example.com"
+
+    healthy = check_health(url)
+
+    print("OK" if healthy else "CRITICAL")
+
+    raise SystemExit(0 if healthy else 1)
+```
+
+Real health checks may also validate JSON response
+content and dependency status.
+
+---
+
+## 39. Python Lab: Retry and Exponential Backoff
+
+File: python/intermediate/retry_backoff.py
+
+```python
+import random
+import time
+
+import requests
+
+
+def get_with_retry(
+    url: str,
+    attempts: int = 3,
+) -> requests.Response:
+
+    if attempts < 1:
+        raise ValueError("attempts must be positive")
+
+    for attempt in range(attempts):
+        try:
+            response = requests.get(
+                url,
+                timeout=(3, 5),
+            )
+
+            if response.status_code not in {
+                429, 500, 502, 503, 504
+            }:
+                response.raise_for_status()
+                return response
+
+            if attempt == attempts - 1:
+                response.raise_for_status()
+
+        except (
+            requests.ConnectionError,
+            requests.Timeout,
+        ):
+            if attempt == attempts - 1:
+                raise
+
+        delay = min(30, 2 ** attempt)
+        jitter = random.uniform(0, 1)
+
+        time.sleep(delay + jitter)
+
+    raise RuntimeError("Retry attempts exhausted")
+```
+
+- Retry: Repeats a failed operation.
+- Backoff: Increases the delay between retries.
+- Jitter: Adds randomness to avoid synchronized retries.
+- Retry Budget: Limits additional traffic caused by retries.
+
+Do not retry permanent errors indiscriminately.
+
+Production clients should respect Retry-After headers
+and enforce an overall request deadline.
+
+---
+
+## 40. Python Lab: Concurrent Health Checks
+
+File: python/intermediate/concurrent_checks.py
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
+
+URLS = [
+    "https://example.com",
+    "https://example.org",
+    "https://example.net",
+]
+
+
+def check(url: str) -> dict:
+    try:
+        response = requests.get(
+            url,
+            timeout=(3, 5),
+        )
+
+        return {
+            "url": url,
+            "status": response.status_code,
+            "healthy": response.ok,
+        }
+
+    except requests.RequestException:
+        return {
+            "url": url,
+            "healthy": False,
+            "error": "Request failed",
+        }
+
+
+with ThreadPoolExecutor(max_workers=5) as executor:
+    for result in executor.map(check, URLS):
+        print(result)
+```
+
+Concurrency improves throughput for independent
+I/O-bound operations.
+
+Always limit worker counts and request rates.
+
+---
+
+## 41. Python Lab: Disk Monitoring
+
+File: python/advanced/disk_monitor.py
+
+```python
+import shutil
+
+
+def disk_usage_percent(path: str = "/") -> float:
+    total, used, free = shutil.disk_usage(path)
+
+    available_capacity = used + free
+
+    if available_capacity <= 0:
+        raise ValueError("Invalid filesystem capacity")
+
+    return 100 * used / available_capacity
+
+
+if __name__ == "__main__":
+    try:
+        usage = disk_usage_percent("/")
+
+        print(f"Disk usage: {usage:.2f}%")
+
+        raise SystemExit(1 if usage >= 80 else 0)
+
+    except (OSError, ValueError) as exc:
+        print(f"Disk check failed: {exc}")
+        raise SystemExit(2)
+```
+
+The used/(used+free) calculation accounts for
+space unavailable to ordinary users on filesystems
+with reserved blocks.
+
+It approximates the usage convention used by df.
+
+---
+
+## 42. Python Lab: Service Monitoring
+
+File: python/advanced/service_monitor.py
+
+```python
+import subprocess
+
+
+def check_service(service: str) -> dict:
+    try:
+        result = subprocess.run(
+            [
+                "systemctl",
+                "show",
+                service,
+                "-p",
+                "ActiveState",
+                "--value",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+
+        state = result.stdout.strip()
+
+        return {
+            "service": service,
+            "state": state,
+            "healthy": state == "active",
+        }
+
+    except (
+        subprocess.SubprocessError,
+        OSError,
+    ):
+        return {
+            "service": service,
+            "state": "unknown",
+            "healthy": False,
+        }
+
+
+if __name__ == "__main__":
+    services = ["nginx", "postgresql"]
+
+    results = [
+        check_service(service)
+        for service in services
+    ]
+
+    for result in results:
+        print(result)
+
+    raise SystemExit(
+        0 if all(r["healthy"] for r in results) else 1
+    )
+```
+
+A systemd active state does not guarantee
+application-level health.
+
+---
+
+## 43. Python Lab: Configuration Loader
+
+File: config/settings.json
+
+```json
+{
+  "services": [
+    "nginx",
+    "postgresql"
+  ],
+  "disk_path": "/",
+  "disk_threshold": 80,
+  "health_urls": [
+    "https://example.com"
+  ]
+}
+```
+
+File: python/intermediate/configuration_loader.py
+
+```python
+import json
+from pathlib import Path
+
+
+def load_config(path: str) -> dict:
+    with Path(path).open(encoding="utf-8") as file:
+        config = json.load(file)
+
+    threshold = config["disk_threshold"]
+
+    if not 0 < threshold <= 100:
+        raise ValueError("Invalid disk threshold")
+
+    return config
+```
+
+Separate configuration from application logic.
+
+Validate configuration before executing operations.
+
+---
+
+## 44. Python Lab: Kubernetes API
+
+File: python/advanced/kubernetes_monitor.py
+
+```python
+from kubernetes import client, config
+
+
+def main() -> None:
+    config.load_kube_config()
+
+    api = client.CoreV1Api()
+
+    nodes = api.list_node(
+        _request_timeout=10
+    )
+
+    for node in nodes.items:
+        ready = any(
+            condition.type == "Ready"
+            and condition.status == "True"
+            for condition in node.status.conditions
+        )
+
+        print(
+            f"{node.metadata.name}: "
+            f"{'Ready' if ready else 'NotReady'}"
+        )
+
+
+if __name__ == "__main__":
+    main()
+```
+
+This example uses the current kubeconfig context.
+
+For in-cluster workloads, use:
+
+```python
+config.load_incluster_config()
+```
+
+Use least-privilege Kubernetes RBAC.
+
+Node monitoring requires appropriate cluster-level
+read permissions.
+
+---
+
+## 45. Python Lab: Prometheus Exporter
+
+File: python/advanced/prometheus_exporter.py
+
+```python
+import logging
+import shutil
+import time
+
+from prometheus_client import Gauge, start_http_server
+
+logging.basicConfig(level=logging.INFO)
+
+DISK_USAGE = Gauge(
+    "sre_lab_disk_usage_percent",
+    "Filesystem usage percentage",
+)
+
+COLLECTION_SUCCESS = Gauge(
+    "sre_lab_collection_success",
+    "Whether the latest metric collection succeeded",
+)
+
+
+def collect_metrics() -> None:
+    total, used, free = shutil.disk_usage("/")
+
+    capacity = used + free
+
+    if capacity <= 0:
+        raise ValueError("Invalid filesystem capacity")
+
+    DISK_USAGE.set(100 * used / capacity)
+
+
+if __name__ == "__main__":
+    start_http_server(9101, addr="127.0.0.1")
+
+    while True:
+        try:
+            collect_metrics()
+            COLLECTION_SUCCESS.set(1)
+
+        except (OSError, ValueError):
+            COLLECTION_SUCCESS.set(0)
+            logging.exception("Metric collection failed")
+
+        time.sleep(15)
+```
+
+Run:
+
+```bash
+python prometheus_exporter.py
+```
+
+Verify:
+
+```bash
+curl http://127.0.0.1:9101/metrics
+```
+
+Example PromQL:
+
+```promql
+sre_lab_disk_usage_percent
+```
+
+Example alert condition:
+
+```promql
+sre_lab_disk_usage_percent > 80
+```
+
+Also monitor collection success and exporter availability.
+
+The exporter binds to localhost for laboratory safety.
+
+---
+
+## 46. Python Lab: Full Automation Pipeline
+
+File: python/advanced/full_automation_pipeline.py
+
+```python
+import argparse
+import json
+import logging
+import shutil
+import subprocess
+from pathlib import Path
+
+import requests
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+
+def check_service(service: str) -> dict:
+    try:
+        result = subprocess.run(
+            ["systemctl", "is-active", service],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+
+        return {
+            "check": "service",
+            "target": service,
+            "healthy": result.returncode == 0,
+            "state": result.stdout.strip(),
+        }
+
+    except (OSError, subprocess.SubprocessError):
+        return {
+            "check": "service",
+            "target": service,
+            "healthy": False,
+            "error": "Service check failed",
+        }
+
+
+def check_disk(path: str, threshold: float) -> dict:
+    try:
+        total, used, free = shutil.disk_usage(path)
+
+        capacity = used + free
+
+        if capacity <= 0:
+            raise ValueError("Invalid disk capacity")
+
+        usage = 100 * used / capacity
+
+        return {
+            "check": "disk",
+            "target": path,
+            "usage_percent": round(usage, 2),
+            "healthy": usage < threshold,
+        }
+
+    except (OSError, ValueError):
+        return {
+            "check": "disk",
+            "target": path,
+            "healthy": False,
+            "error": "Disk check failed",
+        }
+
+
+def check_http(url: str) -> dict:
+    try:
+        response = requests.get(
+            url,
+            timeout=(3, 5),
+            allow_redirects=False,
+        )
+
+        return {
+            "check": "http",
+            "target": url,
+            "status": response.status_code,
+            "healthy": response.status_code == 200,
+        }
+
+    except requests.RequestException:
+        return {
+            "check": "http",
+            "target": url,
+            "healthy": False,
+            "error": "HTTP check failed",
+        }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--config",
+        default="config/settings.json",
+    )
+
+    args = parser.parse_args()
+
+    try:
+        settings = json.loads(
+            Path(args.config).read_text(
+                encoding="utf-8"
+            )
+        )
+
+        threshold = settings["disk_threshold"]
+
+        if not 0 < threshold <= 100:
+            raise ValueError("Invalid disk threshold")
+
+        results = [
+            check_service(service)
+            for service in settings["services"]
+        ]
+
+        results.append(
+            check_disk(
+                settings["disk_path"],
+                threshold,
+            )
+        )
+
+        results.extend(
+            check_http(url)
+            for url in settings["health_urls"]
+        )
+
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+    ) as exc:
+
+        logging.error("Configuration error: %s", exc)
+        return 2
+
+    failed = [
+        result
+        for result in results
+        if not result["healthy"]
+    ]
+
+    report = {
+        "total_checks": len(results),
+        "failed_checks": len(failed),
+        "results": results,
+    }
+
+    print(json.dumps(report, indent=2))
+
+    if failed:
+        logging.warning(
+            "%s health checks failed",
+            len(failed),
+        )
+        return 1
+
+    logging.info("All health checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+Run from the repository root:
+
+```bash
+python python/advanced/full_automation_pipeline.py \
+    --config config/settings.json
+```
+
+The pipeline produces structured JSON results
+without automatically restarting services.
+
+This separation makes the monitoring component
+safer and easier to test.
+
+---
+
+## 47. Automation Architecture
+
+    Configuration
+         |
+    Health Checks
+         |
+    Structured Results
+         |
+    Decision Engine
+         |
+    Alerting / Incident Creation
+         |
+    Authorized Remediation
+         |
+    Recovery Validation
+         |
+    Audit Logs and Metrics
+
+Monitoring detects problems.
+
+A decision engine evaluates whether remediation
+is appropriate.
+
+Remediation performs an authorized corrective action.
+
+Validation confirms that the action restored service.
+
+---
+
+## 48. Auto-Remediation Best Practices
+
+| Concept | Description |
+|---|---|
+| Dry Run | Shows intended changes without applying them. |
+| Idempotency | Repeated execution converges to the same desired state. |
+| Cooldown | Minimum waiting period between remediation attempts. |
+| Rate Limiting | Restricts how frequently actions can execute. |
+| Circuit Breaker | Stops repeated operations against failing dependencies. |
+| Locking | Prevents conflicting concurrent operations. |
+| Timeout | Limits how long an operation can execute. |
+| Retry Budget | Restricts retry attempts or additional retry traffic. |
+| Allowlist | Restricts automation to approved targets or actions. |
+| Blast Radius | Scope of potential impact from a failure or change. |
+| Rollback | Restores a previously working state. |
+| Audit Trail | Records who performed an action and its outcome. |
+| Human Approval | Requires authorization before sensitive operations. |
+
+Never restart a production service solely because
+system-wide CPU utilization is high.
+
+---
+
+## 49. Automated Testing
+
+File: tests/test_disk_monitor.py
+
+```python
+import importlib.util
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+MODULE_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "python"
+    / "advanced"
+    / "disk_monitor.py"
+)
+
+spec = importlib.util.spec_from_file_location(
+    "disk_monitor",
+    MODULE_PATH,
+)
+
+disk_monitor = importlib.util.module_from_spec(spec)
+
+spec.loader.exec_module(disk_monitor)
+
+
+def test_disk_usage_percent():
+    usage = SimpleNamespace(
+        total=100,
+        used=80,
+        free=20,
+    )
+
+    with patch.object(
+        disk_monitor.shutil,
+        "disk_usage",
+        return_value=usage,
+    ):
+        assert disk_monitor.disk_usage_percent("/") == 80
+```
+
+Run:
+
+```bash
+pytest -v
+```
+
+### Testing Concepts
+
+- Unit Test: Tests an isolated component.
+- Integration Test: Tests interactions between components.
+- End-to-End Test: Tests a complete workflow.
+- Mock: Simulates an external dependency.
+- Fixture: Provides reusable test data or setup.
+- Regression Test: Prevents previously fixed bugs.
+- Failure Injection: Introduces controlled failures.
+
+Test failure scenarios as well as successful execution.
+
+---
+
+## 50. Code Quality
+
+### Bash
+
+```bash
+bash -n bash/intermediate/disk_alert.sh
+
+shellcheck bash/intermediate/disk_alert.sh
+```
+
+### Python
+
+```bash
+ruff check python tests
+
+ruff format --check python tests
+
+pytest -v
+```
+
+### Quality Tools
+
+| Tool | Purpose |
+|---|---|
+| ShellCheck | Static analysis for shell scripts. |
+| shfmt | Shell script formatting. |
+| Ruff | Python linting and formatting. |
+| Pytest | Python automated testing. |
+| mypy | Python static type checking. |
+| Bandit | Python security-oriented static analysis. |
+
+---
+
+## 51. GitHub Actions CI Pipeline
+
+File: .github/workflows/ci.yaml
+
+```yaml
+name: SRE Automation CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Validate Bash syntax
+        run: |
+          find bash -name '*.sh' -exec bash -n {} \;
+
+      - name: ShellCheck
+        run: |
+          find bash -name '*.sh' -print0 |
+            xargs -0 -r shellcheck
+
+      - name: Python lint
+        run: |
+          ruff check python tests
+
+      - name: Python tests
+        run: |
+          pytest -v
+```
+
+CI validates automation before changes are merged.
+
+Use reviewed action versions and immutable commit
+references for stronger supply-chain security.
+
+---
+
+## 52. Makefile
+
+```makefile
+.PHONY: install lint test check
+
+install:
+	python -m pip install -r requirements.txt
+
+lint:
+	ruff check python tests
+	find bash -name '*.sh' -print0 | xargs -0 -r shellcheck
+
+test:
+	pytest -v
+
+check: lint test
+```
+
+Run:
+
+```bash
+make install
+make lint
+make test
+make check
+```
+
+Makefile recipe indentation requires tabs.
+
+---
+
+## 53. Secrets Management
+
+File: .env.example
+
+```text
+SLACK_WEBHOOK_URL=
+```
+
+File: .gitignore
+
+```text
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+*.pyc
+*.pcap
+*.pem
+*.key
+*.tar.gz
+incident-output/
+```
+
+Best practices:
+
+- Never hardcode credentials.
+- Never commit real .env files.
+- Use environment variables or secret managers.
+- Apply least-privilege permissions.
+- Rotate exposed credentials immediately.
+- Avoid exposing secrets in logs.
+- Use short-lived credentials when possible.
+
+A .env file is not automatically loaded by Python
+or Bash unless explicitly configured.
+
+---
+
+## 54. Scheduling Automation
+
+### Cron
+
+Example:
+
+```cron
+*/5 * * * * /opt/sre-lab/.venv/bin/python /opt/sre-lab/python/advanced/full_automation_pipeline.py --config /opt/sre-lab/config/settings.json
+```
+
+### Scheduling Options
+
+- Cron.
+- systemd timers.
+- Kubernetes CronJobs.
+- Jenkins scheduled pipelines.
+- GitHub Actions schedules.
+- Cloud event schedulers.
+
+Production scheduling requires:
+
+- Execution timeouts.
+- Overlap prevention.
+- Logging.
+- Failure notifications.
+- Resource limits.
+- Appropriate permissions.
+
+---
+
+## 55. Event-Driven SRE Automation
+
+Traditional automation runs on a schedule.
+
+Event-driven automation reacts to infrastructure
+events, alerts, or API requests.
+
+Example architecture:
+
+    Prometheus
+         |
+    Alertmanager
+         |
+    Authenticated Webhook
+         |
+    Python Decision Engine
+         |
+    Policy and Approval
+         |
+    Ansible / Kubernetes API
+         |
+    Recovery Validation
+         |
+    Slack Notification
+
+Example events:
+
+- Disk usage threshold exceeded.
+- Application health check failure.
+- Kubernetes workload unavailable.
+- Certificate expiration approaching.
+- Deployment validation failure.
+
+Webhook receivers must authenticate requests,
+validate payloads, deduplicate events, and restrict
+permitted remediation actions.
+
+---
+
+## 56. AI-Assisted SRE Automation
+
+AI can assist with incident analysis and
+operational decision support.
+
+Potential integrations:
+
+- n8n.
+- LLM APIs.
+- Prometheus.
+- Alertmanager.
+- Kubernetes.
+- Ansible.
+- Internal knowledge bases.
+- Retrieval-Augmented Generation (RAG).
+
+Example workflow:
+
+    Alert Received
+         |
+    Collect Metrics and Logs
+         |
+    Retrieve Relevant Runbooks
+         |
+    AI-Assisted Incident Analysis
+         |
+    Proposed Remediation
+         |
+    Policy Validation
+         |
+    Human Approval
+         |
+    Controlled Execution
+         |
+    Recovery Validation
+
+AI-generated recommendations must be treated
+as untrusted until validated.
+
+Do not provide unrestricted production shell access
+to AI agents.
+
+---
+
+## 57. Senior SRE Interview Questions
+
+### When would you use Bash instead of Python?
+
+Bash is ideal for simple shell operations and command
+pipelines; Python is better for complex automation.
+
+### What is idempotency?
+
+Repeated execution produces the same intended state
+without unnecessary changes.
+
+### What is an exit code?
+
+A numeric result indicating whether an operation
+succeeded or failed.
+
+### What does set -euo pipefail do?
+
+It enables stricter Bash failure handling,
+unset-variable checks, and pipeline error propagation.
+
+### Why should Bash variables be quoted?
+
+To prevent unintended word splitting and filename expansion.
+
+### What is subprocess in Python?
+
+A standard library module for executing external commands.
+
+### Why should shell=True be avoided with untrusted input?
+
+It may allow unintended shell command execution.
+
+### What is exception handling?
+
+Managing abnormal execution conditions without
+uncontrolled application failure.
+
+### What is a context manager?
+
+A mechanism that manages resource acquisition and cleanup.
+
+### What is a Python virtual environment?
+
+An isolated environment for Python dependencies.
+
+### What is the difference between a list and a dictionary?
+
+A list stores ordered elements; a dictionary
+stores key-value pairs.
+
+### What is a generator?
+
+An object that produces values lazily instead of
+materializing all results at once.
+
+### What is a REST API?
+
+An HTTP-based interface commonly used to interact
+with resources and services.
+
+### What is JSON?
+
+A text format used to exchange structured data.
+
+### What is a webhook?
+
+An HTTP notification sent when a configured event occurs.
+
+### What is exponential backoff?
+
+Increasing the delay between successive retry attempts.
+
+### What is jitter?
+
+Random variation added to retry delays.
+
+### Why are timeouts important?
+
+They prevent operations from waiting indefinitely.
+
+### What is concurrency?
+
+Managing multiple tasks during overlapping time periods.
+
+### What is parallelism?
+
+Executing multiple tasks simultaneously.
+
+### When should you use threads in Python?
+
+For concurrent I/O-bound operations such as API requests.
+
+### What is multiprocessing?
+
+Using multiple processes to execute work independently,
+often for CPU-bound tasks.
+
+### What is asyncio?
+
+A Python framework for cooperative asynchronous execution.
+
+### What is structured logging?
+
+Logging events using consistent machine-readable fields.
+
+### What is mocking?
+
+Replacing external dependencies with controlled
+test substitutes.
+
+### What is a dry run?
+
+Previewing intended changes without executing them.
+
+### What is auto-remediation?
+
+Automatically applying controlled corrective actions
+to known operational failures.
+
+### How do you prevent remediation loops?
+
+Use cooldowns, retry limits, deduplication,
+locking, and escalation.
+
+### How do you safely automate production operations?
+
+Validate inputs, restrict permissions, collect evidence,
+apply controlled changes, and verify recovery.
+
+### How do you measure automation effectiveness?
+
+Track success rate, execution duration, failures,
+toil reduction, and recovery outcomes.
+
+### How do you handle secrets in automation?
+
+Use approved secret stores or secure runtime injection,
+never hardcoded credentials.
+
+### How do you monitor automation itself?
+
+Expose execution metrics, failure counters,
+duration, and last successful execution timestamps.
+
+### What makes an automation script production-ready?
+
+Error handling, testing, observability, security,
+predictable behavior, and operational safeguards.
+
+---
+
+## 58. Hands-On Exercises
+
+### Beginner
+
+- [ ] Create scripts using variables and arguments.
+- [ ] Implement conditionals and loops.
+- [ ] Create reusable functions.
+- [ ] Validate exit codes.
+- [ ] Read and write files.
+- [ ] Parse JSON data.
+- [ ] Handle missing files.
+
+### Intermediate
+
+- [ ] Monitor disk utilization.
+- [ ] Monitor CPU and memory.
+- [ ] Check service availability.
+- [ ] Parse application logs.
+- [ ] Send Slack notifications.
+- [ ] Query REST APIs.
+- [ ] Implement retries and timeouts.
+- [ ] Load external configuration.
+- [ ] Execute concurrent health checks.
+
+### Advanced
+
+- [ ] Collect incident diagnostic bundles.
+- [ ] Monitor TLS certificate expiration.
+- [ ] Query the Kubernetes API.
+- [ ] Build a Prometheus exporter.
+- [ ] Implement controlled remediation.
+- [ ] Add persistent remediation cooldowns.
+- [ ] Implement an authenticated Alertmanager webhook.
+- [ ] Build an incident decision engine.
+- [ ] Implement application recovery validation.
+- [ ] Write unit and integration tests.
+- [ ] Configure GitHub Actions CI.
+- [ ] Build an AI-assisted incident workflow.
+
+---
+
+## 59. Production Failure Testing
+
+Test automation against controlled failure scenarios.
+
+| Scenario | Expected Behavior |
+|---|---|
+| Missing configuration | Exit with a clear error. |
+| Invalid threshold | Reject configuration. |
+| Missing log file | Handle the filesystem error. |
+| Permission denied | Report failure without hiding it. |
+| Unavailable API | Apply bounded retries when appropriate. |
+| HTTP 401 | Report authentication failure. |
+| HTTP 429 | Respect rate limiting. |
+| Command timeout | Stop waiting and report failure. |
+| Service restart fails | Escalate the incident. |
+| Duplicate alert | Deduplicate the event. |
+| Concurrent remediation | Prevent conflicting actions. |
+| Invalid credentials | Fail securely. |
+| Metric collection failure | Expose collection failure. |
+| Repeated service failures | Stop remediation and escalate. |
+
+---
+
+## 60. Automation Metrics
+
+| Metric | Purpose |
+|---|---|
+| Execution Count | Number of automation runs. |
+| Success Rate | Percentage of successful executions. |
+| Failure Rate | Percentage of failed executions. |
+| Execution Duration | Time required to complete automation. |
+| Retry Count | Number of repeated operations. |
+| Remediation Count | Number of corrective actions. |
+| Remediation Success Rate | Percentage of successful recoveries. |
+| Last Successful Run | Detects automation that stopped running. |
+| Toil Reduction | Measures manual effort eliminated. |
+| MTTR Improvement | Measures changes in recovery duration. |
+
+Measure actual outcomes rather than assuming
+automation always improves reliability.
+
+---
+
+## 61. Senior SRE Skills Checklist
+
+### Bash
+
+- [ ] Variables and arrays.
+- [ ] Conditionals and loops.
+- [ ] Functions and arguments.
+- [ ] Exit codes.
+- [ ] Pipes and redirection.
+- [ ] grep, awk, sed, sort, and jq.
+- [ ] Error handling.
+- [ ] Traps and cleanup.
+- [ ] Timeouts.
+- [ ] File locking.
+- [ ] ShellCheck.
+
+### Python
+
+- [ ] Variables and data structures.
+- [ ] Functions and modules.
+- [ ] Exception handling.
+- [ ] File operations.
+- [ ] JSON and YAML.
+- [ ] REST APIs.
+- [ ] subprocess.
+- [ ] Logging.
+- [ ] Argument parsing.
+- [ ] Type hints.
+- [ ] Virtual environments.
+- [ ] Retries and backoff.
+- [ ] Concurrency.
+- [ ] Unit testing.
+- [ ] Kubernetes API.
+- [ ] Prometheus instrumentation.
+
+### Production Engineering
+
+- [ ] Idempotency.
+- [ ] Least privilege.
+- [ ] Secrets management.
+- [ ] Configuration validation.
+- [ ] Controlled remediation.
+- [ ] Incident escalation.
+- [ ] Recovery validation.
+- [ ] CI/CD.
+- [ ] Event-driven automation.
+- [ ] Automation observability.
+
+---
+
+## 62. Official Documentation
+
+Bash:
+https://www.gnu.org/software/bash/manual/
+
+Python:
+https://docs.python.org/3/
+
+Requests:
+https://requests.readthedocs.io/
+
+ShellCheck:
+https://www.shellcheck.net/
+
+Pytest:
+https://docs.pytest.org/
+
+Ruff:
+https://docs.astral.sh/ruff/
+
+Kubernetes Python Client:
+https://github.com/kubernetes-client/python
+
+Prometheus Python Client:
+https://github.com/prometheus/client_python
+
+GitHub Actions:
+https://docs.github.com/actions
+
+Google SRE Books:
+https://sre.google/books/
+
+---
+
+## 63. Final Principles
+
+- Automate repetitive operational tasks.
+- Prefer simple and maintainable solutions.
+- Separate detection from remediation.
+- Validate inputs and configuration.
+- Handle errors explicitly.
+- Set timeouts on external operations.
+- Use bounded retries and backoff.
+- Protect credentials and sensitive data.
+- Apply least-privilege permissions.
+- Test automation before production deployment.
+- Collect evidence before making changes.
+- Limit the blast radius of automated actions.
+- Validate application recovery.
+- Monitor the automation itself.
+- Document decisions and operational outcomes.
+
+A Senior SRE does not simply write scripts.
+
+A Senior SRE builds reliable, observable, secure,
+and maintainable automation that reduces operational
+toil without introducing unnecessary production risk.
