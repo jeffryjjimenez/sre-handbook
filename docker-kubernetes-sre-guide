@@ -1,403 +1,4058 @@
-Docker & Kubernetes SRE Engineering Handbook 
 
-This section is a production-focused guide for Senior Site Reliability Engineers (SREs) covering Docker, orchestration,
-Kubernetes, networking, deployments, debugging, and real-world incident response.
 
-It is designed to take you from fundamentals → production architecture → cloud-native systems (AWS EKS).
 
-1. Modern Containerized Architecture (SRE View)
 
-Modern distributed systems follow this pipeline:
 
-Application Code
-↓
-Docker Image
-↓
-Container Registry (Docker Hub / ECR / Private Registry)
-↓
-Kubernetes Cluster
-↓
-Deployments / Pods / Services
-↓
-Ingress Controller / Load Balancer
-↓
-Users / Traffic
 
-SRE Responsibilities
 
-A Senior SRE ensures:
+# Docker Handbook for Senior SRE
 
-System reliability under failure
-Scalability under load
-Observability (logs, metrics, traces)
-Safe deployments & rollbacks
-Infrastructure automation
+## 1. Introduction to Docker
 
-2. Docker Fundamentals
+Docker is a platform for building, distributing, and running applications inside isolated containers.
 
-Docker packages applications with dependencies into isolated containers.
+### Why Docker Matters in SRE
 
-Core Concepts
+- Consistent application environments.
+- Reproducible deployments.
+- Application isolation.
+- Faster software delivery.
+- Efficient resource utilization.
+- Infrastructure portability.
+- Simplified application rollbacks.
+- CI/CD integration.
+- Cloud-native application development.
+
+### Modern Application Delivery
+
+    Application Code
+          |
+      Dockerfile
+          |
+      Docker Image
+          |
+    Container Registry
+          |
+    Container Runtime
+          |
+    Running Application
+          |
+         Users
 
-Image → Immutable blueprint
-Container → Running instance
-Registry → Image storage system
-Docker Engine → Runtime
+---
 
-3. Basic Docker Commands
+## 2. Core Container Concepts
 
-docker version
-docker help
-docker search nginx  # looks for nginx images from the terminal 
-docker pull nginx    
-docker images
+- **Container:** An isolated process or group of processes running with its own execution environment.
+- **Image:** A read-only template containing application code, dependencies, and configuration.
+- **Dockerfile:** A text file containing instructions for building an image.
+- **Registry:** A service that stores and distributes container images.
+- **Repository:** A collection of related container images.
+- **Tag:** A human-readable reference to an image version.
+- **Digest:** A content-based cryptographic identifier for an image.
+- **Runtime:** Software responsible for executing containers.
+- **Layer:** A reusable filesystem component of an image.
+- **Build Context:** Files made available to the image builder.
+- **Containerization:** Packaging an application and its dependencies into an isolated execution environment.
+- **Immutable Infrastructure:** Replacing deployed components instead of modifying them manually.
 
-docker ps   # shows the active containers
-docker ps -a   # shows all the containers: running, stopped, exited...
+---
 
-Run Containers
+## 3. Containers vs Virtual Machines
 
-docker run nginx
-docker run -it ubuntu # we create the container and enter to it.
-docker run -itd ubuntu # with d, the container is created but we do not enter to it. 
+| Feature | Containers | Virtual Machines |
+|---|---|---|
+| Isolation | Operating system level | Hardware virtualization |
+| Kernel | Shared host kernel | Independent guest kernel |
+| Startup | Usually seconds or less | Usually slower |
+| Resource usage | Generally lower | Generally higher |
+| Size | Usually smaller | Usually larger |
+| Security boundary | Process isolation | Hypervisor isolation |
+| Operating system | Compatible host kernel | Independent guest OS |
 
-Flags
--i → interactive
--t → terminal
--d → detached mode
+### Container Architecture
 
-4. Container Lifecycle
+    Application A     Application B
+    Container A       Container B
+    -----------------------------
+          Container Runtime
+    -----------------------------
+             Host Kernel
+    -----------------------------
+              Hardware
 
-Created → Running → Paused → Stopped → Removed
+### Virtual Machine Architecture
 
-Management
+    Application A     Application B
+    Guest OS A        Guest OS B
+    VM A              VM B
+    -----------------------------
+              Hypervisor
+    -----------------------------
+              Hardware
 
-docker start container     # starts a stopped container
-docker stop container      # stops a container gracefully (allows cleanup/shutdown)
-docker restart container   # restarts a container (stop + start)
-docker pause container     # suspends all processes inside the container
-docker unpause container   # resumes a paused container
-docker kill container      # forcefully stops a container immediately (SIGKILL)
-docker rm container        # removes a container from the system (must be stopped first)
-docker rmi image          # removes a Docker image from the local system (must not be used by running containers)
+Containers share the host kernel, while virtual machines run independent guest kernels.
 
-Exec (Production Safe)
+---
 
-docker exec -it container bash   # to exec into a running container using bash sell.
-docker exec -it container sh
+## 4. Docker Architecture
 
-✔ Safe for debugging
-✔ Does NOT attach to main process
+Docker uses a client-server architecture.
 
-5. Debugging Containers
+    Docker CLI
+        |
+    Docker API
+        |
+    dockerd
+        |
+    containerd
+        |
+      runc
+        |
+    Linux Kernel
 
-docker logs container        # shows the logs/output of a container
-docker logs -f container     # follows (streams) logs in real time
-docker inspect container     # shows detailed low-level info about a container (JSON format)
-docker stats                 # displays real-time CPU, memory, and network usage of containers
-docker top container        # shows running processes inside a container
+### Components
 
-Key Insight
+- **Docker CLI:** Command-line interface used to interact with Docker.
+- **Docker Daemon (dockerd):** Manages Docker images, containers, networks, and volumes.
+- **Docker API:** Interface used to communicate with the Docker daemon.
+- **Docker Engine:** Docker's container management platform.
+- **containerd:** Container runtime responsible for container lifecycle and image management.
+- **runc:** Low-level OCI runtime that creates and starts containers.
+- **containerd-shim:** Manages container process lifecycle independently of the main containerd process.
+- **BuildKit:** Modern image-building backend.
+- **Docker Compose:** Tool for defining and running multi-container applications.
 
-docker logs = application debugging
-docker exec = runtime inspection
-docker inspect = metadata + network + mounts
+### Docker Socket
 
-6. Docker Images & Dockerfile (Production Standard)
+    /var/run/docker.sock
 
-Build & Manage Images
+The Docker socket provides access to the Docker daemon.
 
-docker build -t app:1.0 .          # builds a Docker image from the current directory and tags it as app:1.0
-docker tag app:1.0 repo/app:v1     # creates a new tag for an existing image (used for versioning or pushing to registries). target: repo/app:v1
-docker push repo/app:v1           # uploads the image to a remote Docker registry (e.g., Docker Hub)
-docker pull nginx                 # downloads the nginx image from a remote registry
-docker history nginx              # shows the layered history of how an image was built
-Docker file:
+Access to a rootful Docker daemon is effectively equivalent to privileged host access.
 
-WORKDIR /app                     # sets the working directory inside the container
+Never expose the Docker socket to untrusted containers or users.
 
-COPY requirements.txt .         # copies only requirements.txt into the container
-RUN pip install --no-cache-dir -r requirements.txt   # installs Python dependencies without caching
+---
 
-COPY . .                        # copies the rest of the application code into the container
+## 5. OCI - Open Container Initiative
 
-CMD ["python", "app.py"]        # default command that runs when the container starts
+OCI defines industry standards for container images, runtimes, and distribution.
 
+### Main Specifications
 
+- **Image Specification:** Defines the container image format.
+- **Runtime Specification:** Defines how containers are executed.
+- **Distribution Specification:** Defines how container images are distributed.
 
-SRE Rule
+### Why OCI Matters
 
-SRE Rule
+OCI standards allow different container tools to work with compatible images.
 
-🚫 Never use docker commit in production   # avoid manual, non-reproducible container changes
-✔ Always use CI/CD pipelines              # ensure builds are automated, versioned, and reproducible
+Examples:
 
-7. Docker Networking
+- Docker.
+- Podman.
+- containerd.
+- CRI-O.
+- runc.
 
-Network Types
+Docker is not the only technology capable of running container images.
 
-bridge (default)  # default isolated network; containers get private IPs and communicate via virtual bridge
-host              # container uses the host machine’s network directly (no isolation)
-none              # disables all networking for the container (completely isolated)
+---
 
-Commands
+## 6. Linux Namespaces
 
-docker network ls                  # lists all Docker networks on the host
-docker network inspect bridge      # shows detailed configuration of the default bridge network (JSON output)
-docker network create mynetwork    # creates a new user-defined bridge network called "mynetwork"
+Namespaces isolate what a process can see and access.
 
-Port Mapping
+| Namespace | Purpose |
+|---|---|
+| PID | Isolates process IDs |
+| NET | Isolates network interfaces and routing |
+| MNT | Isolates filesystem mount points |
+| UTS | Isolates hostname and domain name |
+| IPC | Isolates inter-process communication |
+| USER | Isolates user and group IDs |
+| CGROUP | Isolates the visible cgroup hierarchy |
+| TIME | Isolates certain system clocks |
 
-docker run -p 8080:80 nginx   # maps host port 8080 → container port 80 (nginx becomes accessible via localhost:8080)
+### Inspect Namespaces
 
-So when you open:
+    lsns
 
-http://localhost:8080
+    ls -l /proc/PID/ns
 
-👉 you are actually hitting nginx inside the container on port 80.
+### Key Principle
 
-8. Docker Storage & Persistence
+Namespaces control what a container can see.
 
-Volumes
+Containers are isolated processes, not miniature virtual machines.
 
-docker volume create data_volume        # creates a named persistent volume managed by Docker
-docker volume ls                        # lists all Docker volumes on the system
-docker volume inspect data_volume       # shows detailed metadata about a specific volume
+---
 
-Run with Volume (Persistence)
-docker run -v data_volume:/var/lib/mysql mysql
+## 7. Linux Control Groups - cgroups
 
-👉 Mounts a Docker-managed volume into the container
+Control groups manage, limit, and account for process resource usage.
 
-🧠 Meaning:
-data_volume → persistent storage managed by Docker
-/var/lib/mysql → where MySQL stores its data inside the container
+### Resources Managed
 
-👉 Result: data survives container deletion. It is used in prod
+- CPU.
+- Memory.
+- Block I/O.
+- Process count.
+- CPU placement.
 
-Bind Mount (Host Path)
+### cgroups v1 vs v2
 
-docker run -v /host/data:/container/data nginx
+- **cgroups v1:** Uses multiple resource controller hierarchies.
+- **cgroups v2:** Uses a unified hierarchy with improved resource management.
 
-🧠 Meaning:
+### Inspect cgroups
 
-/host/data → real folder on your Mac/Linux
-/container/data → folder inside container
+    stat -fc %T /sys/fs/cgroup
 
-👉 This directly links host filesystem ↔ container
+    cat /proc/self/cgroup
 
-📦 Volumes
+    systemd-cgls
 
-“Docker-managed persistent disk”
+    systemd-cgtop
 
-🧷 Bind mounts
+### Key Difference
 
-“Shared folder between host and container”
+- Namespaces control what processes can see.
+- cgroups control and measure what resources processes can use.
 
+---
 
-SRE Insight
+## 8. Docker Storage Architecture
 
+Docker images contain read-only filesystem layers.
 
-Volumes persist even if containers are deleted.   # data is stored independently of container lifecycle
+Containers normally add a writable layer on top of the image.
 
-Used for:
+    Container Writable Layer
+    ------------------------
+    Application Image Layer
+    ------------------------
+    Dependencies Layer
+    ------------------------
+    Base Image Layer
 
-Databases        # persistent storage for structured data (e.g., PostgreSQL, MySQL)
-Logs             # durable log storage for debugging and auditing
-Stateful systems  # any workload that must keep state across restarts (e.g., queues, caches)
+### Concepts
 
+- **Union Filesystem:** Combines multiple filesystem layers into one visible filesystem.
+- **OverlayFS:** Linux filesystem technology commonly used for container image layering.
+- **Copy-on-Write:** Copies a file into the writable layer when it needs to be modified.
+- **Writable Layer:** Stores filesystem changes made inside a container.
+- **Storage Driver:** Manages image layers and container writable layers in classic Docker storage configurations.
 
-9. Resource Management
+### Inspect Storage Configuration
 
-docker run --cpus=1 nginx        # limits the container to use at most 1 CPU core
-docker run --memory=512m nginx   # limits the container to 512 MB of RAM
+    docker info
 
-Why it matters
+    docker info --format '{{.Driver}}'
 
-Prevents:
+    docker system df -v
 
-| Resource | Risk without limits      |
-| -------- | ------------------------ |
-| CPU      | latency spikes, slowdown |
-| Memory   | crashes (OOMKilled)      |
-| Disk/IO  | system-wide lag          |
+Modern Docker installations may use the containerd image store and snapshotters.
 
+Container writable layers should not be used for important persistent data.
 
+---
 
-10. Logging & Observability
+## 9. Installing and Verifying Docker
 
-docker logs container        # shows the container’s stdout/stderr output (application logs)
-docker logs -f container     # follows logs in real time (like tail -f)
-docker stats                 # live CPU, memory, network, and IO usage per container
-docker events                # real-time stream of Docker daemon events (start/stop/create/kill, etc.)
+Use the official Docker installation instructions for the operating system.
 
+### Verify Installation
 
-11. Docker Compose (Multi-Service Systems)
+    docker version
 
-Docker Compose lets you define and run multiple containers as a single application.
+    docker info
 
-Example:
+    docker run --rm hello-world
 
-services:
-  app:
-    image: nginx
-    ports:
-      - "8080:80"
+### Docker Service on Linux
 
-  redis:
-    image: redis:7
+    sudo systemctl status docker
 
-docker compose up -d        # start all services in background
-docker compose down         # stop and remove containers, network, etc.
-docker compose ps           # list running compose services
-docker compose logs         # view logs from all services
-docker compose up -d --build # rebuild images and start services
+    sudo systemctl start docker
 
+    sudo systemctl enable docker
 
+### Docker Daemon Logs
 
-12. Production Best Practices
+    sudo journalctl -u docker -n 100
 
-docker run --restart unless-stopped nginx
-# keeps the container running unless it is explicitly stopped (auto-restarts on crash or reboot)
+    sudo journalctl -u docker -f
 
-Never use latest tag
-nginx:latest   ❌
-nginx:1.25     ✅
+### Docker Desktop
 
-Define resource limits
-with --cpus and --memory
+Docker Desktop normally runs Linux containers inside a Linux virtual machine on macOS and Windows.
 
-Always use restart policies
---restart unless-stopped
-| Policy         | Meaning                         |
-| -------------- | ------------------------------- |
-| no             | never restart                   |
-| on-failure     | restart only if crash           |
-| always         | always restart                  |
-| unless-stopped | restart unless manually stopped |
+Docker networking and filesystem behavior may differ from native Linux.
 
+---
 
+## 10. Essential Docker Commands
 
-Healthchecks
-HEALTHCHECK CMD curl -f http://localhost || exit 1
+### General Commands
 
-States:
-starting
-healthy
-unhealthy
+    docker version
+    docker info
+    docker help
 
-13. Troubleshooting Runbooks
+### Images
 
-Container not starting
+    docker search nginx
+    docker pull nginx
+    docker images
+    docker image ls
+    docker image inspect nginx
+    docker history nginx
 
-docker logs container
-# shows application output (stdout/stderr) to diagnose startup crashes or errors
+### Containers
 
-docker inspect container
-# returns full container metadata (config, state, network, mounts, env vars)
+    docker ps
+    docker ps -a
+    docker container ls
+    docker container ls -a
 
-High CPU / Memory
-docker stats
+### Container Details
 
-Port issues
-ss -tulnp
-docker ps
+    docker inspect container
+    docker logs container
+    docker stats
+    docker top container
+    docker port container
 
+---
 
-Disk full
-docker system df
-docker system prune -a # to clean up
+## 11. Running Containers
 
-Removes:
+### Run a Container
 
-stopped containers
-unused images
-build cache
+    docker run nginx
 
-DNS issues
-docker exec container cat /etc/resolv.conf #checks internal DNS config
+### Detached Mode
 
-14. Real Production Incidents
+    docker run -d nginx
 
-CrashLoop Container
+### Interactive Container
 
-Cause:
+    docker run -it ubuntu bash
 
-bad config
-missing environment variables
-app exits immediately after start
+### Detached Interactive Container
 
-🔍 How to debug
+    docker run -itd --name ubuntu-lab ubuntu bash
 
-docker logs container
-docker inspect container
+### Assign a Container Name
 
-🔧 Fix
+    docker run -d --name web nginx
 
-correct config/env vars
-rollback to previous stable image
-fix startup command
----------------
-Memory Crash (OOMKilled)
+### Automatically Remove After Exit
 
-Cause
+    docker run --rm alpine echo "Hello SRE"
 
-memory leak
-no memory limits defined
+### Publish a Port
 
-Fix
+    docker run -d --name web -p 8080:80 nginx
 
-increase memory limit
-fix memory leak in application
----------------
+### Common Flags
 
-Network Failure
+| Flag | Purpose |
+|---|---|
+| -d | Run in background |
+| -i | Keep standard input open |
+| -t | Allocate a pseudo-terminal |
+| --name | Assign a container name |
+| --rm | Remove container after exit |
+| -p | Publish container ports |
+| -e | Set environment variables |
+| -v | Mount storage |
+| --mount | Explicitly configure a mount |
+| --network | Connect to a network |
+| --user | Specify runtime user |
+| --entrypoint | Override image entrypoint |
+| --restart | Configure restart policy |
 
-Cause:
-- DNS misconfiguration
-- firewall / security rules blocking traffic
+docker run creates and starts a new container.
 
-Fix:
-- inspect container networking (docker network inspect / docker exec)
-- verify DNS resolution (resolv.conf, ping service names)
+---
 
-15. Docker Exec & Runtime Debugging
+## 12. Container Lifecycle
 
-docker exec -it container sh
-# opens an interactive shell inside the running container (minimal environments usually use sh)
+    Created --> Running --> Exited
+                   |
+                 Paused
+                   |
+                 Running
 
-docker exec -it container bash
-# opens a Bash shell inside the container (only works if bash is installed in the image)
+A stopped container can be started again or removed.
 
-docker exec container ls
-# runs a single command inside the container without opening an interactive session
+### Management Commands
 
-Environment variables
-Print variables inside container
-printenv
+    docker create --name web nginx
+    docker start web
+    docker stop web
+    docker restart web
+    docker pause web
+    docker unpause web
+    docker kill web
+    docker rm web
 
-👉 shows all environment variables available at runtime
+### Concepts
 
-Set variables at runtime
-docker run -e USERNAME=admin nginx
+- **create:** Creates a container without starting it.
+- **start:** Starts an existing container.
+- **stop:** Requests graceful termination before forcing termination.
+- **restart:** Stops and starts an existing container.
+- **pause:** Suspends container processes.
+- **unpause:** Resumes suspended processes.
+- **kill:** Sends a signal, SIGKILL by default.
+- **rm:** Removes a container.
 
-🧠 Meaning
--e injects environment variables into the container process
-used for configuration without rebuilding images
+### Force Removal
 
-Push image to registry
-docker push localhost:5000/my-image
+    docker rm -f web
 
-🧠 Important requirement
+Force removal can terminate a running container without graceful shutdown.
 
-Before pushing, image must be tagged correctly:
+---
 
-docker tag my-image localhost:5000/my-image # localhost:5000 for local registry. my-image for repo inside registry
+## 13. Docker Exec vs Attach
 
+### Execute an Interactive Shell
 
+    docker exec -it web bash
 
+    docker exec -it web sh
 
+### Execute a Single Command
 
+    docker exec web hostname
 
+    docker exec web ls -la /etc
 
+### Execute as Root
 
+    docker exec -u 0 -it web sh
+
+### Attach to Main Process
+
+    docker attach web
+
+### Differences
+
+| Command | Purpose |
+|---|---|
+| docker exec | Starts an additional process inside a running container |
+| docker attach | Connects to the main container process streams |
+| docker run | Creates and starts a new container |
+| docker start | Starts an existing container |
+
+Use docker exec for controlled runtime inspection.
+
+Changes made through docker exec are not reproducible image changes.
+
+Minimal and distroless images may not contain a shell.
+
+---
+
+## 14. PID 1 and Container Processes
+
+A container normally stops when its main process exits.
+
+PID 1 is the first process inside the container's PID namespace.
+
+### Responsibilities
+
+- Handle termination signals.
+- Manage application shutdown.
+- Reap orphaned child processes when necessary.
+
+### Common Problem
+
+A shell wrapper may fail to forward signals correctly to the application.
+
+### Preferred Dockerfile Syntax
+
+    CMD ["python", "app.py"]
+
+### Less Desirable for Signal Handling
+
+    CMD python app.py
+
+### Use an Init Process
+
+    docker run --init nginx
+
+The --init flag adds a small init process to help forward signals and reap child processes.
+
+### Inspect Processes
+
+    docker top web
+
+    docker inspect --format '{{.State.Pid}}' web
+
+---
+
+## 15. Signals and Graceful Shutdown
+
+### Common Linux Signals
+
+| Signal | Purpose |
+|---|---|
+| SIGTERM | Requests graceful termination |
+| SIGKILL | Forces immediate termination |
+| SIGINT | Interrupts a process |
+| SIGHUP | Often used to reload configuration |
+| SIGSTOP | Suspends a process |
+
+### Graceful Stop
+
+    docker stop -t 30 web
+
+Docker sends the configured stop signal, normally SIGTERM, and waits before sending SIGKILL.
+
+### Send a Specific Signal
+
+    docker kill --signal=SIGHUP web
+
+### Dockerfile Stop Signal
+
+    STOPSIGNAL SIGTERM
+
+### SRE Principle
+
+Applications should handle termination signals and finish or safely interrupt active requests before exiting.
+
+---
+
+## 16. Container Exit Codes
+
+| Exit Code | Common Meaning |
+|---|---|
+| 0 | Successful completion |
+| 1 | General application failure |
+| 125 | Docker run or daemon-related failure |
+| 126 | Command cannot be invoked |
+| 127 | Command not found |
+| 137 | Commonly terminated by SIGKILL |
+| 139 | Commonly segmentation fault |
+| 143 | Commonly terminated by SIGTERM |
+
+### Inspect Exit Code
+
+    docker inspect \
+      --format '{{.State.ExitCode}}' web
+
+### Inspect OOM Status
+
+    docker inspect \
+      --format '{{.State.OOMKilled}}' web
+
+Exit code 137 does not automatically prove an out-of-memory condition.
+
+Always verify container state and host logs.
+
+---
+
+## 17. Docker Images
+
+A Docker image contains application code, dependencies, filesystem layers, and runtime metadata.
+
+### Pull Image
+
+    docker pull nginx:1.28
+
+### List Images
+
+    docker image ls
+
+### Inspect Image
+
+    docker image inspect nginx:1.28
+
+### Inspect Image History
+
+    docker history nginx:1.28
+
+### Tag Image
+
+    docker tag myapp:1.0 myrepo/myapp:1.0
+
+### Remove Image
+
+    docker image rm myapp:1.0
+
+### Important
+
+An image tag is a mutable reference.
+
+Image content is identified by its digest.
+
+---
+
+## 18. Image Tags vs Digests
+
+### Tag
+
+    nginx:1.28
+
+A tag is a readable reference that can point to different image content over time.
+
+### Digest
+
+    nginx@sha256:<image-digest>
+
+A digest identifies specific image or image-index content.
+
+### Inspect Repository Digests
+
+    docker image inspect nginx:1.28 \
+      --format '{{json .RepoDigests}}'
+
+### Pull by Digest
+
+    docker pull nginx@sha256:<image-digest>
+
+### Best Practices
+
+- Avoid relying on latest for production deployments.
+- Use approved version tags.
+- Pin digests when exact reproducibility is required.
+- Maintain a process for updating vulnerable dependencies.
+
+Pinning an image does not automatically make it secure.
+
+---
+
+## 19. Dockerfile Fundamentals
+
+A Dockerfile defines how a container image is built.
+
+### Example Dockerfile
+
+    FROM python:3.12-slim
+
+    WORKDIR /app
+
+    COPY requirements.txt .
+
+    RUN pip install --no-cache-dir -r requirements.txt
+
+    COPY . .
+
+    EXPOSE 8080
+
+    CMD ["python", "app.py"]
+
+### Main Instructions
+
+| Instruction | Purpose |
+|---|---|
+| FROM | Defines the base image or build stage |
+| WORKDIR | Sets the working directory |
+| RUN | Executes a command during image build |
+| COPY | Copies files into the image |
+| ADD | Copies files with additional supported behavior |
+| ENV | Defines environment variables |
+| ARG | Defines build-time variables |
+| EXPOSE | Documents intended container ports |
+| USER | Sets the default user |
+| CMD | Defines the default runtime command or arguments |
+| ENTRYPOINT | Defines the main runtime executable |
+| HEALTHCHECK | Defines a container health check |
+| VOLUME | Declares a mount point |
+| LABEL | Adds image metadata |
+| STOPSIGNAL | Defines the default stop signal |
+
+---
+
+## 20. RUN vs CMD vs ENTRYPOINT
+
+### RUN
+
+Executes commands while building the image.
+
+    RUN apt-get update && apt-get install -y curl
+
+### CMD
+
+Defines the default runtime command or arguments.
+
+    CMD ["python", "app.py"]
+
+### ENTRYPOINT
+
+Defines the primary executable.
+
+    ENTRYPOINT ["python"]
+
+    CMD ["app.py"]
+
+### Override CMD
+
+    docker run myapp other-script.py
+
+With the previous ENTRYPOINT, this executes:
+
+    python other-script.py
+
+### Override ENTRYPOINT
+
+    docker run --entrypoint /bin/sh -it myapp
+
+### Summary
+
+- RUN executes during image build.
+- CMD provides default runtime behavior.
+- ENTRYPOINT defines the primary runtime executable.
+
+---
+
+## 21. COPY vs ADD
+
+### COPY
+
+Copies files from the build context or another build stage.
+
+    COPY app.py /app/app.py
+
+### ADD
+
+Supports additional behavior such as local tar archive extraction and remote sources.
+
+    ADD application.tar.gz /app/
+
+### Best Practice
+
+Prefer COPY unless ADD provides functionality that is explicitly required.
+
+---
+
+## 22. ARG vs ENV
+
+### ARG
+
+Defines a build-time variable.
+
+    ARG APP_VERSION=1.0
+
+### Build with Argument
+
+    docker build \
+      --build-arg APP_VERSION=2.0 \
+      -t myapp:2.0 .
+
+### ENV
+
+Defines an environment variable available to subsequent build instructions and container runtime.
+
+    ENV APP_PORT=8080
+
+### Override at Runtime
+
+    docker run -e APP_PORT=9090 myapp
+
+### Difference
+
+- ARG is primarily used during image build.
+- ENV persists in the image configuration and is available at runtime.
+
+Never use ARG or ENV to embed sensitive build credentials.
+
+---
+
+## 23. Building Images
+
+### Build Image
+
+    docker build -t myapp:1.0 .
+
+### Specify Dockerfile
+
+    docker build -f Dockerfile.prod -t myapp:1.0 .
+
+### Build Without Cache
+
+    docker build --no-cache -t myapp:1.0 .
+
+### Check for Updated Base Image
+
+    docker build --pull -t myapp:1.0 .
+
+### Build Context
+
+The final dot represents the current directory as the build context.
+
+### Important
+
+--no-cache disables normal build cache reuse.
+
+--pull requests an updated base image when applicable.
+
+They solve different problems.
+
+---
+
+## 24. Docker Build Cache
+
+Docker reuses eligible build results to avoid repeating unnecessary operations.
+
+### Inefficient Example
+
+    COPY . .
+
+    RUN pip install -r requirements.txt
+
+Application changes can invalidate the dependency installation cache.
+
+### Better Example
+
+    COPY requirements.txt .
+
+    RUN pip install --no-cache-dir -r requirements.txt
+
+    COPY . .
+
+Dependencies can remain cached when only application code changes.
+
+### Best Practices
+
+- Place stable instructions before frequently changing instructions.
+- Copy dependency manifests before application code.
+- Keep the build context small.
+- Avoid unnecessary build steps.
+- Use BuildKit cache mounts when appropriate.
+
+---
+
+## 25. .dockerignore
+
+The .dockerignore file excludes unnecessary files from the build context.
+
+### Example
+
+    .git
+    .venv
+    __pycache__
+    *.pyc
+    node_modules
+    .env
+    *.pem
+    *.key
+    logs/
+    coverage/
+    .pytest_cache/
+
+### Benefits
+
+- Smaller build context.
+- Faster image builds.
+- Reduced cache invalidation.
+- Reduced accidental inclusion of sensitive files.
+
+A .dockerignore file is not a replacement for proper secrets management.
+
+---
+
+## 26. Multi-Stage Builds
+
+Multi-stage builds separate application compilation from the final runtime image.
+
+### Example
+
+    FROM golang:1.24 AS builder
+
+    WORKDIR /src
+
+    COPY go.mod go.sum ./
+
+    RUN go mod download
+
+    COPY . .
+
+    RUN CGO_ENABLED=0 go build -o /out/app .
+
+    FROM alpine:3.22
+
+    RUN addgroup -S app && adduser -S app -G app
+
+    COPY --from=builder /out/app /usr/local/bin/app
+
+    USER app
+
+    EXPOSE 8080
+
+    ENTRYPOINT ["/usr/local/bin/app"]
+
+### Benefits
+
+- Smaller final images.
+- Fewer unnecessary dependencies.
+- Reduced attack surface.
+- Faster image distribution.
+- Separation of build and runtime environments.
+
+The final image does not need to contain the compiler or build tools.
+
+---
+
+## 27. BuildKit and Buildx
+
+### BuildKit
+
+A modern build backend supporting efficient caching, parallel build execution, and secure build-time mounts.
+
+### Buildx
+
+A Docker CLI plugin providing advanced BuildKit functionality.
+
+### Commands
+
+    docker buildx version
+
+    docker buildx ls
+
+    docker buildx inspect
+
+    docker buildx build --load -t myapp:1.0 .
+
+### Build-Time Cache Mount
+
+    RUN --mount=type=cache,target=/root/.cache/pip \
+        pip install -r requirements.txt
+
+### Build-Time Secret Mount
+
+    RUN --mount=type=secret,id=token \
+        test -s /run/secrets/token
+
+### Pass Build Secret
+
+    docker build \
+      --secret id=token,src=./token.txt \
+      -t myapp:1.0 .
+
+Build secrets should not be copied into image layers or printed in build logs.
+
+---
+
+## 28. Multi-Architecture Images
+
+A multi-platform image can support different operating system and CPU architecture combinations.
+
+### Common Architectures
+
+- linux/amd64: Common x86-64 servers.
+- linux/arm64: ARM servers and Apple Silicon environments.
+
+### Build Multi-Platform Image
+
+    docker buildx build \
+      --platform linux/amd64,linux/arm64 \
+      -t registry.example.com/myapp:1.0 \
+      --push .
+
+### Inspect Image Platforms
+
+    docker buildx imagetools inspect nginx:1.28
+
+### Common Error
+
+    exec format error
+
+Possible causes include incompatible CPU architecture or an invalid executable format.
+
+Multi-platform builds may require emulation, native builders, or cross-compilation.
+
+---
+
+## 29. Base Image Selection
+
+### Common Base Images
+
+| Image Type | Characteristics |
+|---|---|
+| Ubuntu | Familiar general-purpose Linux environment |
+| Debian Slim | Reduced Debian userspace |
+| Alpine | Small musl-based Linux distribution |
+| Distroless | Minimal runtime dependencies, usually no shell |
+| Scratch | Empty base image |
+
+### Best Practices
+
+- Use trusted base images.
+- Select an image compatible with application dependencies.
+- Minimize unnecessary packages.
+- Scan images for vulnerabilities.
+- Rebuild images when security updates become available.
+
+The smallest image is not automatically the best image.
+
+Alpine's musl libc may introduce compatibility differences for applications expecting glibc.
+
+---
+
+## 30. Container Registries
+
+A registry stores and distributes container images.
+
+### Common Registries
+
+- Docker Hub.
+- Amazon Elastic Container Registry (ECR).
+- Google Artifact Registry.
+- Azure Container Registry (ACR).
+- IBM Cloud Container Registry (ICR).
+- GitHub Container Registry (GHCR).
+- Harbor.
+
+### Authenticate
+
+    docker login registry.example.com
+
+### Tag Image
+
+    docker tag myapp:1.0 \
+      registry.example.com/myteam/myapp:1.0
+
+### Push Image
+
+    docker push registry.example.com/myteam/myapp:1.0
+
+### Pull Image
+
+    docker pull registry.example.com/myteam/myapp:1.0
+
+### Logout
+
+    docker logout registry.example.com
+
+### Registry Security
+
+- Use HTTPS.
+- Use scoped credentials.
+- Protect authentication tokens.
+- Enable vulnerability scanning.
+- Configure retention policies.
+- Preserve approved rollback images.
+- Use immutable tags when supported.
+
+---
+
+## 31. Amazon ECR Integration
+
+Amazon ECR is a managed container image registry.
+
+### Authenticate
+
+    aws ecr get-login-password --region us-east-1 \
+      | docker login \
+        --username AWS \
+        --password-stdin \
+        ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com
+
+### Create Repository
+
+    aws ecr create-repository \
+      --repository-name myapp \
+      --region us-east-1
+
+### Tag Image
+
+    docker tag myapp:1.0 \
+      ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/myapp:1.0
+
+### Push Image
+
+    docker push \
+      ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/myapp:1.0
+
+### Important
+
+Replace ACCOUNT_ID with the actual AWS account ID.
+
+AWS CLI credentials and appropriate IAM permissions are required.
+
+---
+
+## 32. Docker Networking Architecture
+
+Docker uses Linux networking technologies to provide container connectivity.
+
+### Common Components
+
+- Network namespaces.
+- Virtual Ethernet pairs (veth).
+- Linux bridges.
+- Routing tables.
+- NAT.
+- Firewall rules.
+- Embedded DNS.
+
+### Bridge Network Architecture
+
+    External Network
+           |
+      Host Interface
+           |
+      NAT / Firewall
+           |
+      Docker Bridge
+       /         \
+     veth       veth
+       |          |
+    Container A  Container B
+
+Docker networking behavior depends on the network driver and host configuration.
+
+---
+
+## 33. Docker Network Drivers
+
+| Driver | Purpose |
+|---|---|
+| bridge | Connects containers through an isolated host-local network |
+| host | Shares the host network namespace on supported platforms |
+| none | Provides no external network connectivity |
+| overlay | Connects containers across multiple Docker hosts |
+| macvlan | Gives containers distinct MAC addresses on a network |
+| ipvlan | Connects containers using IP-based network isolation |
+
+### Bridge
+
+Common default networking mode for standalone Linux containers.
+
+### Host
+
+Removes normal network namespace isolation between the container and host.
+
+### None
+
+Provides an isolated network namespace, normally with only loopback connectivity.
+
+### Overlay
+
+Commonly used for multi-host Docker Swarm networking.
+
+### Macvlan
+
+Allows containers to appear as separate devices on a physical network.
+
+---
+
+## 34. Docker Network Commands
+
+### List Networks
+
+    docker network ls
+
+### Inspect Network
+
+    docker network inspect bridge
+
+### Create User-Defined Network
+
+    docker network create app-network
+
+### Create Network with Specific Subnet
+
+    docker network create \
+      --subnet 172.30.0.0/24 \
+      app-network
+
+### Connect Container
+
+    docker network connect app-network web
+
+### Disconnect Container
+
+    docker network disconnect app-network web
+
+### Remove Network
+
+    docker network rm app-network
+
+### Run Container on Network
+
+    docker run -d \
+      --name web \
+      --network app-network \
+      nginx
+
+Choose subnets that do not overlap existing host, VPN, or cloud networks.
+
+---
+
+## 35. Docker DNS and Service Discovery
+
+Containers connected to a user-defined bridge network can resolve each other by container name or network alias.
+
+### Example
+
+    docker network create app-network
+
+    docker run -d \
+      --name web \
+      --network app-network \
+      nginx
+
+    docker run --rm \
+      --network app-network \
+      busybox wget -qO- http://web
+
+### Inspect DNS Configuration
+
+    docker exec web cat /etc/resolv.conf
+
+### Docker Embedded DNS
+
+User-defined Docker networks commonly use:
+
+    127.0.0.11
+
+### Important
+
+- User-defined bridge networks provide automatic container name resolution.
+- The default bridge network does not provide the same automatic name resolution behavior.
+- Container IP addresses may change when containers are recreated.
+- Prefer service names instead of hardcoded container IP addresses.
+
+---
+
+## 36. Port Publishing
+
+Port publishing exposes container ports through the Docker host.
+
+### Syntax
+
+    -p HOST_PORT:CONTAINER_PORT
+
+### Example
+
+    docker run -d -p 8080:80 nginx
+
+    Host:8080 --> Container:80
+
+### Bind Only to Localhost
+
+    docker run -d \
+      -p 127.0.0.1:8080:80 \
+      nginx
+
+### Publish UDP Port
+
+    docker run -p 5353:53/udp dns-image
+
+### Publish All Exposed Ports Automatically
+
+    docker run -d -P nginx
+
+### Inspect Published Ports
+
+    docker port web
+
+    docker ps
+
+### Important
+
+Publishing without a specific host address normally binds to all available host addresses.
+
+Firewall rules and host configuration determine actual external accessibility.
+
+---
+
+## 37. EXPOSE vs Publish
+
+### EXPOSE
+
+Documents the intended container port.
+
+    EXPOSE 8080
+
+It does not publish the port to the host.
+
+### Publish
+
+Creates host-to-container port accessibility.
+
+    docker run -p 8080:8080 myapp
+
+### Key Principle
+
+EXPOSE is image metadata.
+
+-p configures runtime port publishing.
+
+---
+
+## 38. Docker Networking Troubleshooting
+
+### Inspect Container Network
+
+    docker inspect web
+
+### Inspect Docker Network
+
+    docker network inspect app-network
+
+### Check Published Ports
+
+    docker port web
+
+### Check Host Listening Sockets
+
+    sudo ss -tulnp
+
+### Test Application
+
+    curl -v http://localhost:8080
+
+### Check DNS
+
+    docker exec web cat /etc/resolv.conf
+
+### Debug from Another Container
+
+    docker run --rm -it \
+      --network app-network \
+      nicolaka/netshoot
+
+### Useful Commands Inside Debug Container
+
+    ip addr
+    ip route
+    dig web
+    curl -v http://web
+    nc -vz web 80
+    ss -tuln
+
+### Important
+
+Use approved debugging images in production.
+
+Docker port publishing may use NAT rules without a corresponding userspace listening socket.
+
+---
+
+## 39. Docker Storage Types
+
+Docker supports multiple storage mount types.
+
+| Type | Purpose |
+|---|---|
+| Named volume | Docker-managed persistent storage |
+| Anonymous volume | Docker-managed volume with generated name |
+| Bind mount | Mounts a host filesystem path |
+| tmpfs | Temporary memory-backed filesystem |
+| Writable layer | Container-local filesystem changes |
+
+### Key Principle
+
+Important persistent data should not depend on the container writable layer.
+
+---
+
+## 40. Docker Volumes
+
+Volumes store data independently of the normal container lifecycle.
+
+### Create Volume
+
+    docker volume create mysql-data
+
+### List Volumes
+
+    docker volume ls
+
+### Inspect Volume
+
+    docker volume inspect mysql-data
+
+### Mount Named Volume
+
+    docker run -d \
+      --name mysql \
+      --env-file mysql.env \
+      --mount type=volume,src=mysql-data,dst=/var/lib/mysql \
+      mysql:8.4
+
+The mysql.env file must contain appropriate initialization settings.
+
+Use secure secret injection instead of plaintext credentials for production.
+
+### Short Syntax
+
+    docker run -v mysql-data:/var/lib/mysql mysql:8.4
+
+This demonstrates mount syntax; MySQL initialization also requires authentication configuration.
+
+### Remove Volume
+
+    docker volume rm mysql-data
+
+Removing a volume can permanently delete its stored data.
+
+---
+
+## 41. Bind Mounts
+
+Bind mounts expose a host filesystem path inside a container.
+
+### Example
+
+    docker run -d \
+      --mount type=bind,src=/srv/website,dst=/usr/share/nginx/html,readonly \
+      nginx
+
+### Short Syntax
+
+    docker run -d \
+      -v /srv/website:/usr/share/nginx/html:ro \
+      nginx
+
+### Use Cases
+
+- Configuration files.
+- Local development.
+- Host-level monitoring.
+- Application data managed outside Docker.
+
+### Important
+
+- Host paths belong to the Docker daemon host.
+- Bind mounts can expose sensitive host files.
+- Read-only mounts reduce accidental modifications.
+- Mounting over an existing directory hides its original contents.
+
+---
+
+## 42. tmpfs Mounts
+
+A tmpfs mount provides temporary memory-backed storage.
+
+### Example
+
+    docker run -d \
+      --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+      nginx
+
+### Use Cases
+
+- Temporary files.
+- Runtime working directories.
+- Non-persistent sensitive data.
+
+### Important
+
+- Data is not persistent.
+- Memory consumption must be considered.
+- tmpfs pages may be written to swap depending on host configuration.
+
+---
+
+## 43. --mount vs -v
+
+### --mount
+
+    --mount type=bind,src=/srv/data,dst=/data,readonly
+
+Explicit and easier to understand.
+
+### -v
+
+    -v /srv/data:/data:ro
+
+Shorter syntax.
+
+### Important Difference
+
+For bind mounts, --mount normally fails if the source path does not exist.
+
+The -v syntax may create a missing source directory automatically.
+
+Prefer --mount for explicit production configuration.
+
+---
+
+## 44. Volume Backup and Restore
+
+### Backup Named Volume
+
+    docker run --rm \
+      --mount type=volume,src=app-data,dst=/data,readonly \
+      --mount type=bind,src="$(pwd)",dst=/backup \
+      alpine \
+      tar -czf /backup/app-data.tar.gz -C /data .
+
+### Restore into a New Volume
+
+    docker volume create app-data-restored
+
+    docker run --rm \
+      --mount type=volume,src=app-data-restored,dst=/data \
+      --mount type=bind,src="$(pwd)",dst=/backup,readonly \
+      alpine \
+      tar -xzf /backup/app-data.tar.gz -C /data
+
+### Database Considerations
+
+Filesystem backups of active databases may be inconsistent.
+
+Use database-native backup tools, application quiescing, or supported consistent snapshot mechanisms.
+
+Always test restoration.
+
+A volume is not a backup.
+
+---
+
+## 45. Environment Variables
+
+Environment variables provide runtime application configuration.
+
+### Set Variable
+
+    docker run -e APP_ENV=production myapp
+
+### Multiple Variables
+
+    docker run \
+      -e APP_ENV=production \
+      -e APP_PORT=8080 \
+      myapp
+
+### Environment File
+
+    docker run --env-file app.env myapp
+
+### Inspect Runtime Environment
+
+    docker exec web printenv
+
+### Important
+
+Environment variables may be visible through container inspection and process environments.
+
+Do not treat environment variables as a secure secrets manager.
+
+Avoid printing sensitive variables in production logs.
+
+---
+
+## 46. Docker Resource Management
+
+Docker uses cgroups to control container resource consumption.
+
+### CPU Limit
+
+    docker run --cpus=1 nginx
+
+Limits CPU time to approximately one CPU worth of execution.
+
+### Memory Limit
+
+    docker run --memory=512m nginx
+
+### Combined Limits
+
+    docker run \
+      --cpus=1 \
+      --memory=512m \
+      nginx
+
+### Process Limit
+
+    docker run --pids-limit=200 nginx
+
+### File Descriptor Limit
+
+    docker run \
+      --ulimit nofile=65536:65536 \
+      nginx
+
+### Why Resource Limits Matter
+
+- Prevent excessive resource consumption.
+- Reduce noisy-neighbor impact.
+- Protect host stability.
+- Improve workload predictability.
+
+Resource limits must be based on actual workload requirements.
+
+---
+
+## 47. CPU Management
+
+### CPU Quota
+
+    docker run --cpus=0.5 nginx
+
+Limits CPU time to approximately half of one CPU.
+
+### CPU Shares
+
+    docker run --cpu-shares=512 nginx
+
+Defines relative CPU scheduling weight under contention.
+
+### CPU Affinity
+
+    docker run --cpuset-cpus="0,1" nginx
+
+Restricts execution to selected logical CPUs.
+
+### CPU Throttling
+
+CPU throttling occurs when a container consumes its configured CPU quota before the scheduling period ends.
+
+### Symptoms
+
+- Increased application latency.
+- Reduced throughput.
+- Slow request processing.
+- Timeouts despite available host CPU capacity.
+
+### Important
+
+CPU shares are relative weights, not guaranteed CPU reservations.
+
+---
+
+## 48. Memory Management
+
+### Hard Memory Limit
+
+    docker run --memory=512m nginx
+
+### Soft Memory Reservation
+
+    docker run \
+      --memory=512m \
+      --memory-reservation=256m \
+      nginx
+
+### Disable Additional Swap Allowance
+
+    docker run \
+      --memory=512m \
+      --memory-swap=512m \
+      nginx
+
+### Concepts
+
+- **Memory Limit:** Maximum configured memory usage.
+- **Memory Reservation:** Soft memory threshold used under contention.
+- **Swap:** Disk-backed memory extension.
+- **RSS:** Resident memory associated with a process.
+- **Page Cache:** Memory used to cache filesystem data.
+- **OOM Killer:** Kernel mechanism that terminates processes during memory exhaustion.
+
+### Important
+
+Memory reservation is not a guaranteed allocation of physical RAM.
+
+Memory limits and swap behavior depend on host kernel support.
+
+---
+
+## 49. OOMKilled Troubleshooting
+
+OOM means Out of Memory.
+
+A container process may be terminated when its memory cgroup or the host experiences memory exhaustion.
+
+### Inspect Container
+
+    docker inspect \
+      --format '{{.State.OOMKilled}}' web
+
+### Inspect Exit Code
+
+    docker inspect \
+      --format '{{.State.ExitCode}}' web
+
+### Check Container Resources
+
+    docker stats --no-stream
+
+### Check Host Memory
+
+    free -h
+
+    vmstat 1
+
+### Check Kernel Logs
+
+    sudo journalctl -k | grep -iE 'oom|out of memory|killed process'
+
+### Common Causes
+
+- Application memory leaks.
+- Insufficient memory limits.
+- Unexpected workload growth.
+- Excessive caching.
+- Host memory exhaustion.
+- Unbounded concurrency.
+
+### Resolution
+
+Identify memory growth, tune application behavior, and adjust limits based on measured requirements.
+
+Increasing the memory limit without investigating the cause may only delay the next failure.
+
+---
+
+## 50. Docker Stats
+
+Displays live container resource statistics.
+
+    docker stats
+
+    docker stats --no-stream
+
+    docker stats web
+
+### Metrics
+
+- CPU percentage.
+- Memory usage.
+- Memory limit.
+- Network I/O.
+- Block I/O.
+- Process count.
+
+### Important
+
+CPU usage may exceed 100% when a container uses multiple logical CPUs.
+
+Network and block I/O values are cumulative counters, not necessarily current transfer rates.
+
+---
+
+## 51. Docker Health Checks
+
+Health checks determine whether a running container is functioning as expected.
+
+### Dockerfile Example
+
+    HEALTHCHECK --interval=30s \
+      --timeout=5s \
+      --start-period=20s \
+      --retries=3 \
+      CMD curl -fsS http://localhost:8080/health || exit 1
+
+The image must contain curl or another suitable health check executable.
+
+### Health States
+
+- **starting:** Initial health evaluation.
+- **healthy:** Health checks are succeeding.
+- **unhealthy:** Repeated health checks have failed.
+
+### Inspect Health
+
+    docker inspect \
+      --format '{{json .State.Health}}' web
+
+### Important
+
+Docker standalone does not automatically restart a container merely because it becomes unhealthy.
+
+Health status and process lifecycle are separate concepts.
+
+---
+
+## 52. Restart Policies
+
+Restart policies control automatic container restarts.
+
+### Example
+
+    docker run -d \
+      --restart unless-stopped \
+      nginx
+
+### Policies
+
+| Policy | Behavior |
+|---|---|
+| no | No automatic restart |
+| on-failure | Restarts after a non-zero exit |
+| on-failure:3 | Limits failure restart attempts |
+| always | Restarts after exit, subject to manual-stop behavior |
+| unless-stopped | Restarts unless explicitly stopped |
+
+### Update Existing Container
+
+    docker update \
+      --restart unless-stopped \
+      web
+
+### Inspect Restart Count
+
+    docker inspect \
+      --format '{{.RestartCount}}' web
+
+### Important
+
+Restart policies are not a substitute for root cause analysis.
+
+A repeatedly restarting container may have an application, configuration, dependency, or resource problem.
+
+---
+
+## 53. Docker Logging
+
+Containers should generally write application logs to stdout and stderr.
+
+### View Logs
+
+    docker logs web
+
+### Follow Logs
+
+    docker logs -f web
+
+### Last 100 Lines
+
+    docker logs --tail 100 web
+
+### Logs from Last 30 Minutes
+
+    docker logs --since 30m web
+
+### Include Timestamps
+
+    docker logs --timestamps web
+
+### Inspect Logging Driver
+
+    docker inspect \
+      --format '{{.HostConfig.LogConfig.Type}}' web
+
+### Important
+
+docker logs depends on logging driver support and configuration.
+
+Applications writing only to internal files may not appear in docker logs.
+
+---
+
+## 54. Docker Logging Drivers
+
+Logging drivers control how container logs are collected and stored.
+
+### Common Drivers
+
+- json-file.
+- local.
+- journald.
+- syslog.
+- fluentd.
+- awslogs.
+- gelf.
+- splunk.
+- none.
+
+### Configure Log Rotation
+
+    docker run -d \
+      --log-driver json-file \
+      --log-opt max-size=10m \
+      --log-opt max-file=3 \
+      nginx
+
+### Docker Daemon Configuration
+
+File: /etc/docker/daemon.json
+
+    {
+      "log-driver": "local"
+    }
+
+### Important
+
+Unbounded container logs can exhaust host disk space.
+
+Changing daemon logging defaults generally affects newly created containers.
+
+Existing containers may need to be recreated.
+
+---
+
+## 55. Docker Events
+
+Docker events provide real-time information about Docker resource activity.
+
+### View Events
+
+    docker events
+
+### Recent Events
+
+    docker events --since 30m
+
+### Filter Container Events
+
+    docker events --filter type=container
+
+### Filter Specific Container
+
+    docker events --filter container=web
+
+### Common Events
+
+- create.
+- start.
+- stop.
+- die.
+- kill.
+- restart.
+- destroy.
+- oom.
+- health_status.
+
+Docker events are useful for incident correlation but should not be treated as a durable audit log.
+
+---
+
+## 56. Docker Compose Fundamentals
+
+Docker Compose defines and runs multi-container applications using YAML.
+
+### Core Concepts
+
+- **Service:** Definition of an application component.
+- **Network:** Connectivity between services.
+- **Volume:** Persistent or shared storage.
+- **Project:** Logical group of Compose resources.
+- **Profile:** Optional group of services.
+- **Dependency:** Relationship between services.
+
+### Example compose.yaml
+
+    services:
+      web:
+        image: nginx:1.28
+        ports:
+          - "127.0.0.1:8080:80"
+        restart: unless-stopped
+
+      redis:
+        image: redis:7
+        volumes:
+          - redis-data:/data
+
+    volumes:
+      redis-data:
+
+Compose automatically creates a project network unless configured otherwise.
+
+Services can normally communicate using their service names.
+
+---
+
+## 57. Docker Compose Commands
+
+### Start Services
+
+    docker compose up
+
+### Start in Background
+
+    docker compose up -d
+
+### Build and Start
+
+    docker compose up -d --build
+
+### List Services
+
+    docker compose ps
+
+### View Logs
+
+    docker compose logs
+
+    docker compose logs -f web
+
+### Execute Command
+
+    docker compose exec web sh
+
+### Restart Service
+
+    docker compose restart web
+
+### Stop Services
+
+    docker compose stop
+
+### Remove Project Containers and Networks
+
+    docker compose down
+
+### Validate Configuration
+
+    docker compose config
+
+### Pull Images
+
+    docker compose pull
+
+### Scale Service
+
+    docker compose up -d --scale worker=3
+
+Scaling services with fixed host ports or fixed container names may cause conflicts.
+
+---
+
+## 58. Docker Compose Storage and Networks
+
+### Example
+
+    services:
+      app:
+        image: myapp:1.0
+        networks:
+          - frontend
+          - backend
+
+      database:
+        image: postgres:17
+        environment:
+          POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+        secrets:
+          - db_password
+        volumes:
+          - database-data:/var/lib/postgresql/data
+        networks:
+          - backend
+
+    networks:
+      frontend:
+      backend:
+        internal: true
+
+    volumes:
+      database-data:
+
+    secrets:
+      db_password:
+        file: ./secrets/db_password.txt
+
+### Important
+
+The secret file must exist before execution.
+
+Local Compose secrets provide controlled file-based delivery but do not automatically encrypt the source file at rest.
+
+Do not publish database ports unless external access is required.
+
+---
+
+## 59. Docker Compose Health Checks and Dependencies
+
+### Example
+
+    services:
+      redis:
+        image: redis:7
+        healthcheck:
+          test: ["CMD", "redis-cli", "ping"]
+          interval: 10s
+          timeout: 3s
+          retries: 5
+
+      app:
+        image: myapp:1.0
+        depends_on:
+          redis:
+            condition: service_healthy
+
+### Important
+
+Basic depends_on controls startup order.
+
+service_healthy allows Compose to wait for a dependency health check.
+
+Applications should still handle dependency failures and reconnect at runtime.
+
+---
+
+## 60. Docker Compose Resource Limits
+
+### Example
+
+    services:
+      web:
+        image: nginx:1.28
+        cpus: 1.0
+        mem_limit: 512m
+        pids_limit: 200
+        restart: unless-stopped
+
+### Verify Applied Configuration
+
+    docker compose config
+
+    docker compose ps
+
+    docker inspect CONTAINER
+
+Compose resource configuration must be supported by the execution platform.
+
+Always verify the actual runtime limits.
+
+---
+
+## 61. Docker Compose Production Considerations
+
+Docker Compose is useful for development, testing, and suitable single-host deployments.
+
+### Limitations
+
+- No built-in multi-host scheduling in standalone Compose.
+- No automatic cluster-level failover.
+- Limited native rolling deployment capabilities.
+- Host failure can affect the entire application.
+- Scaling and availability require additional architecture.
+
+### Important Command
+
+    docker compose down -v
+
+This can remove project volumes and permanently delete persistent data.
+
+Do not use it casually in production.
+
+---
+
+## 62. Container Security Fundamentals
+
+Containers share the host kernel and require defense in depth.
+
+### Main Security Controls
+
+- Non-root users.
+- Linux capabilities.
+- Seccomp.
+- AppArmor.
+- SELinux.
+- Read-only filesystems.
+- User namespaces.
+- Rootless Docker.
+- Resource limits.
+- Network isolation.
+- Trusted container images.
+- Secrets management.
+- Host security updates.
+
+Container isolation is not an absolute security boundary.
+
+---
+
+## 63. Running Containers as Non-Root
+
+### Dockerfile Example
+
+    FROM python:3.12-slim
+
+    RUN groupadd -g 10001 app \
+      && useradd -u 10001 -g app -M app
+
+    WORKDIR /app
+
+    COPY requirements.txt .
+
+    RUN pip install --no-cache-dir -r requirements.txt
+
+    COPY --chown=10001:10001 . .
+
+    USER 10001:10001
+
+    CMD ["python", "app.py"]
+
+### Override Runtime User
+
+    docker run --user 10001:10001 myapp
+
+### Verify User
+
+    docker exec web id
+
+### Important
+
+Running as non-root reduces the impact of application compromise.
+
+Ensure application directories have appropriate permissions.
+
+---
+
+## 64. Linux Capabilities
+
+Capabilities divide traditional root privileges into smaller permissions.
+
+### Common Capabilities
+
+| Capability | Purpose |
+|---|---|
+| NET_BIND_SERVICE | Bind privileged network ports where required |
+| NET_ADMIN | Perform network administration |
+| SYS_ADMIN | Perform broad administrative operations |
+| SYS_PTRACE | Inspect or trace other processes |
+| CHOWN | Change file ownership |
+| DAC_OVERRIDE | Bypass discretionary file permissions |
+| KILL | Bypass certain signal permission checks |
+
+### Drop All Capabilities
+
+    docker run --cap-drop ALL myapp
+
+### Add Required Capability
+
+    docker run \
+      --cap-drop ALL \
+      --cap-add NET_BIND_SERVICE \
+      myapp
+
+### Important
+
+Grant only capabilities required by the application.
+
+SYS_ADMIN is particularly powerful and should normally be avoided.
+
+---
+
+## 65. Privileged Containers
+
+### Example
+
+    docker run --privileged myapp
+
+Privileged mode grants broad host-related permissions and disables or relaxes important isolation controls.
+
+### Risks
+
+- Increased container escape impact.
+- Broad device access.
+- Reduced security isolation.
+- Potential host compromise.
+
+Avoid privileged containers unless a specific, approved requirement exists.
+
+Prefer narrowly scoped capabilities and device access.
+
+---
+
+## 66. Seccomp, AppArmor and SELinux
+
+### Seccomp
+
+Restricts which Linux system calls a process can execute.
+
+### AppArmor
+
+Enforces security profiles that restrict application access to system resources.
+
+### SELinux
+
+Uses mandatory access control policies to restrict process and resource interactions.
+
+### Differences
+
+- Seccomp controls system calls.
+- AppArmor controls access through application profiles.
+- SELinux controls access through labels and security policies.
+
+### Inspect Security Options
+
+    docker info --format '{{json .SecurityOptions}}'
+
+### Inspect Container Configuration
+
+    docker inspect \
+      --format '{{json .HostConfig.SecurityOpt}}' web
+
+Avoid disabling security profiles merely to bypass application errors.
+
+---
+
+## 67. Read-Only Containers
+
+A read-only root filesystem prevents normal writes to the container root filesystem.
+
+### Example
+
+    docker run \
+      --read-only \
+      --tmpfs /tmp \
+      --security-opt no-new-privileges=true \
+      myapp
+
+### Benefits
+
+- Reduces unauthorized filesystem modifications.
+- Encourages immutable application design.
+- Limits some post-compromise actions.
+
+### Important
+
+Writable volumes and tmpfs mounts remain writable according to their configuration.
+
+Applications may require specific writable directories.
+
+---
+
+## 68. Rootless Docker and User Namespaces
+
+### Rootless Docker
+
+Runs the Docker daemon and containers without requiring root privileges for the daemon.
+
+### User Namespace Remapping
+
+Maps container user IDs to different host user IDs.
+
+### Difference
+
+- Non-root container: Application runs as a non-root user.
+- User namespace remapping: Container identities are mapped to different host identities.
+- Rootless Docker: The daemon itself runs without root privileges.
+
+These mechanisms reduce risk but have compatibility and operational limitations.
+
+---
+
+## 69. Docker Socket Security
+
+The Docker socket allows communication with the Docker daemon.
+
+    /var/run/docker.sock
+
+### Dangerous Mount
+
+    -v /var/run/docker.sock:/var/run/docker.sock
+
+A container with access to a rootful Docker socket can potentially control the host.
+
+Mounting the socket as read-only does not make Docker API operations read-only.
+
+### Best Practices
+
+- Avoid exposing the Docker socket.
+- Restrict Docker group membership.
+- Use scoped and authenticated access.
+- Prefer isolated build workers.
+- Avoid unauthenticated remote Docker APIs.
+
+---
+
+## 70. Container Secrets Management
+
+Secrets should not be embedded in Dockerfiles or container images.
+
+### Avoid
+
+- Hardcoded passwords.
+- Tokens in Dockerfile ENV instructions.
+- Secrets in build arguments.
+- Credentials committed to Git.
+- Secrets copied into image layers.
+- Printing secrets through debugging commands.
+
+### Preferred Approaches
+
+- HashiCorp Vault.
+- AWS Secrets Manager.
+- IBM Cloud Secrets Manager.
+- Azure Key Vault.
+- Docker Compose secrets.
+- Docker Swarm secrets.
+- BuildKit secret mounts.
+
+### Important
+
+Removing a secret in a later image layer does not necessarily remove it from earlier layers.
+
+Rotate exposed credentials immediately.
+
+---
+
+## 71. Image Vulnerability Scanning
+
+Image scanning identifies known vulnerabilities in application dependencies and operating system packages.
+
+### Common Tools
+
+- Trivy.
+- Grype.
+- Docker Scout.
+- Amazon ECR image scanning.
+- Harbor vulnerability scanning.
+
+### Trivy Example
+
+    trivy image myapp:1.0
+
+### Scan for High and Critical Vulnerabilities
+
+    trivy image \
+      --severity HIGH,CRITICAL \
+      myapp:1.0
+
+### CI/CD Security Gate
+
+    trivy image \
+      --exit-code 1 \
+      --severity HIGH,CRITICAL \
+      myapp:1.0
+
+### Important
+
+A vulnerability scanner identifies known issues but does not guarantee that an image is secure.
+
+Evaluate exploitability, exposure, available fixes, and approved exceptions.
+
+---
+
+## 72. SBOM and Software Supply Chain Security
+
+### Concepts
+
+- **SBOM:** Software Bill of Materials listing software components and dependencies.
+- **CVE:** Identifier for a publicly disclosed vulnerability.
+- **CVSS:** Framework for scoring vulnerability severity.
+- **Provenance:** Information describing how an artifact was produced.
+- **Image Signing:** Cryptographic signing used to verify image authenticity.
+- **Attestation:** Signed statement about an artifact or its build process.
+- **Supply Chain Security:** Protecting software from source code through deployment.
+
+### Generate SBOM with Syft
+
+    syft myapp:1.0 -o cyclonedx-json
+
+### Build with Attestations
+
+    docker buildx build \
+      --sbom=true \
+      --provenance=true \
+      -t registry.example.com/myapp:1.0 \
+      --push .
+
+### Image Signing Tools
+
+- Cosign.
+- Sigstore.
+
+### Best Practices
+
+- Use trusted dependencies.
+- Pin approved image versions.
+- Scan build artifacts.
+- Generate SBOMs.
+- Sign production images.
+- Verify image signatures before deployment.
+
+---
+
+## 73. Production Dockerfile Best Practices
+
+### Example
+
+    FROM python:3.12-slim
+
+    ENV PYTHONDONTWRITEBYTECODE=1 \
+        PYTHONUNBUFFERED=1
+
+    RUN groupadd -g 10001 app \
+      && useradd -u 10001 -g app -M app
+
+    WORKDIR /app
+
+    COPY requirements.txt .
+
+    RUN pip install --no-cache-dir -r requirements.txt
+
+    COPY --chown=10001:10001 . .
+
+    USER 10001:10001
+
+    EXPOSE 8080
+
+    STOPSIGNAL SIGTERM
+
+    CMD ["python", "app.py"]
+
+### Best Practices
+
+- Use trusted base images.
+- Pin approved dependency versions.
+- Run as non-root.
+- Minimize installed packages.
+- Use exec-form CMD and ENTRYPOINT.
+- Use multi-stage builds when appropriate.
+- Protect build secrets.
+- Keep the build context small.
+- Scan the final image.
+- Support graceful shutdown.
+- Rebuild images through CI/CD.
+
+This example assumes app.py and requirements.txt exist and the application listens on port 8080.
+
+---
+
+## 74. Docker Daemon Configuration
+
+Default configuration file for rootful Docker on Linux:
+
+    /etc/docker/daemon.json
+
+### Example
+
+    {
+      "log-driver": "local",
+      "live-restore": true
+    }
+
+### Validate Configuration
+
+    sudo dockerd --validate \
+      --config-file=/etc/docker/daemon.json
+
+### Reload Configuration
+
+    sudo systemctl reload docker
+
+### Inspect Configuration
+
+    docker info
+
+### Important
+
+Not every configuration change supports live reload.
+
+Some changes require restarting the Docker daemon.
+
+Validate compatibility and operational impact before modifying production daemon configuration.
+
+---
+
+## 75. Docker Live Restore
+
+Live restore allows supported Linux containers to continue running during certain Docker daemon interruptions.
+
+### Configuration
+
+    {
+      "live-restore": true
+    }
+
+### Benefits
+
+- Reduces disruption during supported daemon maintenance.
+- Allows existing containers to continue running while the daemon is unavailable.
+
+### Limitations
+
+- Does not provide host failure protection.
+- Does not guarantee compatibility across all daemon upgrades.
+- Does not replace application high availability.
+- Does not provide equivalent behavior for Docker Swarm services.
+
+---
+
+## 76. Docker Disk Usage
+
+### Inspect Docker Storage
+
+    docker system df
+
+    docker system df -v
+
+### Inspect Host Filesystems
+
+    df -h
+
+    df -i
+
+### Inspect Docker Root Directory
+
+    docker info --format '{{.DockerRootDir}}'
+
+### Inspect Directory Usage
+
+    sudo du -xhd1 /var/lib/docker
+
+The actual storage location depends on Docker configuration and image store.
+
+### Common Causes of Disk Exhaustion
+
+- Unbounded container logs.
+- Unused images.
+- Build cache accumulation.
+- Stopped containers.
+- Large writable layers.
+- Persistent volume growth.
+- Inode exhaustion.
+
+Never manually delete Docker storage directories while Docker is managing them.
+
+---
+
+## 77. Docker Cleanup
+
+### Remove Stopped Containers
+
+    docker container prune
+
+### Remove Dangling Images
+
+    docker image prune
+
+### Remove Unused Images
+
+    docker image prune -a
+
+### Remove Unused Networks
+
+    docker network prune
+
+### Remove Build Cache
+
+    docker builder prune
+
+### General Cleanup
+
+    docker system prune
+
+### Aggressive Cleanup
+
+    docker system prune -a
+
+### Important
+
+Prune operations are destructive.
+
+They may remove:
+
+- Stopped containers.
+- Unused images.
+- Unused networks.
+- Build cache.
+- Unused volumes when explicitly included.
+
+Unused images may still be required for rollbacks.
+
+Unused volumes may still contain valuable data.
+
+Always inspect resources before cleanup.
+
+---
+
+## 78. Docker Monitoring and Observability
+
+### Important Metrics
+
+- Container CPU usage.
+- CPU throttling.
+- Memory usage.
+- OOM events.
+- Container restart count.
+- Network throughput.
+- Filesystem usage.
+- Block I/O.
+- Container availability.
+- Application latency.
+- Application error rate.
+
+### Common Tools
+
+- Prometheus.
+- Grafana.
+- cAdvisor.
+- Node Exporter.
+- Loki.
+- Fluent Bit.
+- OpenTelemetry.
+- Alertmanager.
+
+### Monitoring Architecture
+
+    Containers
+        |
+      cAdvisor
+        |
+     Prometheus
+        |
+      Grafana
+        |
+    Alertmanager
+
+### Important
+
+Infrastructure metrics explain resource behavior.
+
+Application metrics explain user-visible service behavior.
+
+Both are required for effective observability.
+
+---
+
+## 79. Prometheus Container Metrics
+
+Example cAdvisor metrics, depending on exporter configuration:
+
+### CPU Usage
+
+    sum by (name) (
+      rate(container_cpu_usage_seconds_total[5m])
+    )
+
+### Memory Working Set
+
+    container_memory_working_set_bytes
+
+### CPU Throttling Ratio
+
+    100 *
+    sum by (name) (
+      rate(container_cpu_cfs_throttled_periods_total[5m])
+    )
+    /
+    sum by (name) (
+      rate(container_cpu_cfs_periods_total[5m])
+    )
+
+### Network Receive Rate
+
+    rate(container_network_receive_bytes_total[5m])
+
+### Network Transmit Rate
+
+    rate(container_network_transmit_bytes_total[5m])
+
+### Filesystem Usage
+
+    container_fs_usage_bytes
+
+### Important
+
+Metric availability and labels depend on the exporter, runtime, and environment.
+
+Filter infrastructure and aggregate cgroups to avoid misleading results.
+
+---
+
+## 80. Docker and CI/CD
+
+Docker images should be built, tested, scanned, and distributed through automated pipelines.
+
+### Typical Pipeline
+
+    Git Commit
+        |
+    Unit Tests
+        |
+    Docker Build
+        |
+    Integration Tests
+        |
+    Vulnerability Scan
+        |
+    SBOM and Signing
+        |
+    Push to Registry
+        |
+    Staging Deployment
+        |
+    Production Approval
+        |
+    Production Deployment
+        |
+    Health Validation
+
+### Example Commands
+
+    docker build -t myapp:"$GIT_COMMIT" .
+
+    trivy image \
+      --exit-code 1 \
+      --severity HIGH,CRITICAL \
+      myapp:"$GIT_COMMIT"
+
+    docker tag myapp:"$GIT_COMMIT" \
+      registry.example.com/myapp:"$GIT_COMMIT"
+
+    docker push \
+      registry.example.com/myapp:"$GIT_COMMIT"
+
+### Best Practices
+
+- Build once and promote the same artifact.
+- Use immutable image references.
+- Protect registry credentials.
+- Test before production.
+- Maintain rollback images.
+- Avoid manual container modifications.
+
+---
+
+## 81. Immutable Infrastructure and Rollbacks
+
+Immutable infrastructure replaces deployed components instead of modifying them manually.
+
+### Bad Practice
+
+    docker exec -it web sh
+
+    apt-get install some-package
+
+The running container now differs from its original image.
+
+### Preferred Workflow
+
+1. Modify the Dockerfile.
+2. Commit the change to Git.
+3. Build a new image.
+4. Test and scan the image.
+5. Push the image to the registry.
+6. Deploy the new image.
+7. Validate application health.
+
+### Rollback
+
+Deploy the previously approved image version or digest.
+
+### Important
+
+Application rollbacks do not automatically reverse database schema changes or persistent data modifications.
+
+Design backward-compatible database migrations.
+
+---
+
+## 82. Docker vs Podman vs containerd
+
+| Technology | Main Purpose |
+|---|---|
+| Docker | Container build and management platform |
+| Podman | Daemonless container management tool |
+| containerd | Container runtime and lifecycle management |
+| CRI-O | OCI-compatible runtime integration for Kubernetes |
+| runc | Low-level OCI container runtime |
+| Buildah | Container image-building tool |
+| Skopeo | Container image inspection and transfer tool |
+
+### Docker vs Podman
+
+Docker normally uses a daemon-based architecture.
+
+Podman supports daemonless container management and rootless execution.
+
+Docker also supports rootless operation.
+
+---
+
+## 83. Docker and Kubernetes
+
+Docker images are compatible with Kubernetes through OCI-compatible container runtimes.
+
+### Architecture
+
+    Kubernetes API Server
+             |
+          Kubelet
+             |
+            CRI
+             |
+      containerd / CRI-O
+             |
+        OCI Runtime
+             |
+        Containers
+
+### CRI
+
+Container Runtime Interface defines communication between kubelet and compatible container runtimes.
+
+### Dockershim
+
+Dockershim was the built-in Kubernetes integration for Docker Engine.
+
+It was removed in Kubernetes 1.24.
+
+### Important
+
+Kubernetes does not require Docker Engine to run images built with Docker.
+
+Docker-built images remain compatible with Kubernetes.
+
+Docker Engine can also be integrated through external CRI adapters where required.
+
+---
+
+## 84. Docker Commands vs Kubernetes Commands
+
+| Docker | Kubernetes Equivalent or Related Operation |
+|---|---|
+| docker ps | kubectl get pods |
+| docker logs | kubectl logs |
+| docker exec | kubectl exec |
+| docker inspect | kubectl describe / get -o yaml |
+| docker stats | kubectl top |
+| docker run | kubectl run |
+| docker stop | Workload termination or scaling |
+| docker pull | Image pull performed by the runtime |
+| docker network inspect | CNI and Kubernetes network inspection |
+
+These commands are not exact equivalents because Kubernetes manages workloads through controllers and declarative resources.
+
+---
+
+## 85. Container Runtime Troubleshooting in Kubernetes
+
+When Kubernetes uses containerd or CRI-O, Docker CLI may not show Kubernetes containers.
+
+### CRI Commands
+
+    sudo crictl ps
+
+    sudo crictl ps -a
+
+    sudo crictl pods
+
+    sudo crictl images
+
+    sudo crictl inspect CONTAINER_ID
+
+    sudo crictl logs CONTAINER_ID
+
+    sudo crictl info
+
+### containerd Commands
+
+    sudo ctr namespaces ls
+
+    sudo ctr -n k8s.io containers ls
+
+    sudo ctr -n k8s.io images ls
+
+### Runtime Logs
+
+    sudo journalctl -u containerd -n 100
+
+    sudo journalctl -u kubelet -n 100
+
+### Important
+
+Prefer kubectl for Kubernetes workload management.
+
+Use crictl for node-level CRI troubleshooting.
+
+ctr is a lower-level containerd debugging tool.
+
+Do not manually remove Kubernetes-managed containers without understanding controller behavior.
+
+---
+
+## 86. Docker Swarm vs Kubernetes
+
+### Docker Swarm
+
+Docker's native container orchestration system.
+
+### Kubernetes
+
+A container orchestration platform with extensive scheduling, reconciliation, networking, and ecosystem capabilities.
+
+### Comparison
+
+| Feature | Docker Swarm | Kubernetes |
+|---|---|---|
+| Complexity | Generally simpler | More extensive |
+| Scheduling | Supported | Supported |
+| Service discovery | Supported | Supported |
+| Rolling updates | Supported | Supported |
+| Ecosystem | Smaller | Larger |
+| Extensibility | More limited | Extensive |
+| Cloud integration | Available | Widely supported |
+
+For cloud-native SRE roles, Kubernetes is generally the higher-priority orchestration skill.
+
+---
+
+## 87. Docker Troubleshooting Methodology
+
+Always investigate before making changes.
+
+### Step 1: Check Container State
+
+    docker ps -a
+
+### Step 2: Check Application Logs
+
+    docker logs --tail 100 web
+
+### Step 3: Inspect Container
+
+    docker inspect web
+
+### Step 4: Check Resource Usage
+
+    docker stats --no-stream
+
+### Step 5: Check Processes
+
+    docker top web
+
+### Step 6: Check Networking
+
+    docker port web
+
+    docker network ls
+
+    docker network inspect NETWORK
+
+### Step 7: Check Storage
+
+    docker system df -v
+
+    df -h
+
+    df -i
+
+### Step 8: Check Host and Daemon Logs
+
+    sudo journalctl -u docker -n 100
+
+    sudo journalctl -k -n 100
+
+### Step 9: Correlate Events
+
+    docker events --since 30m
+
+### Step 10: Apply Controlled Remediation
+
+Correct the underlying issue, validate recovery, and document the incident.
+
+---
+
+## 88. Troubleshooting - Container Exits Immediately
+
+### Symptoms
+
+Container appears as Exited.
+
+### Common Causes
+
+- Main process completed.
+- Invalid startup command.
+- Missing environment variables.
+- Application configuration failure.
+- Missing dependencies.
+- Incorrect file permissions.
+- Application crash.
+
+### Commands
+
+    docker ps -a
+
+    docker logs web
+
+    docker inspect \
+      --format '{{.State.ExitCode}}' web
+
+    docker inspect \
+      --format '{{json .Config.Cmd}}' web
+
+    docker inspect \
+      --format '{{json .Config.Entrypoint}}' web
+
+### Resolution
+
+Correct the application configuration or image startup behavior.
+
+A container exiting successfully may be expected for batch jobs.
+
+---
+
+## 89. Troubleshooting - Restart Loop
+
+### Symptoms
+
+Container repeatedly enters Restarting state.
+
+### Commands
+
+    docker ps -a
+
+    docker logs --tail 100 web
+
+    docker inspect \
+      --format '{{.RestartCount}}' web
+
+    docker inspect \
+      --format '{{json .State}}' web
+
+### Common Causes
+
+- Application crashes.
+- Incorrect credentials.
+- Unavailable dependencies.
+- Configuration errors.
+- OOM termination.
+- Invalid startup command.
+
+### Resolution
+
+Investigate the failure, correct the underlying issue, and redeploy the approved image.
+
+Restart policies may hide recurring application failures.
+
+---
+
+## 90. Troubleshooting - Port Already in Use
+
+### Symptoms
+
+    Bind for 0.0.0.0:8080 failed:
+    port is already allocated
+
+### Commands
+
+    docker ps
+
+    docker port web
+
+    sudo ss -ltnp
+
+    sudo lsof -i :8080
+
+### Resolution
+
+- Identify the existing port owner.
+- Select another approved host port.
+- Stop the conflicting service only when authorized.
+
+### Example
+
+    docker run -d -p 8081:80 nginx
+
+---
+
+## 91. Troubleshooting - Application Unreachable
+
+### Symptoms
+
+Container is running, but users cannot connect.
+
+### Investigate
+
+    docker ps
+
+    docker port web
+
+    curl -v http://localhost:8080
+
+    docker inspect web
+
+    docker network inspect NETWORK
+
+### Common Causes
+
+- Port not published.
+- Incorrect host-to-container port mapping.
+- Application listening only on container localhost.
+- Firewall restrictions.
+- Incorrect network configuration.
+- Application not ready.
+- Load balancer misconfiguration.
+
+### Important
+
+An application inside a container often needs to listen on 0.0.0.0 rather than 127.0.0.1 to accept traffic from outside its network namespace.
+
+---
+
+## 92. Troubleshooting - DNS Failure
+
+### Symptoms
+
+Containers cannot resolve service names or external domains.
+
+### Commands
+
+    docker exec web cat /etc/resolv.conf
+
+    docker network inspect NETWORK
+
+    docker run --rm -it \
+      --network NETWORK \
+      nicolaka/netshoot
+
+### Inside Debug Container
+
+    dig SERVICE_NAME
+
+    dig example.com
+
+    ip route
+
+    curl -v http://SERVICE_NAME
+
+### Common Causes
+
+- Containers connected to different networks.
+- Incorrect DNS configuration.
+- Unavailable upstream DNS server.
+- Firewall restrictions.
+- Incorrect service name.
+- Host VPN or routing conflicts.
+
+---
+
+## 93. Troubleshooting - High CPU Usage
+
+### Commands
+
+    docker stats --no-stream
+
+    docker top web
+
+    top
+
+    mpstat -P ALL 1
+
+    pidstat 1
+
+### Common Causes
+
+- Increased request volume.
+- Application infinite loops.
+- Inefficient application code.
+- Excessive garbage collection.
+- CPU contention.
+- Insufficient CPU limits.
+
+### Resolution
+
+Correlate CPU usage with application latency, throughput, and throttling.
+
+High CPU utilization alone does not necessarily indicate an incident.
+
+---
+
+## 94. Troubleshooting - High Memory Usage
+
+### Commands
+
+    docker stats --no-stream
+
+    docker inspect web
+
+    free -h
+
+    vmstat 1
+
+    sudo journalctl -k | grep -i oom
+
+### Common Causes
+
+- Memory leaks.
+- Unbounded caches.
+- Increased concurrency.
+- Large application requests.
+- Incorrect memory limits.
+- Host memory pressure.
+
+### Resolution
+
+Determine whether memory usage is expected, growing continuously, or causing service degradation.
+
+Adjust application behavior and resource limits based on evidence.
+
+---
+
+## 95. Troubleshooting - Disk Full
+
+### Symptoms
+
+    no space left on device
+
+### Commands
+
+    df -h
+
+    df -i
+
+    docker system df -v
+
+    docker info --format '{{.DockerRootDir}}'
+
+    sudo du -xhd1 /var/lib/docker
+
+### Common Causes
+
+- Large container logs.
+- Build cache.
+- Unused images.
+- Persistent volume growth.
+- Container writable layer growth.
+- Inode exhaustion.
+
+### Resolution
+
+Identify the exact filesystem and resource consuming space.
+
+Clean up approved resources or expand storage.
+
+Do not blindly execute docker system prune -a.
+
+---
+
+## 96. Troubleshooting - Permission Denied
+
+### Common Causes
+
+- Incorrect runtime UID or GID.
+- Host directory permissions.
+- Read-only mounts.
+- Missing Linux capabilities.
+- SELinux restrictions.
+- AppArmor restrictions.
+
+### Commands
+
+    docker exec web id
+
+    docker inspect web
+
+    ls -ln /host/path
+
+    stat /host/path
+
+### Resolution
+
+Correct ownership, permissions, or approved security policy.
+
+Do not automatically use chmod 777, root execution, or privileged mode.
+
+---
+
+## 97. Troubleshooting - Image Pull Failure
+
+### Common Causes
+
+- Incorrect image name.
+- Missing tag.
+- Registry authentication failure.
+- Expired credentials.
+- Registry unavailable.
+- DNS failure.
+- TLS certificate problems.
+- Registry rate limits.
+- Unsupported image platform.
+
+### Commands
+
+    docker pull IMAGE
+
+    docker login REGISTRY
+
+    docker buildx imagetools inspect IMAGE
+
+    curl -v https://REGISTRY/v2/
+
+### Important
+
+An HTTP 401 response from a registry endpoint may indicate that authentication is required rather than that the registry is unavailable.
+
+---
+
+## 98. Troubleshooting - Docker Daemon Unavailable
+
+### Symptoms
+
+    Cannot connect to the Docker daemon
+
+### Commands
+
+    docker context ls
+
+    docker context show
+
+    docker version
+
+    sudo systemctl status docker
+
+    sudo journalctl -u docker -n 100
+
+    ls -l /var/run/docker.sock
+
+### Common Causes
+
+- Docker daemon stopped.
+- Incorrect Docker context.
+- Incorrect DOCKER_HOST configuration.
+- Socket permission problems.
+- Invalid daemon configuration.
+- Docker Desktop not running.
+
+### Resolution
+
+Verify the active Docker endpoint, daemon status, and access permissions.
+
+Do not make the Docker socket world-writable.
+
+---
+
+## 99. Troubleshooting - Container Unhealthy
+
+### Commands
+
+    docker inspect \
+      --format '{{json .State.Health}}' web
+
+    docker logs --tail 100 web
+
+    docker exec web sh
+
+### Common Causes
+
+- Incorrect health check command.
+- Missing health check executable.
+- Application startup delay.
+- Dependency failure.
+- Incorrect endpoint.
+- Authentication requirements.
+- Resource exhaustion.
+
+### Resolution
+
+Determine whether the application is unhealthy or the health check itself is incorrect.
+
+A running process does not guarantee a healthy application.
+
+---
+
+## 100. Essential Senior SRE Interview Questions
+
+### Fundamentals
+
+**What is Docker?**
+
+A platform for building, distributing, and running applications inside containers.
+
+**What is a container?**
+
+An isolated process or group of processes with its own execution environment.
+
+**What is a Docker image?**
+
+A read-only template containing application code, dependencies, and runtime configuration.
+
+**What is the difference between an image and a container?**
+
+An image is the template, while a container is an instance created from that image.
+
+**What is the difference between containers and virtual machines?**
+
+Containers share the host kernel, while virtual machines run independent guest kernels.
+
+**What is Docker Engine?**
+
+The platform responsible for managing Docker containers, images, networks, and volumes.
+
+**What is containerd?**
+
+A container runtime responsible for container lifecycle and image management.
+
+**What is runc?**
+
+A low-level OCI runtime that creates and starts containers.
+
+**What is OCI?**
+
+A set of industry standards for container images, runtimes, and distribution.
+
+### Linux Internals
+
+**What are namespaces?**
+
+Linux mechanisms that isolate what processes can see and access.
+
+**What are cgroups?**
+
+Linux mechanisms that control and account for process resource usage.
+
+**What is the difference between namespaces and cgroups?**
+
+Namespaces provide isolation, while cgroups provide resource management.
+
+**What is OverlayFS?**
+
+A Linux filesystem that combines multiple filesystem layers into one visible filesystem.
+
+**What is copy-on-write?**
+
+A mechanism that copies shared data into a writable layer when modification is required.
+
+**What is PID 1 inside a container?**
+
+The first process in the container's PID namespace, usually responsible for application lifecycle and signal handling.
+
+**What happens when the main container process exits?**
+
+The container normally stops.
+
+### Docker Images
+
+**What is a Dockerfile?**
+
+A file containing instructions for building a container image.
+
+**What is the difference between RUN and CMD?**
+
+RUN executes during image build, while CMD defines default runtime behavior.
+
+**What is the difference between CMD and ENTRYPOINT?**
+
+ENTRYPOINT defines the main executable, while CMD supplies default commands or arguments.
+
+**What is the difference between COPY and ADD?**
+
+COPY transfers files, while ADD supports additional behaviors such as local archive extraction.
+
+**What is the difference between ARG and ENV?**
+
+ARG defines build-time variables, while ENV persists in the image configuration and runtime environment.
+
+**What is a multi-stage build?**
+
+A build process that separates build dependencies from the final runtime image.
+
+**What is Docker build cache?**
+
+A mechanism that reuses eligible previous build results to reduce build time.
+
+**What is BuildKit?**
+
+A modern container image-building backend.
+
+**What is the difference between an image tag and a digest?**
+
+A tag is a mutable reference, while a digest identifies specific image content.
+
+**What is .dockerignore?**
+
+A file defining which files should be excluded from the build context.
+
+### Networking
+
+**How does Docker networking work?**
+
+Docker uses network namespaces, virtual interfaces, bridges, routing, DNS, and firewall rules to provide container connectivity.
+
+**What is a bridge network?**
+
+A host-local virtual network connecting containers through a software bridge.
+
+**What is host networking?**
+
+A networking mode that shares the host network namespace.
+
+**What is an overlay network?**
+
+A virtual network that connects containers across multiple hosts.
+
+**What is the difference between EXPOSE and -p?**
+
+EXPOSE documents intended ports, while -p publishes ports through the host.
+
+**How do containers communicate with each other?**
+
+Through shared networks using container IP addresses, names, or network aliases.
+
+**How does Docker provide DNS resolution?**
+
+User-defined networks provide embedded DNS-based container name resolution.
+
+**Why should container IP addresses not be hardcoded?**
+
+Container IP addresses can change when containers are recreated.
+
+### Storage
+
+**What is a Docker volume?**
+
+Docker-managed storage that can persist independently of a container.
+
+**What is a bind mount?**
+
+A mount exposing a host filesystem path inside a container.
+
+**What is the difference between a volume and a bind mount?**
+
+Volumes are managed by Docker, while bind mounts directly reference host paths.
+
+**What is tmpfs?**
+
+Temporary memory-backed filesystem storage.
+
+**What happens to data in a container writable layer when the container is removed?**
+
+The writable-layer data is normally deleted.
+
+**Is a Docker volume a backup?**
+
+No, persistent storage still requires an independent backup and recovery strategy.
+
+### Resource Management
+
+**How does Docker limit CPU and memory?**
+
+By configuring Linux cgroups.
+
+**What is CPU throttling?**
+
+Restricting CPU execution after a workload consumes its configured CPU quota.
+
+**What is OOMKilled?**
+
+A condition indicating that a process was terminated because of memory exhaustion.
+
+**Does exit code 137 always mean OOMKilled?**
+
+No, it commonly indicates SIGKILL, which can occur for reasons other than OOM.
+
+**What is the difference between CPU shares and CPU limits?**
+
+CPU shares define relative scheduling weight, while CPU limits restrict available CPU time.
+
+### Security
+
+**Why should containers run as non-root?**
+
+To reduce the impact of application compromise and unnecessary privileges.
+
+**What is a privileged container?**
+
+A container granted broad host-related privileges and relaxed isolation controls.
+
+**What are Linux capabilities?**
+
+Individual permissions that divide traditional root privileges.
+
+**What is seccomp?**
+
+A Linux mechanism for restricting system calls.
+
+**What is rootless Docker?**
+
+Docker operation where the daemon and containers run without root privileges for the daemon.
+
+**Why is exposing the Docker socket dangerous?**
+
+Access to a rootful Docker daemon can provide extensive control over the host.
+
+**What is an SBOM?**
+
+A list of software components and dependencies included in an artifact.
+
+**How do you secure container images?**
+
+Use trusted base images, minimal dependencies, vulnerability scanning, non-root users, signing, and secure build practices.
+
+### Production and Troubleshooting
+
+**What is a Docker health check?**
+
+A command used to evaluate whether a container is functioning correctly.
+
+**Does Docker restart unhealthy containers automatically?**
+
+Not solely because of unhealthy status in standalone Docker.
+
+**What is the difference between docker exec and docker attach?**
+
+Exec starts an additional process, while attach connects to the main process streams.
+
+**What is the difference between docker stop and docker kill?**
+
+Stop requests graceful termination before forcing termination, while kill sends a signal immediately.
+
+**How do you troubleshoot a container that keeps restarting?**
+
+Inspect its logs, exit code, restart count, configuration, resource usage, and dependencies.
+
+**How do you troubleshoot an unreachable container?**
+
+Check container state, application listening address, published ports, networks, DNS, and firewall rules.
+
+**How do you troubleshoot Docker disk exhaustion?**
+
+Inspect filesystem usage, inode usage, container logs, image storage, build cache, and volumes.
+
+**How do you roll back a Docker deployment?**
+
+Redeploy the previously approved image version or digest and validate application health.
+
+**Why should production containers not be modified manually?**
+
+Manual changes create configuration drift and make deployments difficult to reproduce.
+
+### Kubernetes Integration
+
+**Does Kubernetes require Docker Engine?**
+
+No, Kubernetes can use compatible CRI runtimes such as containerd and CRI-O.
+
+**What is CRI?**
+
+The interface used by kubelet to communicate with container runtimes.
+
+**Can Kubernetes run images built using Docker?**
+
+Yes, compatible Docker-built images can run through OCI-compatible runtimes.
+
+**What is the difference between Docker Compose and Kubernetes?**
+
+Compose manages multi-container applications, while Kubernetes provides cluster-level orchestration and reconciliation.
+
+**What is the difference between docker and crictl?**
+
+Docker manages Docker Engine resources, while crictl interacts with CRI-compatible runtimes.
+
+---
+
+## 101. Essential Docker Command Cheat Sheet
+
+### Images
+
+    docker pull IMAGE
+    docker images
+    docker image inspect IMAGE
+    docker history IMAGE
+    docker build -t IMAGE:TAG .
+    docker tag SOURCE TARGET
+    docker push IMAGE
+    docker image rm IMAGE
+
+### Containers
+
+    docker ps
+    docker ps -a
+    docker run -d --name NAME IMAGE
+    docker start NAME
+    docker stop NAME
+    docker restart NAME
+    docker rm NAME
+
+### Debugging
+
+    docker logs NAME
+    docker logs -f NAME
+    docker logs --tail 100 NAME
+    docker inspect NAME
+    docker exec -it NAME sh
+    docker top NAME
+    docker stats --no-stream
+    docker events --since 30m
+
+### Networking
+
+    docker network ls
+    docker network create NETWORK
+    docker network inspect NETWORK
+    docker network connect NETWORK NAME
+    docker network disconnect NETWORK NAME
+    docker port NAME
+
+### Storage
+
+    docker volume ls
+    docker volume create VOLUME
+    docker volume inspect VOLUME
+    docker system df -v
+
+### Compose
+
+    docker compose config
+    docker compose up -d
+    docker compose up -d --build
+    docker compose ps
+    docker compose logs -f
+    docker compose exec SERVICE sh
+    docker compose down
+
+### Host Troubleshooting
+
+    systemctl status docker
+    journalctl -u docker -n 100
+    journalctl -k -n 100
+    df -h
+    df -i
+    free -h
+    ss -tulnp
+    ip addr
+    ip route
+
+### Kubernetes Runtime
+
+    crictl ps -a
+    crictl pods
+    crictl images
+    crictl inspect CONTAINER_ID
+    crictl logs CONTAINER_ID
+
+---
+
+## 102. Recommended Hands-On Labs
+
+### Lab 1 - Docker Fundamentals
+
+- [ ] Install Docker.
+- [ ] Pull an image.
+- [ ] Create and start containers.
+- [ ] Execute commands inside containers.
+- [ ] Inspect container configuration.
+- [ ] Practice container lifecycle commands.
+
+### Lab 2 - Image Building
+
+- [ ] Create a Python application.
+- [ ] Write a Dockerfile.
+- [ ] Build and tag the image.
+- [ ] Configure environment variables.
+- [ ] Publish the application port.
+- [ ] Push the image to a registry.
+
+### Lab 3 - Image Optimization
+
+- [ ] Configure .dockerignore.
+- [ ] Optimize Dockerfile instruction order.
+- [ ] Compare cached and uncached builds.
+- [ ] Create a multi-stage build.
+- [ ] Compare final image sizes.
+- [ ] Build a multi-platform image.
+
+### Lab 4 - Docker Networking
+
+- [ ] Create a user-defined bridge network.
+- [ ] Connect multiple containers.
+- [ ] Test service name resolution.
+- [ ] Publish container ports.
+- [ ] Troubleshoot DNS failures.
+- [ ] Troubleshoot network isolation.
+- [ ] Inspect routing and network namespaces.
+
+### Lab 5 - Persistent Storage
+
+- [ ] Create a named volume.
+- [ ] Configure a bind mount.
+- [ ] Deploy a test database.
+- [ ] Remove and recreate the database container.
+- [ ] Verify persistent data.
+- [ ] Back up and restore the database.
+
+### Lab 6 - Resource Management
+
+- [ ] Configure CPU limits.
+- [ ] Configure memory limits.
+- [ ] Generate controlled CPU load.
+- [ ] Observe CPU throttling.
+- [ ] Simulate memory exhaustion.
+- [ ] Investigate OOM termination.
+
+### Lab 7 - Docker Compose
+
+- [ ] Deploy a multi-service application.
+- [ ] Configure frontend and backend networks.
+- [ ] Configure persistent volumes.
+- [ ] Configure service dependencies.
+- [ ] Implement health checks.
+- [ ] Configure resource limits.
+
+### Lab 8 - Container Security
+
+- [ ] Run an application as non-root.
+- [ ] Drop unnecessary capabilities.
+- [ ] Enable a read-only root filesystem.
+- [ ] Configure no-new-privileges.
+- [ ] Scan images using Trivy.
+- [ ] Generate an SBOM.
+- [ ] Implement secure secret delivery.
+
+### Lab 9 - Monitoring
+
+- [ ] Deploy Prometheus.
+- [ ] Deploy Grafana.
+- [ ] Deploy cAdvisor.
+- [ ] Deploy Node Exporter.
+- [ ] Configure CPU and memory dashboards.
+- [ ] Configure container health alerts.
+- [ ] Simulate a resource-related incident.
+
+### Lab 10 - Production Troubleshooting
+
+- [ ] Simulate a container startup failure.
+- [ ] Simulate a restart loop.
+- [ ] Simulate an incorrect port mapping.
+- [ ] Simulate a DNS failure.
+- [ ] Simulate a permission problem.
+- [ ] Simulate an unhealthy container.
+- [ ] Document root cause and recovery.
+
+### Lab 11 - Docker CI/CD
+
+- [ ] Create a Git repository.
+- [ ] Configure automated image builds.
+- [ ] Run application tests.
+- [ ] Scan the image.
+- [ ] Generate an SBOM.
+- [ ] Push the image to a registry.
+- [ ] Deploy an approved image.
+- [ ] Perform a rollback.
+
+### Lab 12 - Kubernetes Runtime Integration
+
+- [ ] Build an OCI-compatible image.
+- [ ] Push the image to a registry.
+- [ ] Deploy it to Kubernetes.
+- [ ] Inspect the container using kubectl.
+- [ ] Inspect the runtime using crictl.
+- [ ] Investigate containerd logs.
+- [ ] Troubleshoot an image pull failure.
+
+Perform failure simulations only in isolated test environments.
+
+---
+
+## 103. Senior SRE Docker Skills Checklist
+
+### Fundamentals
+
+- [ ] Understand container architecture.
+- [ ] Understand Docker Engine.
+- [ ] Understand containerd and runc.
+- [ ] Understand namespaces and cgroups.
+- [ ] Manage images and containers.
+- [ ] Write Dockerfiles.
+- [ ] Understand container lifecycle.
+
+### Intermediate
+
+- [ ] Understand image layers.
+- [ ] Optimize image build cache.
+- [ ] Implement multi-stage builds.
+- [ ] Manage container networks.
+- [ ] Understand container DNS.
+- [ ] Manage persistent storage.
+- [ ] Configure Docker Compose.
+- [ ] Implement health checks.
+- [ ] Manage container resources.
+
+### Advanced
+
+- [ ] Troubleshoot CPU throttling.
+- [ ] Troubleshoot OOM conditions.
+- [ ] Troubleshoot container networking.
+- [ ] Understand Linux capabilities.
+- [ ] Understand seccomp and security profiles.
+- [ ] Configure non-root containers.
+- [ ] Manage secure build secrets.
+- [ ] Implement image scanning.
+- [ ] Understand image signing and SBOMs.
+
+### Production
+
+- [ ] Design immutable deployments.
+- [ ] Integrate Docker with CI/CD.
+- [ ] Implement monitoring and alerting.
+- [ ] Manage registry authentication.
+- [ ] Configure log rotation.
+- [ ] Troubleshoot Docker daemon failures.
+- [ ] Manage disk usage safely.
+- [ ] Implement backup and recovery.
+- [ ] Perform controlled rollbacks.
+- [ ] Understand Kubernetes runtime integration.
+
+---
+
+## 104. Recommended Documentation
+
+### Docker
+
+https://docs.docker.com/
+
+### Dockerfile Reference
+
+https://docs.docker.com/reference/dockerfile/
+
+### Docker Compose
+
+https://docs.docker.com/compose/
+
+### Docker Build
+
+https://docs.docker.com/build/
+
+### Docker Security
+
+https://docs.docker.com/engine/security/
+
+### Open Container Initiative
+
+https://opencontainers.org/
+
+### containerd
+
+https://containerd.io/
+
+### runc
+
+https://github.com/opencontainers/runc
+
+### Kubernetes Container Runtimes
+
+https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+
+### Trivy
+
+https://trivy.dev/
+
+### Sigstore
+
+https://www.sigstore.dev/
+
+---
+
+## 105. Final Principles
+
+A Senior SRE should understand containers beyond Docker commands.
+
+Always follow these principles:
+
+- Build reproducible images.
+- Use immutable deployments.
+- Minimize image size and attack surface.
+- Run applications with least privilege.
+- Protect credentials and secrets.
+- Configure appropriate resource limits.
+- Support graceful application shutdown.
+- Persist important application data.
+- Implement backup and recovery.
+- Monitor application and infrastructure health.
+- Investigate failures before restarting services.
+- Avoid uncontrolled production cleanup.
+- Automate builds and deployments.
+- Scan and validate production artifacts.
+- Maintain tested rollback procedures.
+
+Containers simplify application delivery, but reliability still depends on application design, infrastructure, observability, security, and operational discipline.
