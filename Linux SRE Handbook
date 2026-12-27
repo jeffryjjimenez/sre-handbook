@@ -1,1188 +1,3921 @@
-This handbook contains essential Linux commands, system administration fundamentals, and real-world troubleshooting runbooks used by Site Reliability Engineers.
-
-It progresses from:
-
-Linux fundamentals → System administration → Production troubleshooting → Kernel internals → Distributed systems and SRE operations.
-
-1. Linux System Information
-
-1.1 Check Kernel Version
-
-uname -r (only shows release version)
-uname -a
-
-Displays kernel version and system architecture.
-
-1.2 Check OS Information
-
-cat /etc/os-release
-
-Shows distribution details such as:
-
-OS name
-Version
-ID
-Codename
-
-1.3 Check System Uptime
-
-cat /proc/uptime
-uptime
-
-Displays how long the system has been running and system load averages.
-
-1.4 Check Kernel Messages
-
-dmesg
-
-Used to inspect:
-
-hardware detection
-driver loading
-kernel warnings
-boot issues
 
 
-1.5 Check Login History
+# Linux Handbook for Senior SRE
 
-last
+## 1. Introduction
 
-Shows historical login sessions.
+Linux is an open-source operating system widely used in servers, cloud infrastructure, containers, and distributed systems.
 
-Useful during security investigations.
+A Senior SRE must understand how Linux manages resources, executes applications, and behaves under failure conditions.
 
-1.6 Check Current Shell
+Core areas:
 
-echo $SHELL
+- Linux architecture.
+- System administration.
+- Process management.
+- CPU and memory management.
+- Storage and filesystems.
+- Security and permissions.
+- Shell scripting and automation.
+- Kernel internals.
+- Container internals.
+- Performance analysis.
+- Production troubleshooting.
 
-1.7 Change Default Shell
+---
 
-chsh
+## 2. Linux Architecture
 
-You must open a new terminal session for the change to take effect.
+- **Kernel:** The core of the operating system that manages hardware and system resources.
+- **User Space:** The environment where applications and user processes execute.
+- **Kernel Space:** The privileged environment where the kernel executes.
+- **System Call:** A request from a user-space process to the kernel.
+- **Shell:** A command interpreter that allows users to interact with the operating system.
+- **Terminal:** An interface used to interact with a shell or command-line program.
+- **Daemon:** A background process that typically provides a system service.
+- **Service:** A managed application or system function.
+- **Library:** Reusable code that applications use to perform common operations.
+- **Driver:** Kernel software that allows the operating system to communicate with hardware.
+- **Linux Distribution:** A complete operating system built around the Linux kernel.
+- **GNU:** A collection of tools and libraries commonly used with Linux.
+- **POSIX:** Standards that define portable operating system interfaces.
+- **PID 1:** The first user-space process, responsible for initializing and managing the system.
 
-2. Environment Variables
+### Linux Architecture Flow
 
-Environment variables define how processes behave in Linux.
+    User
+      |
+    Shell / Application
+      |
+    Libraries
+      |
+    System Calls
+      |
+    Linux Kernel
+      |
+    Hardware
 
-2.1 Create Environment Variable
-export x=y
+### Common Linux Distributions
 
-2.2 Check PATH
-echo $PATH
+- Ubuntu.
+- Debian.
+- Red Hat Enterprise Linux.
+- Rocky Linux.
+- AlmaLinux.
+- Fedora.
+- SUSE.
+- Alpine Linux.
+- Amazon Linux.
 
-2.3 Find Where a Command Is Located
+---
 
-which command_name
+## 3. Linux Boot Process
 
-2.4 Add Custom Path
+The boot process initializes hardware, loads the kernel, and starts system services.
 
-export PATH=$PATH:/x/y/z
+### Boot Sequence
 
-Example used in real environments:
+    BIOS / UEFI
+        |
+    Bootloader (GRUB)
+        |
+    Linux Kernel
+        |
+    initramfs
+        |
+    Root Filesystem
+        |
+    systemd (PID 1)
+        |
+    System Services
+        |
+    Login
 
-export PATH=$PATH:/usr/local/bin
+- **BIOS:** Traditional firmware that initializes hardware and starts the boot process.
+- **UEFI:** Modern firmware interface that replaces traditional BIOS.
+- **Bootloader:** Loads the operating system kernel into memory.
+- **GRUB:** A commonly used Linux bootloader.
+- **initramfs:** A temporary filesystem used during early boot to load drivers and locate the root filesystem.
+- **systemd:** A system and service manager commonly running as PID 1.
+- **Target:** A systemd unit that groups services and defines a system state.
+- **Emergency Mode:** A minimal recovery environment for serious boot problems.
+- **Rescue Mode:** A maintenance environment with basic system services.
 
-3. Shell Variables and Process Information
+### Common systemd Targets
 
-3.1 Exit Status of Last Command
+- **multi-user.target:** Multi-user system without requiring a graphical interface.
+- **graphical.target:** Multi-user system with graphical services.
+- **rescue.target:** Single-user maintenance environment.
+- **emergency.target:** Minimal emergency recovery environment.
 
-$?
+### Troubleshooting Boot Issues
 
-Stores the result of the last executed command.
+    journalctl -b
+    journalctl -b -1
+    journalctl --list-boots
+    journalctl -k -b
+    systemd-analyze
+    systemd-analyze blame
+    systemd-analyze critical-chain
+    systemctl --failed
+    systemctl get-default
 
-If value is:
+- **journalctl -b:** Displays logs from the current boot.
+- **journalctl -b -1:** Displays logs from the previous boot, if available.
+- **systemd-analyze blame:** Shows how long units took to initialize.
+- **systemd-analyze critical-chain:** Shows the critical dependency chain during startup.
 
-0
+---
 
-The command executed successfully.
+## 4. Linux Filesystem Hierarchy
+
+| Directory | Purpose |
+|---|---|
+| / | Root of the filesystem hierarchy |
+| /bin | Essential user commands |
+| /sbin | Essential system administration commands |
+| /etc | System configuration files |
+| /home | User home directories |
+| /root | Root user's home directory |
+| /var | Variable data such as logs and caches |
+| /var/log | System and application logs |
+| /var/lib | Persistent application and service data |
+| /tmp | Temporary files |
+| /var/tmp | Temporary files that may survive reboots |
+| /usr | Installed applications, libraries, and shared resources |
+| /usr/local | Locally installed software |
+| /opt | Optional third-party applications |
+| /boot | Kernel and bootloader files |
+| /dev | Device files |
+| /proc | Virtual filesystem exposing process and kernel information |
+| /sys | Virtual filesystem exposing kernel and device information |
+| /run | Runtime data created since system boot |
+| /mnt | Temporary mount points |
+| /media | Mount points for removable media |
+| /srv | Data provided by system services |
+| /lib | Essential shared libraries |
+
+Modern distributions may merge /bin, /sbin, and /lib into /usr using symbolic links.
+
+---
+
+## 5. Linux System Information
+
+    uname -r
+    uname -a
+    hostname
+    hostnamectl
+    cat /etc/os-release
+    uptime
+    cat /proc/uptime
+    who
+    w
+    last
+    whoami
+    id
+    date
+    timedatectl
+
+- **uname -r:** Displays the kernel release.
+- **uname -a:** Displays kernel and architecture information.
+- **hostnamectl:** Displays hostname and operating system information.
+- **/etc/os-release:** Contains Linux distribution information.
+- **uptime:** Displays system uptime and load averages.
+- **who:** Displays logged-in users.
+- **w:** Displays logged-in users and their activities.
+- **last:** Displays historical login sessions when records are available.
+- **whoami:** Displays the effective username.
+- **id:** Displays user and group identifiers.
+- **timedatectl:** Displays system time and synchronization status.
+
+### Hardware Information
+
+    lscpu
+    free -h
+    lsmem
+    lsblk
+    lspci
+    lsusb
+    dmidecode
+    cat /proc/cpuinfo
+    cat /proc/meminfo
+
+- **lscpu:** Displays CPU architecture and topology.
+- **free:** Displays memory and swap usage.
+- **lsblk:** Displays block devices and partitions.
+- **lspci:** Lists PCI devices.
+- **lsusb:** Lists USB devices.
+- **dmidecode:** Displays firmware-provided hardware information.
+
+---
+
+## 6. Shell and Environment Variables
+
+- **Shell Variable:** A variable available within the current shell.
+- **Environment Variable:** An exported variable inherited by child processes.
+- **PATH:** A list of directories searched when executing commands.
+- **HOME:** The current user's home directory.
+- **USER:** The configured username environment variable.
+- **SHELL:** The user's configured login shell.
+- **PWD:** The current working directory.
+- **Alias:** A shortcut for another command.
+- **Function:** A reusable block of shell commands.
+
+### Common Commands
+
+    echo "$SHELL"
+    ps -p $$ -o comm=
+    echo "$PATH"
+    env
+    printenv
+    export APP_ENV=production
+    unset APP_ENV
+    command -v kubectl
+    type kubectl
+    export PATH="$PATH:/opt/bin"
+    alias ll='ls -lah'
+    unalias ll
+
+### Special Shell Variables
+
+| Variable | Meaning |
+|---|---|
+| $? | Exit status of the last command |
+| $$ | PID of the shell |
+| $BASHPID | PID of the current Bash process |
+| $! | PID of the last background command |
+| $0 | Script or shell name |
+| $1 | First positional argument |
+| $2 | Second positional argument |
+| $# | Number of positional arguments |
+| "$@" | All positional arguments preserved individually |
+| "$*" | All positional arguments combined when quoted |
+
+Exit status:
+
+- 0: Success.
+- Non-zero: Failure or another command-specific condition.
+
+### Shell Configuration Files
+
+- **/etc/profile:** System-wide login shell configuration.
+- **/etc/bash.bashrc:** System-wide interactive Bash configuration on Debian-based systems.
+- **/etc/bashrc:** System-wide Bash configuration on some distributions.
+- **~/.bashrc:** User-specific interactive Bash configuration.
+- **~/.bash_profile:** User-specific Bash login shell configuration.
+- **~/.profile:** User-specific login shell configuration.
+
+Reload configuration:
+
+    source ~/.bashrc
+
+Create a temporary file safely:
+
+    tmpfile=$(mktemp)
+
+---
+
+## 7. File and Directory Management
+
+    pwd
+    ls -lah
+    ls -lt
+    ls -lrt
+    cd /var/log
+    mkdir -p /opt/app/config
+    touch file.txt
+    cp source.txt destination.txt
+    cp -a source/ destination/
+    mv old.txt new.txt
+    rm file.txt
+    rmdir empty_directory
+    file filename
+    stat filename
+    tree /opt/app
+
+- **pwd:** Displays the current working directory.
+- **ls:** Lists files and directories.
+- **mkdir -p:** Creates directories and missing parent directories.
+- **touch:** Creates an empty file or updates timestamps.
+- **cp -a:** Copies files recursively while preserving attributes.
+- **mv:** Moves or renames files.
+- **rm:** Removes files.
+- **rmdir:** Removes empty directories.
+- **file:** Identifies a file's content type.
+- **stat:** Displays file metadata.
+- **tree:** Displays a directory hierarchy.
+
+### Linux File Types
+
+| Symbol | Type |
+|---|---|
+| - | Regular file |
+| d | Directory |
+| l | Symbolic link |
+| b | Block device |
+| c | Character device |
+| p | Named pipe |
+| s | Unix socket |
+
+### File Timestamps
+
+- **atime:** Last access time.
+- **mtime:** Last content modification time.
+- **ctime:** Last inode metadata change time.
+- **Birth Time:** File creation time when supported by the filesystem.
+
+---
+
+## 8. File Permissions and Ownership
+
+Linux permissions control who can read, write, or execute files.
+
+### Permission Categories
+
+- **User (u):** File owner.
+- **Group (g):** File's assigned group.
+- **Others (o):** Everyone else.
+
+### Permission Values
+
+| Permission | Symbol | Numeric Value |
+|---|---|---:|
+| Read | r | 4 |
+| Write | w | 2 |
+| Execute | x | 1 |
+
+### Common Permissions
+
+| Numeric | Symbolic | Meaning |
+|---|---|---|
+| 644 | rw-r--r-- | Owner writes; everyone reads |
+| 600 | rw------- | Owner reads and writes |
+| 755 | rwxr-xr-x | Owner has full access; others read and execute |
+| 700 | rwx------ | Owner has full access |
+| 640 | rw-r----- | Owner writes; group reads |
+| 750 | rwxr-x--- | Owner has full access; group reads and executes |
+
+### Directory Permissions
+
+- **Read:** Allows listing directory entries.
+- **Write:** Allows creating, deleting, or renaming entries when traversal is permitted.
+- **Execute:** Allows traversing the directory and accessing its entries.
+
+### Commands
+
+    ls -l file.txt
+    chmod 644 file.txt
+    chmod u+x script.sh
+    chmod g-w file.txt
+    chown user file.txt
+    chown user:group file.txt
+    chgrp developers file.txt
+    umask
+    umask 027
+
+- **chmod:** Changes file permissions.
+- **chown:** Changes file ownership.
+- **chgrp:** Changes group ownership.
+- **umask:** Removes permissions from the default permissions of newly created files.
 
 Example:
 
-ls /tmp
-echo $?
+    Default file permissions:      666
+    Default directory permissions: 777
+    umask:                         027
 
-Failure example:
+    Resulting file permissions:     640
+    Resulting directory permissions: 750
 
-ls /nonexistent
-echo $?
+### Special Permissions
 
-This is heavily used in automation scripts.
+- **SUID:** Executes a supported executable with the effective identity of its owner.
+- **SGID:** Executes a supported executable with its group identity or makes directories inherit group ownership.
+- **Sticky Bit:** Restricts deletion of files in shared directories to authorized owners and privileged users.
 
-3.2 Current Bash Process ID
-
-$$
-
-Example:
-
-echo $$
-
-Useful in:
-
-script debugging
-temporary file creation
-process tracing
+    chmod u+s executable
+    chmod g+s shared_directory
+    chmod +t shared_directory
 
 Example:
 
-tmpfile=/tmp/script_$$.log
+    ls -ld /tmp
 
-4. Basic File and Directory Operations
+The /tmp directory commonly uses permissions 1777.
 
-4.1 Create Directories Including Parents
+### Access Control Lists
 
-mkdir -p x/y
-mkdir -p /opt/dev/test
+ACLs provide additional permissions for specific users and groups.
 
-4.2 Create Files
+    getfacl file.txt
+    setfacl -m u:alice:rw file.txt
+    setfacl -x u:alice file.txt
 
-touch devopsfile{1..10}.txt
+### Permission Troubleshooting
 
-4.3 Create File With Input
+    id
+    ls -ld /opt/app
+    ls -l /opt/app/config.yaml
+    namei -l /opt/app/config.yaml
+    getfacl /opt/app/config.yaml
 
-cat > Africa/Egypt
-Cairo
-CTRL+D
+- **namei -l:** Displays permissions for every component of a file path.
 
-4.4 Copy Directories
+Avoid using chmod 777 as a general solution to permission problems.
 
-cp -r source destination
+---
 
-4.5 Remove Directories
+## 9. Users, Groups and Privileges
 
-rm -r directory
+- **UID:** A numeric identifier assigned to a user.
+- **GID:** A numeric identifier assigned to a group.
+- **Root:** The privileged user with UID 0.
+- **Primary Group:** The default group assigned to a user.
+- **Supplementary Group:** An additional group granting access to resources.
+- **sudo:** Executes commands with privileges permitted by policy.
+- **su:** Switches to another user.
+- **Service Account:** An account used by an application or system service.
+- **Least Privilege:** Grants only the permissions required to perform a task.
 
-4.6 Check File Type
+### Important Files
 
-file filename
+- **/etc/passwd:** User account information.
+- **/etc/shadow:** Password hashes and password aging information.
+- **/etc/group:** Group information.
+- **/etc/gshadow:** Protected group information.
+- **/etc/sudoers:** Privilege delegation configuration.
+- **/etc/sudoers.d/:** Additional sudo configuration files.
 
-File types in Linux:
+### Commands
 
-block file
-character file
-regular file
-directory
-link
-pipe
+    id alice
+    getent passwd alice
+    getent group developers
+    useradd -m alice
+    passwd alice
+    groupadd developers
+    usermod -aG developers alice
+    usermod -s /bin/bash alice
+    su - alice
+    sudo -l
+    sudo -iu alice
+    visudo
+    chage -l alice
 
-4.7 List by Timestamp
+- **useradd -m:** Creates a user with a home directory.
+- **usermod -aG:** Adds supplementary groups without replacing existing memberships.
+- **visudo:** Safely edits and validates sudo configuration.
+- **chage:** Manages password expiration and aging.
 
-ls -lt
-ls -lrt
+User removal:
 
-5. File Size and Compression
+    userdel alice
 
-5.1 Check Disk Usage
+The -r option also removes the user's home directory and mail spool.
 
-du -sh file
+---
 
-5.2 Check File Size
+## 10. Links and Inodes
 
-ls -lh file
+- **Inode:** A filesystem structure containing file metadata and references to its data.
+- **Hard Link:** Another directory entry referencing the same inode.
+- **Symbolic Link:** A special file containing a path to another file.
+- **Dangling Link:** A symbolic link whose target no longer exists.
 
-5.3 TAR
+### Hard Link
 
-Create archive:
+    ln original.txt hardlink.txt
 
-tar -cf archive.tar file1 file2 file3
+Characteristics:
 
-List archive content:
+- Shares the same inode.
+- Shares the same underlying data.
+- Cannot normally cross filesystems.
+- Remains valid if another hard link is removed.
 
-tar -tf archive.tar
+### Symbolic Link
 
-Extract archive:
+    ln -s original.txt symlink.txt
 
-tar -xf archive.tar
+Characteristics:
 
-Extract into specific directory:
+- Has its own inode.
+- References a path.
+- Can cross filesystems.
+- Can become invalid if the target is removed.
 
-tar -xzvf archive.tar -C /opt/
+### Inspect Links
 
-Create compressed tar:
+    ls -li
+    stat file.txt
+    readlink symlink.txt
+    readlink -f symlink.txt
 
-tar -zcf archive.tar file1 file2
+### Production Example
 
-Options explanation:
+    /app/current -> /app/releases/v2
 
-z → compression
-c → create
-f → file
-v → verbose
+Symbolic links are commonly used to reference active application releases.
 
-5.4 ZIP
+---
 
-Compress directory:
+## 11. Text Processing
 
-zip -r archive_name directory
+### grep
 
-Uncompress:
+Searches text using patterns.
 
-unzip archive.zip
+    grep 'ERROR' app.log
+    grep -i 'error' app.log
+    grep -v 'DEBUG' app.log
+    grep -w 'failed' app.log
+    grep -n 'ERROR' app.log
+    grep -Rin 'timeout' /var/log/
+    grep -E 'ERROR|WARN' app.log
+    grep -A 5 -B 5 'ERROR' app.log
 
-5.5 GZIP
+- **-i:** Ignores case.
+- **-v:** Excludes matching lines.
+- **-w:** Matches complete words.
+- **-n:** Displays line numbers.
+- **-R:** Searches recursively.
+- **-E:** Uses extended regular expressions.
+- **-A / -B:** Displays lines after or before a match.
 
-Compress:
+### awk
 
-gzip file.img
+Processes structured text using fields and expressions.
 
-Check size:
+    awk '{print $1}' file.txt
+    awk -F: '{print $1}' /etc/passwd
+    awk '{print $1, $3}' file.txt
+    awk '$3 > 80 {print $0}' metrics.txt
+    awk '{sum += $1} END {print sum}' numbers.txt
 
-du -sh file.img.gz
+### sed
 
-Uncompress:
+Transforms text streams.
 
-gunzip file.img.gz
+    sed 's/old/new/g' file.txt
+    sed -n '1,10p' file.txt
+    sed '/DEBUG/d' app.log
+    sed -i.bak 's/old/new/g' config.txt
 
-5.6 XZ Compression
+The -i option modifies files directly; use backups and review changes.
 
-Compress:
+### cut
 
-xz file.img
+Extracts selected fields or characters.
 
-Uncompress:
+    cut -d: -f1 /etc/passwd
+    cut -d: -f1,6 /etc/passwd
+    cut -c1-8 file.txt
 
-unxz file.img.xz
+### sort and uniq
 
-6. Text Processing
+    sort file.txt
+    sort -n numbers.txt
+    sort -nr numbers.txt
+    sort -u file.txt
+    sort file.txt | uniq -c | sort -nr
 
-6.1 Grep
+- **sort:** Sorts lines.
+- **uniq:** Filters consecutive duplicate lines.
+- **uniq -c:** Counts consecutive duplicate lines.
 
-Search text:
+### Other Text Processing Commands
 
-grep word file.txt
+    head -n 20 app.log
+    tail -n 100 app.log
+    tail -F app.log
+    less app.log
+    wc -l app.log
+    nl file.txt
+    tr 'a-z' 'A-Z' < file.txt
+    diff -u old.conf new.conf
+    paste file1.txt file2.txt
+    tee output.txt
 
-Exclude matches:
+- **head:** Displays the beginning of a file.
+- **tail:** Displays the end of a file.
+- **tail -F:** Follows a file by name and retries after rotation.
+- **less:** Displays text interactively.
+- **wc:** Counts lines, words, or bytes.
+- **tr:** Translates or removes characters.
+- **diff:** Compares file contents.
+- **tee:** Writes input to both standard output and a file.
 
-grep -v word file.txt
+### JSON and YAML Processing
 
-Exact word search:
+    jq '.' response.json
+    jq -r '.status' response.json
+    jq '.items[] | .name' response.json
+    yq '.metadata.name' deployment.yaml
 
-grep -w word file.txt
+- **jq:** Processes JSON data.
+- **yq:** Processes YAML data; syntax depends on the implementation.
 
-Recursive search:
+---
 
-grep -iR *
+## 12. File Searching
 
-Exclude keyword:
+- **find:** Searches the filesystem using file attributes and conditions.
+- **locate:** Searches an indexed database of filenames.
+- **which:** Searches executable paths.
+- **command -v:** Identifies how a shell resolves a command.
 
-grep -vi firewall file
+### Examples
 
-6.2 CUT
+    find /var/log -type f -name "*.log"
+    find /var/log -type f -mtime -1
+    find /var/log -type f -mmin -60
+    find /var -type f -size +1G
+    find /tmp -type f -user alice
+    find /etc -type f -name "*.conf"
+    find /var/log -type f -name "*.log" -exec grep -H 'ERROR' {} +
 
-Display first column:
+### Time Filters
 
-cut -d: -f1 /etc/passwd
+- **-mtime:** Content modification time in 24-hour periods.
+- **-mmin:** Content modification time in minutes.
+- **-atime:** Access time.
+- **-ctime:** Inode metadata change time.
 
-Display first 8 characters per line:
+### Common Options
 
-cut -c1-8 /etc/passwd
+- **-type f:** Regular files.
+- **-type d:** Directories.
+- **-name:** Case-sensitive filename matching.
+- **-iname:** Case-insensitive filename matching.
+- **-size:** File size.
+- **-user:** File owner.
+- **-exec:** Executes a command against matching files.
+- **-xdev:** Prevents crossing filesystem boundaries.
 
-Extract multiple columns:
+### Safe Cleanup Workflow
 
-cut -d":" -f1,6 /etc/passwd
+Preview matching files:
 
-6.3 AWK
+    find /var/backups -type f -mtime +30 -print
 
-awk -F':' '{print $1}' /etc/passwd
+Only after reviewing the results and confirming retention requirements:
 
-6.4 SED
+    find /var/backups -type f -mtime +30 -delete
 
-Replace text:
+Never delete production files without understanding their purpose and retention policy.
 
-sed -i 's/corona/covid19/g' file
+---
 
-6.5 NL (Line Numbers)
+## 13. Archives, Compression and File Transfers
 
-nl /etc/passwd
+- **Archive:** A collection of files stored together.
+- **Compression:** Reduces the amount of storage required by data.
+- **tar:** Creates and extracts file archives.
+- **gzip:** Compresses files using the gzip format.
+- **xz:** Provides high-ratio file compression.
+- **zip:** Archives and compresses files.
+- **rsync:** Synchronizes files efficiently between locations.
 
-Useful when debugging configuration files.
+### TAR
 
+    tar -cf archive.tar directory/
+    tar -tf archive.tar
+    tar -xf archive.tar
+    tar -czf archive.tar.gz directory/
+    tar -tzf archive.tar.gz
+    tar -xzf archive.tar.gz -C /opt/
 
-7. Sorting and Filtering Data
+Options:
 
-Sort file:
+- c: Create.
+- x: Extract.
+- t: List.
+- z: gzip compression.
+- J: xz compression.
+- f: Archive filename.
+- v: Verbose output.
+- C: Change extraction directory.
 
-sort file.txt
+### Compression
 
-Reverse sort:
+    gzip -k file.txt
+    gunzip file.txt.gz
+    xz -k file.txt
+    unxz file.txt.xz
+    zip -r archive.zip directory/
+    unzip archive.zip
 
-sort -r file.txt
+### rsync
 
-Numeric sort:
+    rsync -av source/ destination/
+    rsync -avz source/ user@host:/backup/
+    rsync -avn source/ destination/
 
-sort -n numbers.txt
+- **-a:** Archive mode.
+- **-v:** Verbose output.
+- **-z:** Compresses transferred data.
+- **-n:** Performs a dry run.
 
-Remove duplicate lines:
+A trailing slash on the source copies the directory's contents rather than the directory itself.
 
-uniq file.txt
-sort file.txt | uniq , for this reason, sort is used with uniq
+---
 
-Count duplicates:
+## 14. Standard Input, Output and Redirection
 
-uniq -c file.txt
+Linux processes commonly use three standard file descriptors.
 
-Real-world log analysis:
+| Descriptor | Name | Purpose |
+|---|---|---|
+| 0 | stdin | Standard input |
+| 1 | stdout | Standard output |
+| 2 | stderr | Standard error |
 
-sort access.log | uniq -c | sort -nr
+### Redirection
 
-Used to detect repeated errors or attacks. sort -nr sorts it numerically and in reverse order.
+    command > output.log
+    command >> output.log
+    command 2> errors.log
+    command > output.log 2>&1
+    command > /dev/null 2>&1
+    command < input.txt
+    command1 | command2
 
-8. VI Editor
+- **>:** Redirects output and overwrites the destination.
+- **>>:** Appends output.
+- **2>:** Redirects standard error.
+- **2>&1:** Redirects standard error to the current standard output destination.
+- **|:** Sends standard output from one command to another.
+- **/dev/null:** Discards written data.
+
+### Logical Operators
+
+    command1 && command2
+    command1 || command2
+    command1 ; command2
+
+- **&&:** Executes the second command if the first succeeds.
+- **||:** Executes the second command if the first fails.
+- **;:** Executes commands sequentially regardless of exit status.
+
+### xargs
+
+Builds command arguments from standard input.
+
+    find /var/log -type f -name "*.log" -print0 | xargs -0 -r wc -l
+
+The null separator safely handles filenames containing spaces.
+
+---
+
+## 15. Bash Scripting
+
+Bash scripting automates repetitive administration and operational tasks.
+
+### Script Structure
+
+    #!/usr/bin/env bash
+
+    set -euo pipefail
+
+    echo "Starting script"
+
+- **Shebang:** Specifies the interpreter used to execute a script.
+- **set -e:** Exits on many unhandled command failures.
+- **set -u:** Treats unset variables as errors.
+- **set -o pipefail:** Makes a pipeline fail if any command in it fails.
+- **set -x:** Displays expanded commands during execution.
+
+Strict mode helps detect errors but does not replace explicit error handling.
+
+### Variables
+
+    name="Linux"
+    echo "$name"
+
+### Command Substitution
+
+    current_date=$(date +%F)
+    echo "$current_date"
+
+### Conditions
+
+    if [[ -f /etc/os-release ]]; then
+        echo "File exists"
+    else
+        echo "File not found"
+    fi
+
+### Common Test Operators
+
+| Operator | Meaning |
+|---|---|
+| -f | Regular file exists |
+| -d | Directory exists |
+| -e | Path exists |
+| -r | Readable |
+| -w | Writable |
+| -x | Executable |
+| -z | Empty string |
+| -n | Non-empty string |
+| -eq | Numeric equality |
+| -ne | Numeric inequality |
+| -gt | Greater than |
+| -lt | Less than |
+
+### For Loop
+
+    for service in nginx docker; do
+        systemctl is-active "$service"
+    done
+
+### While Loop
+
+    while read -r line; do
+        echo "$line"
+    done < file.txt
+
+### Functions
+
+    check_service() {
+        systemctl is-active --quiet "$1"
+    }
+
+    check_service nginx
+
+### Arguments
+
+    service="${1:?Usage: script.sh SERVICE}"
+    systemctl status "$service"
+
+### Error Handling
+
+    if ! systemctl is-active --quiet nginx; then
+        echo "NGINX is not active" >&2
+        exit 1
+    fi
+
+### Trap and Cleanup
+
+    tmpfile=$(mktemp)
+    trap 'rm -f -- "$tmpfile"' EXIT
+
+- **trap:** Executes a handler when a specified signal or shell event occurs.
+
+### Script Validation
+
+    bash -n script.sh
+    bash -x script.sh
+    shellcheck script.sh
+
+- **bash -n:** Checks Bash syntax.
+- **bash -x:** Traces command execution.
+- **ShellCheck:** Detects common shell scripting problems.
+
+Avoid tracing scripts containing secrets because expanded commands may expose credentials.
+
+### Automation Best Practices
+
+- Quote variable expansions.
+- Validate input arguments.
+- Check command exit codes.
+- Use meaningful logs.
+- Handle errors explicitly.
+- Use temporary files safely.
+- Make operations idempotent when possible.
+- Avoid hardcoded credentials.
+- Support dry-run mode for destructive operations.
+- Validate changes after execution.
+
+---
+
+## 16. Process and Thread Management
+
+- **Program:** Executable code stored on disk.
+- **Process:** A running instance of a program.
+- **Thread:** An execution unit within a process.
+- **PID:** Process identifier.
+- **PPID:** Parent process identifier.
+- **TID:** Thread identifier.
+- **Parent Process:** A process that creates another process.
+- **Child Process:** A process created by another process.
+- **Foreground Process:** A process associated with the current interactive terminal.
+- **Background Process:** A process running without blocking the current shell.
+- **Orphan Process:** A process whose parent has terminated.
+- **Zombie Process:** A terminated process whose exit status has not been collected.
+- **Context Switch:** Switching CPU execution between tasks.
+- **fork():** Creates a child process.
+- **exec():** Replaces a process's program with another program.
+- **wait():** Collects a child process's termination status.
+
+### Process Commands
+
+    ps aux
+    ps -ef
+    ps -p PID
+    ps -T -p PID
+    pstree -p
+    pgrep -a nginx
+    top
+    htop
+    top -H -p PID
+    pidstat -p PID 1
+
+### Find Top CPU Consumers
+
+    ps -eo pid,ppid,comm,%cpu,%mem --sort=-%cpu | head -n 11
+
+### Find Top Memory Consumers
+
+    ps -eo pid,ppid,comm,rss,%mem --sort=-rss | head -n 11
+
+### Process Information
+
+    cat /proc/PID/status
+    cat /proc/PID/limits
+    cat /proc/PID/cmdline
+    readlink /proc/PID/exe
+    readlink /proc/PID/cwd
+
+Process information may require elevated privileges.
+
+---
+
+## 17. Linux Process States
+
+| State | Meaning |
+|---|---|
+| R | Running or runnable |
+| S | Interruptible sleep |
+| D | Uninterruptible sleep, often waiting for I/O |
+| T | Stopped |
+| t | Stopped by tracing |
+| Z | Zombie |
+| I | Idle kernel thread |
+
+### Find Zombie Processes
+
+    ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'
+
+### Find Processes in D State
+
+    ps -eo pid,ppid,stat,wchan:32,comm | awk '$3 ~ /^D/'
+
+Important:
+
+- Zombie processes do not execute or consume meaningful CPU resources.
+- Excessive zombies can exhaust process table resources.
+- Zombies cannot be removed by sending SIGKILL to the zombie itself.
+- The parent process must collect the child's exit status.
+- D-state processes may remain blocked until the kernel operation completes.
+
+---
+
+## 18. Linux Signals
+
+Signals notify processes of events or request specific actions.
+
+| Signal | Number | Purpose |
+|---|---:|---|
+| SIGHUP | 1 | Hangup; some services use it to reload configuration |
+| SIGINT | 2 | Interrupt a process |
+| SIGQUIT | 3 | Quit, potentially producing a core dump |
+| SIGKILL | 9 | Force immediate termination |
+| SIGUSR1 | 10 | Application-defined behavior on common architectures |
+| SIGUSR2 | 12 | Application-defined behavior on common architectures |
+| SIGTERM | 15 | Request graceful termination |
+| SIGCONT | 18 | Resume a stopped process on common architectures |
+| SIGSTOP | 19 | Stop a process on common architectures |
+| SIGCHLD | 17 | Notify a parent of child state changes on common architectures |
+
+Signal numbers can vary by architecture; symbolic names are preferred.
+
+### Commands
+
+    kill -TERM PID
+    kill -HUP PID
+    kill -STOP PID
+    kill -CONT PID
+    kill -KILL PID
+    kill -l
+    pgrep -a -x nginx
+    pkill -TERM -x nginx
+
+Production termination workflow:
+
+1. Identify the correct process.
+2. Understand the application impact.
+3. Request graceful termination using SIGTERM.
+4. Allow time for cleanup.
+5. Use SIGKILL only if necessary.
+6. Validate service recovery.
+
+SIGKILL cannot be caught, blocked, or ignored.
+
+---
+
+## 19. Job Control
+
+    command &
+    jobs
+    fg %1
+    bg %1
+    nohup ./script.sh > script.log 2>&1 &
+    disown
+
+- **&:** Starts a command in the background.
+- **jobs:** Lists jobs managed by the current shell.
+- **fg:** Moves a job to the foreground.
+- **bg:** Resumes a stopped job in the background.
+- **nohup:** Runs a command with SIGHUP ignored.
+- **disown:** Removes or marks a job in the shell's job table.
+- **Ctrl+C:** Normally sends SIGINT.
+- **Ctrl+Z:** Normally suspends the foreground job.
+- **Ctrl+D:** Indicates end-of-file on terminal input.
+
+For long-running production services, use systemd or another service supervisor instead of relying on nohup.
+
+---
+
+## 20. CPU Architecture and Scheduling
+
+- **CPU:** Hardware responsible for executing instructions.
+- **CPU Core:** An independent processing unit within a CPU.
+- **Logical CPU:** A CPU execution context visible to the operating system.
+- **SMT:** Allows multiple hardware threads to share a physical CPU core.
+- **Scheduler:** Determines which runnable tasks execute on available CPUs.
+- **CFS:** The traditional Linux scheduler for normal tasks.
+- **EEVDF:** A scheduling algorithm used by modern Linux kernels for fair scheduling.
+- **Run Queue:** Tasks waiting to execute on a CPU.
+- **CPU Affinity:** Restricts a task to selected CPUs.
+- **CPU Quota:** Limits CPU execution time within a configured period.
+- **CPU Throttling:** Restricts execution after a workload consumes its allowed CPU quota.
+- **Nice Value:** Influences scheduling priority for normal processes.
+- **Real-Time Scheduling:** Provides scheduling policies for time-sensitive tasks.
+- **NUMA:** A memory architecture where access latency depends on CPU and memory location.
+
+### Nice Values
+
+Range:
+
+    -20 to 19
+
+- Lower nice value: Higher scheduling priority.
+- Higher nice value: Lower scheduling priority.
 
 Commands:
 
-yy  >>> It copies the line
-p   >>> It pastes the content after the cursor
-P   >>> It pastes the content before the cursor
-dd  >>> It deletes a line
-u   >>> It undoes the last change.
-/text  
-n
-N
-:set nu  >>> It activates the numbers of line.
-gg >>> Go at the beginning of a file. 
-G  >>> Go at the end of a file.
-w  >>> Jump to the second word.
-b  >>> Get back to the previous word
-:wq!
+    nice -n 10 ./script.sh
+    renice -n 10 -p PID
+    taskset -cp PID
+    lscpu
+    numactl --hardware
 
-9. Hardware Information
+---
 
-CPU details:
+## 21. CPU Metrics
 
-lscpu : it shows detail about the processor. 
+| Metric | Meaning |
+|---|---|
+| user | CPU time executing user-space code |
+| system | CPU time executing kernel code |
+| nice | CPU time executing adjusted-priority user tasks |
+| idle | CPU time without runnable work |
+| iowait | CPU idle time accounted while I/O is outstanding |
+| steal | Virtual CPU time unavailable because the hypervisor runs other workloads |
+| irq | CPU time handling hardware interrupts |
+| softirq | CPU time handling software interrupts |
 
-Memory usage:
+### CPU Troubleshooting Commands
 
-free -m
-lsmem --summary: more technical info about blocks of memory
+    uptime
+    top
+    mpstat -P ALL 1
+    pidstat -u 1
+    vmstat 1
+    sar -u 1 5
 
-Block devices:
+### Interpretation
 
-lsblk : It lists and partitions.
+- High user CPU: Application computation.
+- High system CPU: Kernel activity or system call overhead.
+- High iowait: Investigate storage or other I/O delays.
+- High steal: Investigate hypervisor resource contention.
+- High softirq: Investigate network or other interrupt processing.
+- High CPU throttling: Investigate cgroup CPU quotas.
 
-10. Process Management
+CPU utilization alone does not identify the cause of a performance problem.
 
-List processes:
+---
 
-ps aux
-ps -ef : More used in scripts
+## 22. Load Average
 
-Find process:
+Load average represents the average number of tasks that are runnable or in uninterruptible sleep.
 
-pgrep process_name : it returns the process id of the process's name 
+Linux reports load averages over approximately:
 
-Kill process:
+- 1 minute.
+- 5 minutes.
+- 15 minutes.
 
-pkill process_name : it kills the process id by using the name. Like: pkill nginx
+Commands:
 
-pkill -u username : it kills all processes of a user
-
-Pipeline example:
-
-ps -ef | grep https | grep -v grep | awk '{print $2}' | xargs kill -9
-
-Kill -9 is to kill the process forcefully.
-
-Process priority:
-
-renice -n 10 -p PID : it changes the priority of a process to 10
-
-Higher nice value = lower priority.
-
-11. System Monitoring
-
-Real-time monitoring:
-
-top
-
-Exit:
-
-q
-
-Used to monitor:
-
-CPU
-Memory
-Load
-Processes
-
-12. User Management
-
-Check user:
-
-id user
-
-Create user:
-
-useradd user
-
-Delete user:
-
-userdel -r user : it also deletes the directory.
-
-Set password:
-
-passwd user
-
-Switch user:
-
-su - user
-
-Important system files:
-
-/etc/passwd
-/etc/shadow
-/etc/group
-
-Add user to group:
-
-usermod -aG devops ansible: here a means add, and G group. Here ansible user will be added to the devops group.
-
-View groups:
-
-id ansible
-
-13. Networking Fundamentals
-
-DNS configuration:
-
-cat /etc/resolv.conf
-
-Static host entries:
-
-cat /etc/hosts
-
-Name resolution order:
-
-/etc/nsswitch.conf
-
-Network interfaces:
-
-ip link
-ip addr
-
-Check listening ports:
-
-netstat -an | grep 80 | grep LISTEN , with "-an" to list connections and ports
-
-but netstat is being replaced by:
-
-ss -tuln , since it is quicker and more modern
-
-14. SSH
-
-Connect:
-
-ssh -l user hostname or ssh user@IP
-
-Generate key:
-
-ssh-keygen -t rsa
-
-Copy key:
-
-ssh-copy-id user@remote_host
-
-Copy directories:
-
-scp -pr source destination : Here permissions are preserved and and it is recursevely. 
-
-15. Firewall (iptables)
-
-Install:
-
-apt install iptables
-
-List rules:
-
-iptables -L
-
-Insert rule:
-
-iptables -I OUTPUT -p tcp -d 172.16.238.100 --dport 443 -j ACCEPT: This permits the http connection to this iip.
-
-Delete rule:
-
-iptables -D OUTPUT 5 : it deletes the rule #5 of the output chain.
-
-Rules are processed from top to bottom.
-
-16. Services (systemd)
-
-Systemd manages services and system startup.
-
-Start service:
-
-systemctl start docker
-
-Stop service:
-
-systemctl stop docker
-
-Restart service:
-
-systemctl restart docker
-
-Enable service at boot:
-
-systemctl enable docker
-
-Reload service:
-
-systemctl reload docker
-
-Reload daemon configuration:
-
-systemctl daemon-reload
-
-View logs:
-
-journalctl
-journalctl -u docker : logs only for docler
-
-17. Cron Jobs : to schedule commands or scripts.
-
-Edit cron jobs:
-
-crontab -e
-
-List cron jobs:
-
-crontab -l
-
-Remove cron jobs:
-
-crontab -r
-
-Cron format:
-
-* * * * * command
-
-With "*" as: Minute Hour Day of Month  Month  Day of the week
-
-Check cron service is ok: systemctl status cron
-
-Example jobs:
-
-Runs every day, every month at 2 AM:
-
-0 2 * * * backup.sh >> /var/log/backup.log 2>&1, with 2>&1 to redirect the error output and also the standard output
-
-Remove old logs with more than 7 days: 
-
-0 3 * * * find /var/log -type f -name "*.log" -mtime +7 -delete >> /var/log/cleanup.log 2>&1
-
-- Show usage of cpu and memory each 5 minutes: */5 * * * * top -b -n1 | head -20 >> /var/log/system_usage.log 2>&1
-
-With "-b" executes top in batch (non interactive mode, it prints the info as text)
-and "-n1" which says to execute only one time.  "-n5" will execute 5 times.
-
-- Detect network problems: */1 * * * * ping -c 1 -w 5  google.com || echo "NETWORK DOWN" >> /var/log/network.log
-with "-w 5" → wait maximum 5 seconds
-
-18. at Command (One-time Jobs)
-
-Schedule one-time job:
-
-at 22:00
-
-Then add the commands to run at that time, (Ctrl+D) to save it.
-
+    uptime
+    cat /proc/loadavg
+    nproc
 
 Example:
 
-echo "maintenance task" | at 22:00
-Output: job 1 at Thu Apr  2 22:00:00 2026 > job id and execution date given by the system
+    load average: 8.00, 6.00, 4.00
 
-Or: 
+On a system with four logical CPUs, a sustained load of eight may indicate CPU contention or blocked tasks.
 
-echo "/home/ubuntu/db_migration.sh >> /var/log/db_migration.log 2>&1" | at 22:00
+### Load Average vs CPU Utilization
 
-Or:
+- **CPU Utilization:** Percentage of time CPUs spend executing work.
+- **Load Average:** Number of runnable and uninterruptible tasks averaged over time.
 
-echo "systemctl stop myservice; /home/ubuntu/db_migration.sh; systemctl start myservice" | at 22:00
+### High Load with Low CPU Usage
 
-Viewing scheduled at jobs: 
+Possible causes:
 
-atq
+- Slow storage.
+- Blocked I/O.
+- Unresponsive NFS mounts.
+- Kernel resource contention.
+- Processes in D state.
 
-Removing a scheduled job:
+Investigate:
 
-atrm <job_number>
+    vmstat 1
+    iostat -xz 1
+    pidstat -d 1
+    ps -eo pid,stat,wchan:32,comm
 
-Deletes a scheduled at job.
+---
 
-Note: You get <job_number> from atq.
+## 23. Linux Memory Management
 
-19. Package Management
+- **RAM:** Physical memory used by the operating system and applications.
+- **Virtual Memory:** An abstraction that provides processes with their own address spaces.
+- **Page:** A fixed-size unit of virtual memory management.
+- **Page Table:** Maps virtual addresses to physical memory or other backing storage.
+- **MMU:** Hardware that translates virtual memory addresses.
+- **Page Cache:** RAM used to cache filesystem data.
+- **Buffer:** Memory used to temporarily hold data during operations.
+- **Anonymous Memory:** Memory not directly backed by a regular file.
+- **File-Backed Memory:** Memory associated with mapped files.
+- **Shared Memory:** Memory accessible by multiple processes.
+- **Heap:** Memory commonly used for dynamic application allocations.
+- **Stack:** Memory commonly used for function calls and local variables.
+- **Swap:** Storage used to hold memory pages outside physical RAM.
+- **Swappiness:** A kernel setting influencing the preference for swapping anonymous memory.
+- **Memory Reclaim:** The kernel process of recovering memory for new allocations.
+- **Memory Pressure:** A condition where tasks experience delays obtaining memory.
+- **Memory Leak:** Memory that remains allocated even though the application no longer needs it.
+- **Slab:** Kernel memory used to cache frequently allocated kernel objects.
+- **Huge Pages:** Larger memory pages that reduce address translation overhead.
 
-Install package:
+### Memory Metrics
 
-apt install package
+- **Total:** Total usable physical memory.
+- **Free:** Completely unused physical memory.
+- **Available:** Estimated memory available for new workloads without swapping.
+- **Cached:** Memory used for caching file data.
+- **Buffers:** Memory used for certain block-device and filesystem operations.
+- **Swap Used:** Amount of swap space currently occupied.
 
-Update repositories:
+### Process Memory Metrics
 
-apt update
+- **VSZ:** Total virtual address space associated with a process.
+- **RSS:** Physical memory currently resident for a process.
+- **PSS:** Resident memory with shared pages proportionally distributed.
+- **USS:** Resident memory unique to a process.
 
-Upgrade packages:
+RSS values should not simply be added together because processes may share memory pages.
 
-apt upgrade
+### Memory Commands
 
-apt update
-apt upgrade
-Always run apt update before apt upgrade to avoid missing updates: apt update && apt upgrade -y
+    free -h
+    cat /proc/meminfo
+    vmstat 1
+    ps aux --sort=-%mem | head
+    pidstat -r 1
+    slabtop
+    swapon --show
+    pmap -x PID
+    cat /proc/PID/smaps_rollup
 
-Search package:
+Low free memory is not necessarily a problem because Linux uses available RAM for caching.
 
-apt search package
+---
 
-Remove package:
+## 24. Page Faults and Swap
 
-apt remove package
+- **Page Fault:** Occurs when a memory access requires kernel intervention to establish or validate a mapping.
+- **Minor Page Fault:** A page fault resolved without loading the required data from storage.
+- **Major Page Fault:** A page fault requiring I/O to retrieve the required data.
+- **Swap In:** Loads a previously swapped page back into RAM.
+- **Swap Out:** Moves a memory page from RAM to swap.
+- **Thrashing:** Excessive memory paging that significantly reduces useful system performance.
 
-Remove including configs:
+### Commands
 
-apt purge package
+    vmstat 1
+    pidstat -r 1
+    sar -W 1 5
+    swapon --show
+    sysctl vm.swappiness
 
-DPKG: Debian package manager and repo configuration tool.
+### vmstat Memory Columns
 
-dpkg -i package.deb : Installs  a package
-dpkg -r package : Removes an installed package but keeps configuration files.
-dpkg -l : List intalled package
-dpkg -s package :Shows package information
+- **swpd:** Amount of swap currently used.
+- **free:** Unused memory.
+- **buff:** Memory used as buffers.
+- **cache:** Memory used for caching.
+- **si:** Memory swapped in per second.
+- **so:** Memory swapped out per second.
+
+Swap usage alone does not indicate a problem.
+
+Sustained swap activity combined with latency and memory pressure may indicate insufficient RAM.
+
+---
+
+## 25. OOM Killer
+
+The Out-of-Memory Killer terminates processes when memory allocation cannot be satisfied under applicable memory constraints.
+
+- **System OOM:** Memory exhaustion affecting the overall system.
+- **Cgroup OOM:** Memory exhaustion within a specific control group.
+- **oom_score:** Indicates a process's relative likelihood of being selected during an OOM event.
+- **oom_score_adj:** Adjusts a process's OOM selection preference.
+- **OOMKilled:** A Kubernetes container termination reason associated with an OOM kill.
+
+### Troubleshooting
+
+    free -h
+    journalctl -k | grep -Ei 'oom|out of memory|killed process'
+    dmesg -T | grep -Ei 'oom|out of memory|killed process'
+    cat /proc/PID/oom_score
+    cat /proc/PID/oom_score_adj
+    ps aux --sort=-%mem | head
+
+### Kubernetes
+
+    kubectl describe pod POD -n NAMESPACE
+    kubectl logs POD -n NAMESPACE --previous
+    kubectl top pod POD -n NAMESPACE
+
+Investigate:
+
+- Application memory growth.
+- Memory leaks.
+- Container memory limits.
+- Node memory pressure.
+- Workload concurrency.
+- Cache growth.
+- Recent deployments.
+
+Exit code 137 means termination by SIGKILL in common container reporting conventions; it does not prove an OOM kill by itself.
+
+---
+
+## 26. Linux Storage Fundamentals
+
+- **Block Device:** A storage device that supports block-based data access.
+- **Character Device:** A device that exposes character-oriented or stream-based access.
+- **Disk:** A physical or virtual storage device.
+- **Partition:** A defined region of a storage device.
+- **Filesystem:** A structure used to organize files and directories.
+- **Mount Point:** A directory through which a filesystem becomes accessible.
+- **Volume:** A logical storage unit presented to a system.
+- **UUID:** A unique identifier commonly used to identify filesystems.
+- **Block:** A unit of storage allocation or I/O.
+- **Sector:** A low-level addressable unit of a storage device.
+- **SSD:** Storage using solid-state memory.
+- **HDD:** Storage using rotating magnetic disks.
+- **NVMe:** A protocol designed for efficient access to non-volatile storage.
+- **Thin Provisioning:** Allocates physical storage as data is written.
+- **Snapshot:** A point-in-time representation of storage data.
+- **Persistent Storage:** Storage that survives application or system restarts.
+
+### Storage Types
+
+- **Block Storage:** Exposes storage as a block device.
+- **File Storage:** Provides shared filesystem access.
+- **Object Storage:** Stores data as objects accessed through an API.
+
+### Commands
+
+    lsblk
+    lsblk -f
+    blkid
+    fdisk -l
+    df -hT
+    findmnt
+    cat /proc/partitions
+
+---
+
+## 27. Partitions and Partition Tables
+
+- **MBR:** A legacy partition table format with a four-primary-partition limit.
+- **GPT:** A modern partition table format supporting larger disks and more partitions.
+- **Primary Partition:** A standard partition in an MBR partition table.
+- **Extended Partition:** An MBR container for logical partitions.
+- **Logical Partition:** A partition created within an MBR extended partition.
+
+### Partition Tools
+
+    fdisk -l
+    fdisk -l /dev/sdb
+    parted -l
+    lsblk
+
+- **fdisk:** Inspects and manages partition tables.
+- **parted:** Inspects and manages partitions, including large disks.
+- **growpart:** Expands a partition when additional disk capacity is available.
+
+Partition modifications can destroy data and must be validated before execution.
+
+---
+
+## 28. Filesystems
+
+### Common Filesystems
+
+- **ext4:** A widely used general-purpose Linux filesystem.
+- **XFS:** A scalable journaling filesystem commonly used for large workloads.
+- **Btrfs:** A copy-on-write filesystem supporting snapshots and advanced storage features.
+- **tmpfs:** A memory-backed filesystem that may use swap.
+- **NFS:** A protocol and filesystem interface for remote file access.
+- **OverlayFS:** Combines multiple directory layers into a unified filesystem view.
+- **procfs:** Exposes process and kernel information.
+- **sysfs:** Exposes kernel objects and device information.
+
+### Important Concepts
+
+- **Journaling:** Records filesystem changes to improve crash recovery.
+- **Copy-on-Write:** Writes modified data to new locations instead of overwriting existing data.
+- **Filesystem Corruption:** Damage to filesystem data or metadata structures.
+- **Read-Only Filesystem:** A filesystem mounted without write access.
+- **Sparse File:** A file whose logical size includes regions without allocated storage.
+
+### Inspect Filesystems
+
+    df -hT
+    lsblk -f
+    findmnt
+    blkid
+    stat -f /var
+
+### Create a Filesystem - Lab Only
+
+    mkfs.ext4 /dev/sdb1
+    mkfs.xfs /dev/sdb1
+
+WARNING: mkfs can destroy existing data.
+
+Never run these commands on an unverified production device.
+
+### Mount and Unmount
+
+    mkdir -p /mnt/data
+    mount /dev/sdb1 /mnt/data
+    findmnt /mnt/data
+    umount /mnt/data
+
+### Persistent Mounts
+
+Configuration file:
+
+    /etc/fstab
+
+Example:
+
+    UUID=FILESYSTEM_UUID /mnt/data ext4 defaults 0 2
+
+Fields:
+
+1. Device or filesystem identifier.
+2. Mount point.
+3. Filesystem type.
+4. Mount options.
+5. Dump backup setting.
+6. Filesystem check order.
+
+Validate configuration:
+
+    findmnt --verify --verbose
+
+Apply approved mount configuration:
+
+    mount -a
+
+Use UUIDs where appropriate because device names can change.
+
+### Common Mount Options
+
+- **ro:** Read-only access.
+- **rw:** Read-write access.
+- **noexec:** Prevents direct execution of binaries from the mount.
+- **nosuid:** Disables set-user-ID and set-group-ID effects.
+- **nodev:** Prevents interpretation of device files.
+- **nofail:** Allows boot to continue if the mount is unavailable.
+
+---
+
+## 29. Disk Usage and Inode Exhaustion
+
+- **df:** Reports filesystem space usage.
+- **du:** Estimates disk space allocated to files and directories.
+- **Inode Exhaustion:** Occurs when a filesystem runs out of available inodes.
+- **ENOSPC:** Indicates that an operation cannot allocate required filesystem space or resources.
+
+### Commands
+
+    df -h
+    df -i
+    du -xhd1 /var | sort -h
+    du -sh /var/log
+    find /var -xdev -type f -size +1G
+    ls -lh file.txt
+
+### df vs du
+
+- df reports usage at the filesystem level.
+- du calculates allocated space associated with accessible files.
+
+### Why df and du May Show Different Values
+
+- Deleted files still open by processes.
+- Files hidden beneath mount points.
+- Filesystem metadata.
+- Reserved blocks.
+- Snapshots.
+- Permission restrictions.
+- Copy-on-write or shared extents.
+
+### Deleted Open Files
+
+A deleted file continues consuming disk space while a process keeps its file descriptor open.
+
+Investigate:
+
+    lsof +L1
+
+Recovery may require an application-supported log reopen or a controlled service restart.
+
+Deleting additional files does not release space held by an existing open file descriptor.
+
+---
+
+## 30. RAID
+
+RAID combines multiple storage devices to improve performance, redundancy, or both.
+
+| RAID | Minimum Disks | Characteristics |
+|---|---:|---|
+| RAID 0 | 2 | Striping without redundancy |
+| RAID 1 | 2 | Mirroring |
+| RAID 5 | 3 | Distributed single parity |
+| RAID 6 | 4 | Distributed dual parity |
+| RAID 10 | 4 | Striping across mirrored groups |
+
+- **Striping:** Distributes data across multiple disks.
+- **Mirroring:** Stores copies of data on multiple disks.
+- **Parity:** Stores information used to reconstruct missing data.
+- **Degraded Array:** An array operating with reduced redundancy.
+- **Rebuild:** Reconstructs data onto a replacement disk.
+- **Hot Spare:** A standby disk available to replace a failed disk.
+
+### Linux Software RAID
+
+    cat /proc/mdstat
+    mdadm --detail /dev/md0
+
+RAID improves availability but does not replace backups.
+
+---
+
+## 31. Logical Volume Manager (LVM)
+
+LVM provides flexible management of storage volumes.
+
+### Architecture
+
+    Physical Disk
+        |
+    Physical Volume (PV)
+        |
+    Volume Group (VG)
+        |
+    Logical Volume (LV)
+        |
+    Filesystem
+        |
+    Mount Point
+
+- **Physical Volume:** A storage device initialized for LVM.
+- **Volume Group:** A storage pool containing one or more physical volumes.
+- **Logical Volume:** A virtual block device allocated from a volume group.
+- **Physical Extent:** An allocation unit within a physical volume.
+- **Logical Extent:** An allocation unit within a logical volume.
+- **LVM Snapshot:** A point-in-time representation of a logical volume.
+- **Thin Pool:** A storage pool that allocates capacity dynamically.
+
+### Inspection
+
+    pvs
+    vgs
+    lvs
+    pvdisplay
+    vgdisplay
+    lvdisplay
+    lsblk
+
+### Create LVM Storage - Lab Only
+
+    pvcreate /dev/sdb
+    vgcreate vg_data /dev/sdb
+    lvcreate -L 10G -n lv_data vg_data
+    mkfs.ext4 /dev/vg_data/lv_data
+
+These commands modify storage metadata and can destroy existing data.
+
+### Extend a Logical Volume
+
+    lvextend -L +10G /dev/vg_data/lv_data
+
+Extend the logical volume and supported filesystem together:
+
+    lvextend -r -L +10G /dev/vg_data/lv_data
+
+### Extend Filesystems Separately
+
+ext4:
+
+    resize2fs /dev/vg_data/lv_data
+
+XFS:
+
+    xfs_growfs /mnt/data
+
+XFS is normally grown using its mounted filesystem path and does not support ordinary filesystem shrinking.
+
+### Production Validation
+
+    pvs
+    vgs
+    lvs
+    lsblk
+    df -hT
+
+Extending a logical volume does not automatically extend its filesystem unless filesystem resizing is explicitly requested.
+
+---
+
+## 32. Disk I/O and Performance
+
+- **I/O:** Input and output operations between systems and devices.
+- **IOPS:** Number of input/output operations completed per second.
+- **Throughput:** Amount of data transferred per second.
+- **I/O Latency:** Time required to complete an I/O operation.
+- **Queue Depth:** Number of outstanding I/O requests.
+- **Sequential I/O:** Accesses consecutive storage locations.
+- **Random I/O:** Accesses non-consecutive storage locations.
+- **Read Amplification:** Additional physical reads required to satisfy logical reads.
+- **Write Amplification:** Additional physical writes caused by logical writes.
+- **Direct I/O:** Performs I/O while bypassing much of the operating system page cache.
+- **Buffered I/O:** Uses the operating system page cache.
+- **fsync():** Requests persistence of modified file data and required metadata.
+- **Dirty Page:** A modified memory page not yet written to its backing storage.
+- **Writeback:** The process of writing modified cached data to storage.
+
+### Troubleshooting Commands
+
+    iostat -xz 1
+    pidstat -d 1
+    iotop
+    vmstat 1
+    sar -d 1 5
+
+### Important iostat Metrics
+
+| Metric | Meaning |
+|---|---|
+| r/s | Read requests per second |
+| w/s | Write requests per second |
+| rkB/s | Read throughput |
+| wkB/s | Write throughput |
+| r_await | Average read request latency |
+| w_await | Average write request latency |
+| aqu-sz | Average outstanding I/O queue size |
+| %util | Percentage of time the device had I/O activity |
+
+High %util alone does not prove saturation, especially on parallel storage devices such as NVMe.
+
+Evaluate latency, queue depth, throughput, and workload expectations together.
+
+---
+
+## 33. File Descriptors and Resource Limits
+
+- **File Descriptor:** A numeric handle used by a process to access an open resource.
+- **Socket Descriptor:** A file descriptor associated with a network or Unix socket.
+- **File Descriptor Leak:** Open descriptors that an application fails to release.
+- **Soft Limit:** The resource limit currently enforced for a process.
+- **Hard Limit:** The upper boundary to which an unprivileged process may raise its soft limit.
+- **ulimit:** A shell command used to inspect or configure process resource limits.
+
+### Commands
+
+    ulimit -a
+    ulimit -n
+    ulimit -Sn
+    ulimit -Hn
+    cat /proc/PID/limits
+    ls /proc/PID/fd | wc -l
+    lsof -p PID
+    lsof -i :443
+    cat /proc/sys/fs/file-nr
+    sysctl fs.file-max
+
+### Common Limits
+
+- Open file descriptors.
+- Number of processes.
+- Stack size.
+- Core dump size.
+- Locked memory.
+
+### Common Errors
+
+- **EMFILE:** A process has reached its file descriptor limit.
+- **ENFILE:** The system has reached its open-file table limit.
+- **EAGAIN:** An operation temporarily cannot proceed, potentially because of resource limits.
+
+### Persistent Limit Configuration
+
+    /etc/security/limits.conf
+    /etc/security/limits.d/
+
+For systemd services:
+
+    systemctl show nginx -p LimitNOFILE
+
+Systemd-managed services may require unit-specific resource limit configuration.
+
+---
+
+## 34. systemd and Service Management
+
+systemd manages system initialization, services, dependencies, and other system resources.
+
+### Unit Types
+
+- **service:** Manages a system service.
+- **socket:** Manages a socket and optional socket activation.
+- **timer:** Schedules unit activation.
+- **mount:** Manages a filesystem mount.
+- **target:** Groups units into a system state.
+- **path:** Activates units based on filesystem events.
+- **slice:** Groups resources using cgroups.
+
+### Common Commands
+
+    systemctl status nginx
+    systemctl start nginx
+    systemctl stop nginx
+    systemctl restart nginx
+    systemctl reload nginx
+    systemctl enable nginx
+    systemctl disable nginx
+    systemctl enable --now nginx
+    systemctl is-active nginx
+    systemctl is-enabled nginx
+    systemctl list-units --type=service
+    systemctl list-unit-files
+    systemctl --failed
+    systemctl cat nginx
+    systemctl show nginx
+    systemctl list-dependencies nginx
+
+### Important Differences
+
+- **start:** Starts a service immediately.
+- **enable:** Configures a service for activation through its installation dependencies.
+- **restart:** Stops and starts a service.
+- **reload:** Requests configuration reload without a full restart when supported.
+- **daemon-reload:** Reloads systemd unit definitions.
+- **mask:** Prevents a unit from being activated.
+- **disable:** Removes configured automatic activation links.
+
+### Service Unit Example
+
+    [Unit]
+    Description=Example Application
+    After=network-online.target
+    Wants=network-online.target
+
+    [Service]
+    Type=simple
+    User=app
+    ExecStart=/opt/app/start.sh
+    Restart=on-failure
+    RestartSec=5
+    LimitNOFILE=65536
+
+    [Install]
+    WantedBy=multi-user.target
+
+### Unit Dependencies
+
+- **After:** Defines startup ordering.
+- **Before:** Defines reverse startup ordering.
+- **Wants:** Defines a weak dependency.
+- **Requires:** Defines a stronger requirement dependency.
+- **Restart:** Controls automatic service restart behavior.
+
+After does not automatically start the referenced dependency.
+
+### Configuration Overrides
+
+    systemctl edit nginx
+
+Example override:
+
+    [Service]
+    LimitNOFILE=65536
+
+After an approved configuration change:
+
+    systemctl daemon-reload
+    systemctl restart nginx
+    systemctl status nginx
+
+---
+
+## 35. Linux Logging
+
+Logs provide evidence of system activity, application behavior, and failures.
+
+### Common Log Locations
+
+| Location | Purpose |
+|---|---|
+| /var/log/syslog | General system logs on some distributions |
+| /var/log/messages | General system logs on some distributions |
+| /var/log/auth.log | Authentication logs on some distributions |
+| /var/log/secure | Authentication logs on some distributions |
+| /var/log/audit/audit.log | Linux audit logs |
+| /var/log/nginx/ | NGINX logs |
+| /var/log/kern.log | Kernel logs when configured |
+| /var/log/journal/ | Persistent systemd journal |
+| /run/log/journal/ | Volatile systemd journal |
+
+Log locations depend on the distribution and logging configuration.
+
+### journalctl
+
+    journalctl
+    journalctl -u nginx
+    journalctl -u nginx -f
+    journalctl -u nginx -n 100
+    journalctl -u nginx --since "1 hour ago"
+    journalctl --since "2026-01-01 10:00:00"
+    journalctl -p err -n 50
+    journalctl -k
+    journalctl -b
+    journalctl -b -1
+    journalctl --disk-usage
+    journalctl --utc
+
+### Kernel Logs
+
+    dmesg
+    dmesg -T
+    dmesg -l err,warn
+    journalctl -k -b
+
+- **dmesg:** Reads messages from the kernel ring buffer.
+- **journalctl -k:** Displays kernel messages collected by journald.
+
+### Syslog Severity Levels
+
+| Number | Severity |
+|---|---|
+| 0 | Emergency |
+| 1 | Alert |
+| 2 | Critical |
+| 3 | Error |
+| 4 | Warning |
+| 5 | Notice |
+| 6 | Informational |
+| 7 | Debug |
+
+### Logrotate
+
+Logrotate manages log rotation, compression, and retention.
+
+Configuration:
+
+    /etc/logrotate.conf
+    /etc/logrotate.d/
+
+Example:
+
+    /var/log/myapp/*.log {
+        daily
+        rotate 7
+        compress
+        missingok
+        notifempty
+    }
+
+Validate without applying changes:
+
+    logrotate -d /etc/logrotate.conf
+
+Applications may require a log reopen after rotation.
+
+---
+
+## 36. Scheduled Tasks
+
+### Cron
+
+Cron executes commands according to a recurring schedule.
+
+    crontab -e
+    crontab -l
+    systemctl status cron
+
+Some distributions use crond instead of cron.
+
+### Cron Format
+
+    minute hour day-of-month month day-of-week command
+
+    * * * * * command
+
+Examples:
+
+    0 2 * * * /opt/scripts/backup.sh
+    */5 * * * * /opt/scripts/healthcheck.sh
+    0 3 * * 0 /opt/scripts/weekly-report.sh
+
+### Redirect Cron Output
+
+    0 2 * * * /opt/scripts/backup.sh >> /var/log/backup.log 2>&1
+
+### Cron Troubleshooting
+
+- Verify that the cron service is running.
+- Verify the schedule and system timezone.
+- Use absolute paths.
+- Check script permissions.
+- Check environment variables.
+- Check command exit status and logs.
+- Prevent overlapping executions when necessary.
+
+### Prevent Overlapping Jobs
+
+    flock -n /run/myjob.lock /opt/scripts/job.sh
+
+### at
+
+Schedules a one-time task.
+
+    at 22:00
+    atq
+    atrm JOB_ID
+
+### systemd Timers
+
+Systemd timers provide scheduled execution integrated with systemd services and logging.
+
+    systemctl list-timers --all
+
+- **OnCalendar:** Defines calendar-based execution.
+- **OnBootSec:** Schedules execution relative to system boot.
+- **Persistent:** Allows missed calendar executions to run after the system returns.
+
+---
+
+## 37. Package Management
+
+### Debian and Ubuntu
+
+    apt update
+    apt list --upgradable
+    apt search nginx
+    apt show nginx
+    apt install nginx
+    apt remove nginx
+    apt purge nginx
+    apt upgrade --simulate
+
+### dpkg
+
+    dpkg -l
+    dpkg -s nginx
+    dpkg -L nginx
+    dpkg -S /usr/sbin/nginx
+    dpkg -i package.deb
+
+- **apt:** Manages packages, repositories, and dependencies.
+- **dpkg:** Installs and manages individual Debian packages.
 
 Repository configuration:
 
-/etc/apt/sources.list  : Define package repositories
+    /etc/apt/sources.list
+    /etc/apt/sources.list.d/
 
-20. Disk and Partition Management
+### RHEL-Based Distributions
 
-List partitions:
+    dnf search nginx
+    dnf info nginx
+    dnf install nginx
+    dnf check-update
+    dnf history
+    rpm -qa
+    rpm -qi nginx
+    rpm -ql nginx
+    rpm -qf /usr/sbin/nginx
 
-fdisk -l Shows all disks and partitions on the system
+- **dnf:** Manages RPM packages and dependencies.
+- **rpm:** Inspects and manages individual RPM packages.
 
-Inspect an specific disk:
+### Alpine Linux
 
-fdisk -l /dev/sda
+    apk update
+    apk add curl
+    apk info
+    apk del curl
 
-Partition tools:
+Production upgrades should follow testing, maintenance, rollback, and change management procedures.
 
-fdisk : modern tool
-parted : classic tool
+---
+
+## 38. SSH and Remote Administration
+
+- **SSH:** A protocol for secure remote access and command execution.
+- **SSH Key Pair:** A public and private key used for authentication.
+- **authorized_keys:** Contains public keys permitted to authenticate as a user.
+- **known_hosts:** Stores trusted remote host key information.
+- **SSH Agent:** Holds private keys for authentication operations.
+- **SSH Tunnel:** Forwards network traffic through an SSH connection.
+- **Bastion Host:** Provides controlled access to private infrastructure.
+
+### Commands
+
+    ssh user@host
+    ssh -p 2222 user@host
+    ssh -v user@host
+    ssh -i ~/.ssh/id_ed25519 user@host
+    ssh-keygen -t ed25519
+    ssh-copy-id user@host
+    scp file.txt user@host:/tmp/
+    scp -pr directory/ user@host:/tmp/
+    rsync -av directory/ user@host:/backup/
+
+### SSH Configuration
+
+    /etc/ssh/sshd_config
+    ~/.ssh/config
+    ~/.ssh/authorized_keys
+    ~/.ssh/known_hosts
+
+### SSH Local Port Forwarding
+
+    ssh -N -L 8080:localhost:80 user@host
+
+Allows access to the remote host's port 80 through local port 8080.
+
+### SSH Troubleshooting
+
+    ssh -vvv user@host
+    systemctl status sshd
+    journalctl -u sshd
+    ss -lntp
+    sshd -t
+
+The SSH service may be named ssh or sshd depending on the distribution.
+
+### Security Best Practices
+
+- Use key-based authentication.
+- Protect private keys with appropriate permissions.
+- Verify server host keys.
+- Restrict privileged access.
+- Disable password authentication when operationally appropriate.
+- Validate SSH configuration before reloading the service.
+- Maintain an existing session when changing remote access configuration.
+
+---
+
+## 39. Linux Networking Essentials
+
+For detailed networking concepts, see the Networking Handbook.
+
+### Essential Commands
+
+    ip -br a
+    ip link
+    ip -s link
+    ip route
+    ip route get 8.8.8.8
+    ip neigh
+    ss -lntp
+    ss -lunp
+    ss -s
+    ss -tin
+    ping -c 4 HOST
+    dig HOST
+    getent hosts HOST
+    nc -vz -w 5 HOST PORT
+    curl -v https://HOST
+    mtr HOST
+    tcpdump -ni any host HOST_IP
+
+### Important Files
+
+    /etc/hosts
+    /etc/resolv.conf
+    /etc/nsswitch.conf
+
+### Linux Firewall
+
+- **Netfilter:** Kernel framework for packet filtering and NAT.
+- **iptables:** Command-line interface for configuring packet filtering.
+- **nftables:** Modern Linux packet filtering framework.
+- **conntrack:** Tracks network connection state.
+- **firewalld:** Provides managed firewall configuration.
+- **UFW:** Provides a simplified firewall management interface.
+
+Inspection:
+
+    iptables -L -n -v
+    iptables -t nat -L -n -v
+    nft list ruleset
+    firewall-cmd --list-all
+    ufw status verbose
+
+Do not flush production firewall rules as a troubleshooting shortcut.
+
+---
+
+## 40. Linux Kernel Internals
+
+- **Monolithic Kernel:** A kernel architecture where core operating system services execute in kernel space.
+- **Kernel Module:** Code that can be dynamically loaded into the kernel.
+- **Interrupt:** An event requesting CPU attention.
+- **Hardware Interrupt:** An interrupt generated by a hardware device.
+- **SoftIRQ:** A mechanism for deferred kernel interrupt processing.
+- **Context Switch:** Changes execution from one task to another.
+- **System Call:** A controlled interface between user space and kernel space.
+- **VFS:** A kernel abstraction providing a common interface to different filesystems.
+- **Kernel Panic:** A critical kernel failure that prevents normal operation.
+- **Kernel Oops:** A kernel error that may allow the system to continue in a degraded state.
+- **Watchdog:** Detects unresponsive systems or components.
+- **eBPF:** Executes verified programs in supported kernel contexts for networking, security, and observability.
+
+### Kernel Module Commands
+
+    lsmod
+    modinfo MODULE
+    cat /proc/modules
+
+- **lsmod:** Lists loaded kernel modules.
+- **modinfo:** Displays module information.
+- **modprobe:** Loads or removes modules while handling dependencies.
+
+Kernel module changes require compatibility and operational validation.
+
+### Interrupt Inspection
+
+    cat /proc/interrupts
+    cat /proc/softirqs
+    mpstat -I SUM 1
+    vmstat 1
+
+- **irqbalance:** A daemon that distributes eligible hardware interrupts across CPUs.
+
+---
+
+## 41. /proc and /sys Filesystems
+
+### /proc
+
+A virtual filesystem exposing process and kernel information.
+
+| Path | Purpose |
+|---|---|
+| /proc/cpuinfo | CPU information |
+| /proc/meminfo | Memory information |
+| /proc/loadavg | System load averages |
+| /proc/uptime | System uptime |
+| /proc/stat | System CPU and activity statistics |
+| /proc/diskstats | Block device statistics |
+| /proc/interrupts | Hardware interrupt counters |
+| /proc/softirqs | Software interrupt counters |
+| /proc/mounts | Mounted filesystem information |
+| /proc/sys/ | Runtime kernel parameters |
+| /proc/PID/status | Process status |
+| /proc/PID/fd/ | Process file descriptors |
+| /proc/PID/limits | Process resource limits |
+| /proc/PID/maps | Process memory mappings |
+| /proc/PID/cgroup | Process cgroup membership |
+
+### /sys
+
+A virtual filesystem exposing kernel objects, devices, and resource controls.
+
+Important paths:
+
+    /sys/class/net/
+    /sys/block/
+    /sys/devices/
+    /sys/fs/cgroup/
+
+### /dev
+
+Contains device files and special interfaces.
+
+- **/dev/null:** Discards written data.
+- **/dev/zero:** Produces zero bytes when read.
+- **/dev/urandom:** Provides cryptographically suitable random bytes on initialized modern Linux systems.
+- **/dev/tty:** Represents the process's controlling terminal.
+
+---
+
+## 42. Kernel Parameters and sysctl
+
+sysctl reads and modifies runtime kernel parameters.
+
+### Commands
+
+    sysctl -a
+    sysctl vm.swappiness
+    sysctl fs.file-max
+    sysctl net.ipv4.ip_forward
+    sysctl net.core.somaxconn
+    sysctl net.ipv4.ip_local_port_range
+
+### Important Parameters
+
+| Parameter | Purpose |
+|---|---|
+| vm.swappiness | Influences swap preference |
+| vm.overcommit_memory | Controls memory overcommit policy |
+| fs.file-max | System-wide open-file handle limit |
+| fs.inotify.max_user_watches | Inotify watch limit per user |
+| kernel.pid_max | Maximum PID allocation value |
+| net.ipv4.ip_forward | Enables IPv4 forwarding |
+| net.core.somaxconn | Caps the socket listen backlog |
+| net.ipv4.tcp_max_syn_backlog | Controls pending TCP handshake capacity |
+| net.ipv4.ip_local_port_range | Defines automatic local port allocation range |
+| net.netfilter.nf_conntrack_max | Connection tracking capacity |
+
+### Persistent Configuration
+
+    /etc/sysctl.conf
+    /etc/sysctl.d/
+
+Example configuration syntax:
+
+    parameter = value
+
+Apply approved configuration:
+
+    sysctl --system
+
+Do not change kernel parameters without understanding their workload impact and rollback procedure.
+
+---
+
+## 43. Namespaces
+
+Linux namespaces isolate system resources between groups of processes.
+
+| Namespace | Isolates |
+|---|---|
+| PID | Process identifiers |
+| Network | Network interfaces, routes, and sockets |
+| Mount | Filesystem mount views |
+| UTS | Hostname and domain name |
+| IPC | Inter-process communication resources |
+| User | User and group identifiers |
+| Cgroup | Cgroup hierarchy views |
+| Time | Selected system clock offsets |
+
+### Commands
+
+    lsns
+    ls -l /proc/PID/ns/
+    ip netns list
+    nsenter -t PID -n ip addr
+
+- **lsns:** Lists Linux namespaces.
+- **nsenter:** Executes a command inside another process's namespace.
+- **unshare:** Starts a process with newly created namespaces.
+
+### Namespace vs Virtual Machine
+
+Namespaces isolate operating system resources while sharing the host kernel.
+
+Virtual machines run separate guest operating system kernels.
+
+---
+
+## 44. Control Groups (cgroups)
+
+Cgroups organize processes and control their resource consumption.
+
+### Resources Managed
+
+- CPU.
+- Memory.
+- Block I/O.
+- Process count.
+- CPU and memory placement.
+
+### cgroups v1 vs v2
+
+- **cgroups v1:** Uses potentially separate hierarchies for different resource controllers.
+- **cgroups v2:** Uses a unified hierarchy with consistent resource control interfaces.
+
+### Important cgroups v2 Files
+
+| File | Purpose |
+|---|---|
+| cpu.max | CPU quota and period |
+| cpu.weight | Relative CPU scheduling weight |
+| cpu.stat | CPU usage and throttling statistics |
+| memory.current | Current memory usage |
+| memory.max | Hard memory limit |
+| memory.high | Memory pressure and reclaim threshold |
+| memory.events | Memory pressure and OOM events |
+| memory.stat | Detailed memory accounting |
+| io.stat | Block I/O statistics |
+| io.max | Block I/O limits |
+| pids.current | Current process count |
+| pids.max | Process count limit |
+| cgroup.procs | Processes in a cgroup |
+
+### Commands
+
+    stat -fc %T /sys/fs/cgroup
+    cat /proc/PID/cgroup
+    systemd-cgls
+    systemd-cgtop
+
+Inspect files within the affected workload's cgroup.
+
+### CPU Throttling
 
 Example:
 
-parted /dev/sda
-fdisk /dev/sda
+    cpu.max = 100000 100000
 
-Partition types:
+This allows approximately one CPU worth of execution time per scheduling period.
 
-Primary (Maximum of 4 per disk. Can be bootable)
-Extended (A container for logical partitions. Only 1 extended partition per disk)
-Logical (Inside the extended partition. Allows more than 4 partitions)
+Important cpu.stat fields:
 
-Example layout:
+- usage_usec.
+- nr_periods.
+- nr_throttled.
+- throttled_usec.
 
-/dev/sda1 → Primary (bootable)
-/dev/sda2 → Primary
-/dev/sda3 → Extended
-/dev/sda5 → Logical inside extended
-/dev/sda6 → Logical inside extended
+A container can experience CPU throttling even when the host has idle CPUs.
 
-21. Filesystems
+---
 
-A filesystem is the structure used by the operating system to organize and manage files on a storage device.
+## 45. Pressure Stall Information (PSI)
 
-Examples:
+PSI measures time lost because tasks are waiting for CPU, memory, or I/O resources.
 
-ext4 : Default
-xfs : High Performance
-btrfs
+### Commands
 
-Create filesystem:
+    cat /proc/pressure/cpu
+    cat /proc/pressure/memory
+    cat /proc/pressure/io
 
-mkfs.ext4 /dev/sdb1 : formats the partition /dev/sdb1 with ext4. (Warning: This erases all data on the partition.)
+### Metrics
 
-Tip: Always backup data before creating a filesystem.
+- **some:** Time during which at least one task is stalled on the resource.
+- **full:** Time during which all relevant non-idle tasks are stalled.
+- **avg10:** Pressure average over approximately 10 seconds.
+- **avg60:** Pressure average over approximately 60 seconds.
+- **avg300:** Pressure average over approximately 300 seconds.
+- **total:** Cumulative stall time in microseconds.
 
-Mount filesystem:
+PSI helps distinguish resource utilization from actual workload delays.
 
-mount /dev/sdb1 /mnt/ext4 : Mounts the filesystem on /dev/sdb1 to the directory /mnt/ext4
+System-wide CPU full pressure is not meaningful in the same way as memory or I/O full pressure.
 
-Check mounts:
+---
 
-df -h
-mount | grep /dev/sdb1
+## 46. Linux Security and Hardening
 
-Unmount:
+- **DAC:** Access control based on ownership and permissions.
+- **MAC:** Access control enforced through mandatory security policies.
+- **SELinux:** A mandatory access control system using security labels and policies.
+- **AppArmor:** A mandatory access control system using application profiles.
+- **Capabilities:** Divide traditional root privileges into smaller privilege units.
+- **seccomp:** Restricts the system calls available to a process.
+- **ASLR:** Randomizes memory addresses to make exploitation more difficult.
+- **NX:** Prevents execution from memory regions marked non-executable.
+- **PAM:** Provides configurable authentication and account management modules.
+- **auditd:** Collects Linux security audit events.
+- **Secure Boot:** Verifies trusted boot components during startup.
+- **LUKS:** A standard format for encrypted Linux block devices.
 
-umount /mnt/ext4
+### SELinux Modes
 
-Persistent mounts:
+- **Enforcing:** Applies security policies.
+- **Permissive:** Logs policy violations without enforcing them.
+- **Disabled:** SELinux is inactive.
 
-To make a filesystem mount automatically at boot, you add an entry to /etc/fstab:
+### Commands
+
+    getenforce
+    sestatus
+    ls -Z /var/www
+    ps -eZ
+    ausearch -m AVC -ts recent
+    aa-status
+    getcap /usr/bin/ping
+    capsh --print
+
+### Common Capabilities
+
+- **CAP_NET_BIND_SERVICE:** Allows binding to privileged network ports.
+- **CAP_NET_ADMIN:** Allows various network administration operations.
+- **CAP_NET_RAW:** Allows raw and packet sockets.
+- **CAP_SYS_ADMIN:** Grants a broad set of administrative privileges.
+- **CAP_SYS_PTRACE:** Allows privileged process tracing.
+
+### Hardening Principles
+
+- Apply least privilege.
+- Remove unnecessary services.
+- Restrict SSH access.
+- Use supported software versions.
+- Apply tested security updates.
+- Protect secrets and credentials.
+- Restrict privileged containers.
+- Use SELinux or AppArmor where supported.
+- Enable security auditing.
+- Review exposed network ports.
+- Maintain secure backups.
+- Follow applicable CIS benchmarks.
+
+Do not disable security controls simply to make an application work.
+
+---
+
+## 47. Linux Container Internals
+
+A container is an isolated application process or group of processes sharing the host kernel.
+
+### Core Technologies
+
+- **Namespaces:** Provide resource isolation.
+- **Cgroups:** Control and account for resource usage.
+- **OverlayFS:** Combines image layers and writable container layers.
+- **Capabilities:** Restrict privileged operations.
+- **seccomp:** Restricts available system calls.
+- **OCI:** Defines standards for container images and runtimes.
+- **runc:** An OCI-compatible low-level container runtime.
+- **containerd:** Manages container lifecycle and image operations.
+- **CRI-O:** A container runtime designed for Kubernetes CRI integration.
+- **CRI:** Kubernetes interface for container runtimes.
+- **CNI:** Interface for configuring container networking.
+- **CSI:** Interface for integrating storage systems with container orchestrators.
+
+### Container Architecture
+
+    Kubernetes / kubelet
+           |
+    Container Runtime Interface
+           |
+    containerd / CRI-O
+           |
+    OCI Runtime
+           |
+    Linux Kernel
+           |
+    Namespaces + Cgroups + Security
+
+### Container Filesystem
+
+    Read-Only Image Layers
+             +
+    Writable Container Layer
+             =
+    Container Filesystem View
+
+### Container Troubleshooting
+
+    crictl ps -a
+    crictl pods
+    crictl images
+    crictl inspect CONTAINER_ID
+    crictl logs CONTAINER_ID
+    crictl stats
+    crictl info
+
+### Runtime Service Logs
+
+    systemctl status containerd
+    journalctl -u containerd
+    journalctl -u kubelet
+
+### Important Concepts
+
+- Containers share the host kernel.
+- Containers are not lightweight virtual machines.
+- Container root privileges may affect the host depending on isolation.
+- Container memory limits are commonly enforced through cgroups.
+- Container CPU limits may cause throttling.
+- Container writable layers should not be treated as persistent storage.
+
+---
+
+## 48. Linux Performance Analysis
+
+### USE Method
+
+The USE method evaluates each system resource using:
+
+- **Utilization:** How busy the resource is.
+- **Saturation:** How much work is waiting or being delayed.
+- **Errors:** How many resource-related failures occur.
+
+### CPU
+
+- Utilization: CPU execution time.
+- Saturation: Run queue, CPU pressure, throttling.
+- Errors: Hardware or scheduler-related failures.
+
+### Memory
+
+- Utilization: Memory consumption.
+- Saturation: Memory pressure, reclaim, swap activity.
+- Errors: OOM events and allocation failures.
+
+### Storage
+
+- Utilization: Device activity and throughput.
+- Saturation: Queue depth and I/O latency.
+- Errors: Device and filesystem failures.
+
+### Network
+
+- Utilization: Bandwidth and packet processing.
+- Saturation: Queueing and packet drops.
+- Errors: Interface errors and connection failures.
+
+### Performance Principles
+
+- Measure before changing configuration.
+- Compare against a healthy baseline.
+- Identify the actual bottleneck.
+- Correlate resource metrics with application latency.
+- Distinguish utilization from saturation.
+- Change one variable at a time when possible.
+- Validate performance after mitigation.
+
+---
+
+## 49. Essential Performance Tools
+
+### uptime
+
+    uptime
+
+Displays uptime and load averages.
+
+### top
+
+    top
+    top -b -n1
+    top -H -p PID
+
+Displays real-time CPU, memory, and process activity.
+
+### vmstat
+
+    vmstat 1
+
+Displays system-wide CPU, memory, paging, I/O, and scheduling statistics.
+
+Important columns:
+
+| Column | Meaning |
+|---|---|
+| r | Runnable tasks |
+| b | Tasks blocked waiting for I/O |
+| swpd | Swap usage |
+| free | Unused memory |
+| si | Swap in |
+| so | Swap out |
+| bi | Blocks received from block devices |
+| bo | Blocks sent to block devices |
+| in | Interrupts per second |
+| cs | Context switches per second |
+| us | User CPU time |
+| sy | System CPU time |
+| id | Idle CPU time |
+| wa | I/O wait time |
+| st | Steal time |
+
+The first vmstat report may represent averages since boot; subsequent reports show interval activity.
+
+### mpstat
+
+    mpstat -P ALL 1
+
+Displays CPU utilization per logical CPU.
+
+### pidstat
+
+    pidstat -u 1
+    pidstat -r 1
+    pidstat -d 1
+    pidstat -w 1
+    pidstat -t -p PID 1
+
+Displays CPU, memory, I/O, context switches, and thread activity per process.
+
+### iostat
+
+    iostat -xz 1
+
+Displays extended block-device performance statistics.
+
+### sar
+
+    sar -u 1 5
+    sar -r 1 5
+    sar -q 1 5
+    sar -d 1 5
+    sar -n DEV 1 5
+
+Collects and reports current or historical system activity.
+
+### iotop
+
+    iotop
+
+Identifies processes generating disk I/O.
+
+### slabtop
+
+    slabtop
+
+Displays kernel slab cache usage.
+
+### lsof
+
+    lsof -p PID
+    lsof -i :443
+    lsof +L1
+
+Lists open files, sockets, and deleted files still held open.
+
+### watch
+
+    watch -n 2 free -h
+    watch -n 2 df -h
+
+Repeatedly executes a command.
+
+---
+
+## 50. Advanced Process Troubleshooting
+
+### strace
+
+Traces system calls and signals made by a process.
+
+    strace -p PID
+    strace -f -p PID
+    strace -c -p PID
+    strace -tt -T -p PID
+
+Options:
+
+- **-p:** Attaches to a running process.
+- **-f:** Follows child processes and threads.
+- **-c:** Summarizes system call activity.
+- **-tt:** Displays detailed timestamps.
+- **-T:** Displays time spent in each system call.
+
+Common system calls:
+
+- **openat():** Opens a file.
+- **read():** Reads data.
+- **write():** Writes data.
+- **connect():** Establishes a socket connection.
+- **accept():** Accepts an incoming connection.
+- **futex():** Supports user-space synchronization.
+- **epoll_wait():** Waits for events on monitored descriptors.
+- **mmap():** Maps memory into a process address space.
+
+Common error codes:
+
+- **ENOENT:** File or directory not found.
+- **EACCES:** Permission denied.
+- **ENOMEM:** Insufficient memory.
+- **ENOSPC:** No space left on device.
+- **EMFILE:** Process file descriptor limit reached.
+- **ECONNREFUSED:** Connection refused.
+- **ETIMEDOUT:** Operation timed out.
+
+### perf
+
+Profiles CPU activity and performance events.
+
+    perf top
+    perf stat -p PID -- sleep 10
+    perf record -F 99 -g -p PID -- sleep 30
+    perf report
+
+- **perf top:** Displays frequently executing functions.
+- **perf stat:** Collects performance counters.
+- **perf record:** Records profiling samples.
+- **perf report:** Displays recorded profiling results.
+
+### Core Dumps
+
+A core dump captures process memory and execution state after certain failures.
+
+    coredumpctl list
+    coredumpctl info
+    coredumpctl debug PID
+
+### Common Concurrency Problems
+
+- **Race Condition:** Behavior depends on the timing of concurrent operations.
+- **Deadlock:** Tasks wait indefinitely for resources held by each other.
+- **Livelock:** Tasks remain active but make no useful progress.
+- **Starvation:** A task cannot obtain sufficient resources to progress.
+- **Mutex:** Allows exclusive access to a shared resource.
+- **Semaphore:** Controls access to a limited number of resources.
+- **Lock Contention:** Multiple tasks compete for the same synchronization resource.
+
+Tracing, profiling, and core dumps can affect performance or expose sensitive information; use them with production safeguards.
+
+---
+
+## 51. Linux Time Synchronization
+
+- **System Clock:** The operating system's current time.
+- **Hardware Clock:** A hardware-backed clock commonly used during boot.
+- **NTP:** Synchronizes clocks between networked systems.
+- **Chrony:** A widely used NTP implementation.
+- **Clock Skew:** A difference between clocks on separate systems.
+- **Clock Drift:** A clock's tendency to gain or lose time.
+- **Monotonic Clock:** Measures elapsed time without being affected by ordinary wall-clock adjustments.
+
+### Commands
+
+    date
+    date -u
+    timedatectl
+    chronyc tracking
+    chronyc sources -v
+
+Incorrect system time can cause:
+
+- TLS certificate validation failures.
+- Authentication failures.
+- Incorrect incident timelines.
+- Distributed system coordination problems.
+- Monitoring and log correlation issues.
+
+---
+
+## 52. Production Troubleshooting Methodology
+
+Never make random changes during an incident.
+
+### Step 1 - Define the Problem
+
+- What is failing?
+- When did the failure begin?
+- Which users or workloads are affected?
+- What is the blast radius?
+- Were there recent deployments or configuration changes?
+
+### Step 2 - Check System Overview
+
+    uptime
+    top
+    free -h
+    df -hT
+    df -i
+
+### Step 3 - Check Resource Pressure
+
+    vmstat 1
+    iostat -xz 1
+    mpstat -P ALL 1
+    pidstat 1
+
+### Step 4 - Check Services
+
+    systemctl --failed
+    systemctl status SERVICE
+    journalctl -u SERVICE --since "30 minutes ago"
+
+### Step 5 - Check Kernel Events
+
+    journalctl -k --since "30 minutes ago"
+    dmesg -T | tail -n 100
+
+### Step 6 - Check Connectivity
+
+    ip route
+    ss -lntp
+    dig HOST
+    nc -vz -w 5 HOST PORT
+    curl -v https://HOST
+
+### Step 7 - Identify the Bottleneck
+
+Determine whether the issue involves:
+
+- CPU.
+- Memory.
+- Storage.
+- Network.
+- Application.
+- External dependency.
+- Kernel.
+- Container resource limits.
+
+### Step 8 - Mitigate
+
+- Choose the lowest-risk action.
+- Preserve diagnostic evidence.
+- Reduce customer impact.
+- Avoid unnecessary restarts.
+- Document operational changes.
+
+### Step 9 - Validate Recovery
+
+- Confirm application availability.
+- Verify latency and error rates.
+- Verify resource utilization.
+- Check logs.
+- Monitor for recurrence.
+
+### Step 10 - Prevent Recurrence
+
+- Identify root causes and contributing factors.
+- Improve monitoring.
+- Automate repetitive recovery tasks.
+- Update runbooks.
+- Implement corrective actions.
+
+---
+
+## 53. Production Scenario - Server Is Slow
+
+Start with:
+
+    uptime
+    top
+    vmstat 1
+    free -h
+    iostat -xz 1
+    pidstat 1
+
+Investigate:
+
+- CPU saturation.
+- Memory pressure.
+- Disk I/O latency.
+- High load average.
+- Network latency.
+- Application contention.
+- Resource limits.
+
+Do not assume that a slow server has a CPU problem.
+
+---
+
+## 54. Production Scenario - High CPU Usage
+
+    top
+    mpstat -P ALL 1
+    pidstat -u 1
+    ps aux --sort=-%cpu | head -n 10
+    top -H -p PID
+
+Investigate:
+
+- Application traffic increases.
+- Infinite loops.
+- Expensive queries.
+- Garbage collection.
+- Excessive system calls.
+- Interrupt processing.
+- CPU throttling.
+
+If necessary:
+
+    perf top
+
+Identify the process and execution path before considering termination or scaling.
+
+---
+
+## 55. Production Scenario - High Load but Low CPU
+
+    uptime
+    vmstat 1
+    iostat -xz 1
+    pidstat -d 1
+    ps -eo pid,stat,wchan:32,comm | awk '$2 ~ /^D/'
+
+Investigate:
+
+- Slow block storage.
+- Unresponsive NFS.
+- Blocked filesystem operations.
+- Kernel lock contention.
+- Excessive I/O queueing.
+
+High load does not always mean high CPU utilization.
+
+---
+
+## 56. Production Scenario - Memory Exhaustion
+
+    free -h
+    vmstat 1
+    ps aux --sort=-%mem | head
+    pidstat -r 1
+    cat /proc/pressure/memory
+    journalctl -k | grep -Ei 'oom|killed process'
+
+Investigate:
+
+- Application memory leaks.
+- Increased concurrency.
+- Large memory allocations.
+- Kernel memory growth.
+- Container memory limits.
+- Sustained swap activity.
+
+Do not clear filesystem caches as a routine memory troubleshooting solution.
+
+---
+
+## 57. Production Scenario - Disk Full
+
+    df -hT
+    df -i
+    du -xhd1 /var | sort -h
+    find /var -xdev -type f -size +1G
+    lsof +L1
+
+Investigate:
+
+- Application logs.
+- Temporary files.
+- Backup files.
+- Container images.
+- Deleted open files.
+- Database transaction logs.
+- Filesystem snapshots.
+- Inode exhaustion.
+
+Possible mitigations:
+
+- Approved log rotation.
+- Approved retention cleanup.
+- Application-supported log reopen.
+- Storage expansion.
+- Moving data using a validated procedure.
+
+Never manually delete database transaction logs without an approved database recovery procedure.
+
+---
+
+## 58. Production Scenario - Inodes Exhausted
+
+Symptoms:
+
+- No space left on device.
+- Disk capacity appears available.
+- New files cannot be created.
+
+Commands:
+
+    df -h
+    df -i
+    du --inodes -x -d 1 /var | sort -n
+
+Investigate directories containing large numbers of small files.
+
+Resolve through approved cleanup or filesystem capacity changes.
+
+---
+
+## 59. Production Scenario - Disk I/O Bottleneck
+
+    iostat -xz 1
+    pidstat -d 1
+    iotop
+    vmstat 1
+    cat /proc/pressure/io
+
+Investigate:
+
+- High I/O latency.
+- Excessive queue depth.
+- Storage throughput limits.
+- Database checkpoints.
+- Backup operations.
+- Filesystem writeback.
+- Cloud volume IOPS limits.
+
+Correlate storage latency with application response time.
+
+---
+
+## 60. Production Scenario - Filesystem Becomes Read-Only
+
+    findmnt
+    lsblk -f
+    journalctl -k -b
+    dmesg -T | grep -Ei 'error|filesystem|ext4|xfs|I/O'
+
+Investigate:
+
+- Storage device failures.
+- Filesystem corruption.
+- Kernel errors.
+- Storage disconnections.
+- Intentional read-only mount configuration.
+
+Do not force a read-write remount before understanding the underlying failure.
+
+Filesystem repair may require unmounting the filesystem and following a recovery procedure.
+
+---
+
+## 61. Production Scenario - Service Fails to Start
+
+    systemctl status SERVICE
+    journalctl -u SERVICE -n 100
+    systemctl cat SERVICE
+    systemctl show SERVICE
+    ss -lntp
+
+Investigate:
+
+- Invalid configuration.
+- Missing dependencies.
+- Incorrect permissions.
+- Port conflicts.
+- Missing files.
+- Environment variables.
+- Resource limits.
+- SELinux or AppArmor restrictions.
+
+Validate application configuration before restarting.
 
 Example:
 
-/dev/sdb1  /mnt/ext4  ext4  defaults  0  2
+    nginx -t
 
+---
 
-22. Disk Investigation
+## 62. Production Scenario - File Descriptor Exhaustion
 
-List storage devices:
+Symptoms:
 
-lsblk  : Shows all block devices in a tree-like structure.
+- Too many open files.
+- New connections fail.
+- Application cannot open files.
 
-Kernel messages:
+Commands:
 
-dmesg : Very useful for troubleshooting disks in production systems.
+    cat /proc/PID/limits
+    ls /proc/PID/fd | wc -l
+    lsof -p PID
+    cat /proc/sys/fs/file-nr
 
-Check errors:
+Investigate:
 
-dmesg | grep error :Filters the kernel messages to only show errors
+- Socket leaks.
+- File leaks.
+- Connection pooling.
+- Increased traffic.
+- Incorrect service limits.
 
+Increasing limits may mitigate symptoms but does not fix an application leak.
 
-23. RAID (Storage Redundancy): Redundant Array of Independent Disks
+---
 
-It combines multiple disks into one logical unit.
-Used to improve:
+## 63. Production Scenario - Permission Denied
 
-Performance
-Redundancy (fault tolerance)
-Availability (uptime)
+    id
+    ls -l FILE
+    namei -l FILE
+    getfacl FILE
+    findmnt -T FILE
+    getenforce
+    ausearch -m AVC -ts recent
 
-Common RAID levels:
+Investigate:
 
-RAID 0 — Striping: Data is split across multiple disks. No redundancy, used for non critical data. It is very fast
+- File ownership.
+- User and group membership.
+- Parent directory permissions.
+- ACLs.
+- Read-only or restricted mounts.
+- SELinux or AppArmor.
+- Container security context.
 
-Disk 1: A1  A3  A5
-Disk 2: A2  A4  A6
+Avoid chmod 777 and disabling security policies as default solutions.
 
-RAID 1 — Mirroring: Data is duplicated across disks: High redundancy, If one disk fails → data still exists.
+---
 
-Disk 1: A B C
-Disk 2: A B C
+## 64. Production Scenario - Process Is Stuck
 
-RAID 5 — Striping with parity: Data + parity distributed across disks. Can survive 1 disk failure
+    ps -p PID -o pid,ppid,stat,wchan:32,comm
+    top -H -p PID
+    cat /proc/PID/status
+    lsof -p PID
+    strace -p PID
 
-Disk 1: A1  A4  P
-Disk 2: A2  P   A5
-Disk 3: P   A3  A6
+Investigate:
 
-RAID 6 — Dual parity: Similar to RAID 5 but with 2 parity blocks. Can survive 2 disk failures but more overhead
+- Blocked I/O.
+- Deadlocks.
+- Network timeouts.
+- Resource contention.
+- Unresponsive dependencies.
+- Synchronization problems.
 
-Note: Parity is extra information stored with your data that allows the system to rebuild missing data if a disk fails.
+A process in D state may not terminate until the underlying kernel operation completes.
 
-24. Logical Volume Manager (LVM)
+---
 
-LVM provides flexible disk management.
+## 65. Production Scenario - Server Unexpectedly Rebooted
 
-Instead of:
+    uptime
+    last -x
+    journalctl --list-boots
+    journalctl -b -1 -e
+    journalctl -k -b -1
 
-Disk → Partition → Filesystem
+Investigate:
 
-You get:
+- Kernel panic.
+- Hardware failure.
+- Hypervisor events.
+- Cloud maintenance.
+- Administrative reboot.
+- Watchdog reset.
+- Power failure.
+- Resource exhaustion.
 
-Disk → LVM → Flexible volumes → Filesystem
+Missing previous-boot logs may indicate volatile logging or an abrupt system failure.
 
-Install:
+---
 
-apt-get install lvm2
+## 66. Production Scenario - Kubernetes Node NotReady
 
-List logical volumes:
+### Kubernetes-Level Checks
 
-lvs:  Logigal volumes. For virtual partitions
-vgs: Volume groups.  A group of storage
-pvs : Physical volumes (disks or partitions)
+    kubectl get nodes -o wide
+    kubectl describe node NODE
+    kubectl get pods -A -o wide
+    kubectl get events -A --sort-by=.metadata.creationTimestamp
 
-Benefits:
+### Linux-Level Checks
 
-resize disks without downtime: lvextend -L +10G /dev/vg0/home
-combine disks: Instead of managing separate disks, it is much easier to manage.
-snapshots: Point in time copy.  Used for backups and rollbacks.
+    systemctl status kubelet
+    journalctl -u kubelet -n 100
+    systemctl status containerd
+    journalctl -u containerd -n 100
+    free -h
+    df -h
+    df -i
+    uptime
+    ip route
 
-25. Links in Linux
+### Container Runtime Checks
 
-Hard link: Both files point to the same data on disk. If you modify one, the other shows the change too. It survives file deletion.
+    crictl info
+    crictl ps -a
+    crictl pods
 
-ln file1 file2
+Investigate:
 
-Soft link: Creates a pointer (shortcut) to another file. Difference: It points to path and not to data.
+- Kubelet failure.
+- Container runtime failure.
+- Network connectivity to the API server.
+- Expired certificates.
+- Disk pressure.
+- Memory pressure.
+- PID pressure.
+- CNI initialization problems.
+- Node resource exhaustion.
 
-ln -s file1 link1
+Do not restart or drain a production node without evaluating workload availability and disruption impact.
 
-Example deployment structure:
+---
 
-/app/current -> /app/releases/v2
+## 67. Production Scenario - Container CPU Throttling
 
-26. Logs
+Symptoms:
 
-Important log files:
+- High application latency.
+- CPU usage appears limited.
+- Host CPUs may still have available capacity.
 
-/var/log/dmesg: Kernel messages, boot information, hardware events
-/var/log/syslog: System and Service logs.
+Investigate:
 
-Logs are essential for:
+    kubectl describe pod POD -n NAMESPACE
+    kubectl top pod POD -n NAMESPACE
+    cat /proc/PID/cgroup
 
-troubleshooting
-debugging
-incident response
+Inspect cpu.stat and cpu.max in the affected cgroup.
 
-27. Journalctl (Systemd Logs: Kernel, service logs and system events)
+Possible causes:
 
-View logs:
+- CPU limits are too restrictive.
+- Bursty application traffic.
+- Insufficient workload replicas.
+- Expensive application operations.
 
-journalctl
+Compare throttling metrics with application latency before changing CPU limits.
 
-Service logs for an specific service:
+---
 
-journalctl -u nginx
+## 68. Production Scenario - NFS Mount Is Unresponsive
 
-with: -u = unit (service name)
+Symptoms:
 
-Show recent errors:
+- Commands accessing the mount hang.
+- Processes enter D state.
+- Load average increases.
+- CPU utilization may remain low.
 
-journalctl -p err -n 50
+Commands:
 
-With priority = error
+    findmnt -t nfs,nfs4
+    nfsstat -m
+    nfsstat -c
+    ps -eo pid,stat,wchan:32,comm
+    journalctl -k | grep -i nfs
 
-Follow logs:
+Investigate:
 
-journalctl -f : Works like tail -f /var/log/syslog
+- NFS server availability.
+- Network connectivity.
+- Storage backend health.
+- Mount configuration.
+- Server-side resource exhaustion.
 
-28. File Search by Time (Incident Analysis)
+Avoid forced unmounts until application and data integrity risks are understood.
 
-Find files modified less than 2 days ago:
+---
 
-find /var -mtime -2
+## 69. Linux Monitoring and Observability
 
-With mtime as modified time.
+### Important Metrics
 
-Find files modified more than 2 days ago:
+CPU:
 
-find /var -mtime +2
+- CPU utilization.
+- Load average.
+- CPU pressure.
+- CPU throttling.
+- Context switches.
+- Interrupt activity.
 
-Find files modified exactly 2 days ago:
+Memory:
 
-find /var -mtime 2
+- Available memory.
+- RSS.
+- Swap activity.
+- Major page faults.
+- Memory pressure.
+- OOM events.
 
-Real SRE example:
+Storage:
 
-find /var/log -mtime -1  : Find logs modified in the last 24 hours
+- Filesystem usage.
+- Inode usage.
+- IOPS.
+- Throughput.
+- I/O latency.
+- Queue depth.
+- Device errors.
 
-Used during incident investigations.
+Processes:
 
-Delete old backup files:
+- Process count.
+- Zombie count.
+- File descriptor usage.
+- Service availability.
+- Restart count.
 
-find /var/backups -mtime +30 -delete
+Network:
 
+- Interface throughput.
+- Packet drops.
+- Packet errors.
+- TCP retransmissions.
+- Connection tracking usage.
 
-find /var/log -mtime -1 -exec grep "ERROR" {} \;
+### Common Tools
 
-mtime -1 : Files modified in the last 24 h
--exec : tells find to run a command on each file it found
-When you use -exec with find, {} represents the current file that find has located.
-\; : marks the end of the -exec command.
+- **Node Exporter:** Exposes Linux system metrics for Prometheus.
+- **Prometheus:** Collects and queries time-series metrics.
+- **Grafana:** Visualizes operational metrics.
+- **Alertmanager:** Routes and groups alerts.
+- **OpenTelemetry:** Collects and exports application telemetry.
+- **Loki:** Aggregates logs.
+- **Fluent Bit:** Collects and forwards logs.
+- **cAdvisor:** Exposes container resource usage metrics.
 
+### Prometheus Examples
 
-29. Shell Configuration Files
+CPU non-idle percentage:
 
-Important shell files (that the shell runs automatically when you start a session):
+    100 * (
+      1 - avg by (instance) (
+        rate(node_cpu_seconds_total{mode="idle"}[5m])
+      )
+    )
 
-/etc/profile : Sets global environment variables and startup programs for all users
-/etc/bashrc : Defines shell behavior and aliases
+Memory usage percentage based on available memory:
 
+    100 * (
+      1 - node_memory_MemAvailable_bytes
+      / node_memory_MemTotal_bytes
+    )
 
-They define:
+Filesystem usage percentage:
 
-environment variables
-aliases
-shell behavior
+    100 * (
+      1 - node_filesystem_avail_bytes
+      / node_filesystem_size_bytes
+    )
 
-Example:
+Filesystem inode usage percentage:
 
-export JAVA_HOME=/usr/lib/jvm/java-17
-export PATH=$PATH:$JAVA_HOME/bin
+    100 * (
+      1 - node_filesystem_files_free
+      / node_filesystem_files
+    )
 
-This sets JAVA_HOME and adds its bin folder to your PATH so commands like java and javac work anywhere.
+Average disk read latency in seconds:
 
-alias gs='git status'
+    rate(node_disk_read_time_seconds_total[5m])
+    /
+    rate(node_disk_reads_completed_total[5m])
 
-To define an alias permanently: echo "alias ll='ls -lah'" >> ~/.bashrc
+Container CPU throttled periods percentage:
 
-Where "~" represents the home directory.
+    100 *
+    rate(container_cpu_cfs_throttled_periods_total[5m])
+    /
+    rate(container_cpu_cfs_periods_total[5m])
 
-or Making a permanent alias system-wide: 
+Filter irrelevant filesystems, devices, and containers.
 
-sudo nano /etc/bash.bashrc
-Add the bottom add: alias gs='git status'
+Metric availability depends on exporter configuration and runtime support.
 
-Source: Loads environment variables, aliases, functions, and shell settings immediately without logging out and back in.
+---
 
-30. Advanced SRE Troubleshooting & Production Operations
+## 70. Vi and Vim Essentials
 
-This section contains real-world debugging techniques used by Senior Site Reliability Engineers during production incidents.
+### Modes
 
-The goal is to quickly identify:
+- **Normal Mode:** Executes navigation and editing commands.
+- **Insert Mode:** Inserts text.
+- **Visual Mode:** Selects text.
+- **Command Mode:** Executes editor commands.
 
-CPU bottlenecks
-Check usage:
+### Essential Commands
 
-top 
-htop
-ps aux --sort=-%cpu | head -n 10 : Find top consumers.
-strace -p <PID>  # see system calls : Inspect process
+| Command | Purpose |
+|---|---|
+| i | Enter insert mode |
+| Esc | Return to normal mode |
+| yy | Copy current line |
+| dd | Delete current line |
+| p | Paste after cursor or line |
+| P | Paste before cursor or line |
+| u | Undo |
+| Ctrl+r | Redo |
+| gg | Go to beginning of file |
+| G | Go to end of file |
+| w | Move to next word |
+| b | Move to previous word |
+| 0 | Go to beginning of line |
+| $ | Go to end of line |
+| /text | Search forward |
+| n | Next search match |
+| N | Previous search match |
+| :set number | Enable line numbers |
+| :w | Save |
+| :q | Quit |
+| :wq | Save and quit |
+| :q! | Quit without saving |
+| :%s/old/new/g | Replace all matches |
 
-Note: strace is a Linux tool that traces system calls (open, read, write, send, recv) made by a process.
-If a program is stuck or slow, strace shows exactly what it’s trying to do in real time.
+---
 
-Memory pressure (OOM kills):
+## 71. Senior SRE Linux Interview Questions
 
-free -h
-ps aux --sort=-%mem | head -n 10
+### Linux Architecture
 
-Where:
-ps → “process status”, shows currently running processes.
---sort=-%mem : it sorts output by memory.
+**What is Linux?**
 
-dmesg | grep -i 'oom' : Check for OOM events
+An operating system kernel commonly combined with user-space tools to form complete operating systems.
 
-Disk IO issues (slow writes, full disks)
+**What is the kernel?**
 
-df -h : Check usage
-iostat -x 1 : Check I/O
+The core component that manages hardware, memory, processes, and system resources.
 
-Where:
+**What is the difference between user space and kernel space?**
 
-iostat Stands for I/O statistics.
-Shows how much input/output is happening on your disks (or partitions).
-Helps identify disk bottlenecks, slow drives, or processes doing heavy I/O.
--x: Extended statistics. Gives detailed metrics per device,
-The number at the end is the interval in seconds.
+User space runs applications, while kernel space executes privileged operating system operations.
 
-Network problems (packet loss, connectivity issues):
+**What is a system call?**
 
-Check interfaces: 
+A controlled request from an application to the kernel.
 
-ip addr
-ip link
+**What happens when Linux boots?**
 
-Check connectivity:
+Firmware starts the bootloader, which loads the kernel, initializes the root filesystem, and starts PID 1.
 
-ping 8.8.8.8
-traceroute google.com
+**What is PID 1?**
 
-Check listening ports:
+The first user-space process responsible for system initialization and process management.
 
-netstat -tulnp
-ss -tulnp
+**What is a daemon?**
 
-Application failures (crashes, errors in logs)
+A background process that typically provides a system service.
 
-Check logs:
-journalctl -u <service>
+### Processes and Scheduling
 
-Infrastructure incidents (node failures, cloud issues)
+**What is the difference between a process and a thread?**
 
-kubectl get pods -A: Check pod status
-kubectl logs <pod> -n <namespace> : Inspect pod logs
+A process has its own resource context, while threads share many resources within a process.
 
-31. Real-World Failure Scenarios & SRE Incident Playbooks
+**What is a context switch?**
 
-Includes production incidents such as:
+The CPU switching execution from one task to another.
 
-Service slow
-Disk full
-Memory exhaustion
-High latency
-Kubernetes failures
-Node not ready
-Golden signals
+**What is a zombie process?**
 
-SREs monitor 4 key metrics:
+A terminated process whose exit status has not been collected by its parent.
 
-Signal	Meaning
-Latency	How fast requests are
-Traffic	How many requests
-Errors	Failure rate
-Saturation	Resource usage (CPU, memory, disk)
+**What is an orphan process?**
 
-Postmortem culture
+A process whose original parent has terminated.
 
-After the incident:
+**What is a D-state process?**
 
-What happened?
-Why did it happen?
-How do we prevent it?
+A process waiting in uninterruptible sleep, often because of I/O.
 
+**What is the difference between SIGTERM and SIGKILL?**
 
+SIGTERM requests termination and permits cleanup, while SIGKILL forces termination.
 
-32. Linux Failures in Production
+**Why should you avoid kill -9 as a first action?**
 
-CPU saturation: CPU is fully utilized → system becomes slow or unresponsive
-IO bottlenecks: Disk is too slow to handle read/write requests
-Memory exhaustion: System runs out of RAM (OOM killer))
-File descriptor exhaustion
-Zombie processes: Process finished execution but still exists in process table
-run: ps aux | grep Z (z is the zombie process column)
+It prevents the application from performing normal cleanup.
 
-33. Linux Incident Debugging Playbooks
+**What is CPU affinity?**
 
+Restricting a task to selected CPUs.
 
-Server slow investigation
-High latency debugging
-System restarting analysis
+**What is CPU throttling?**
 
-Commands used include:
+Restricting CPU execution after a workload consumes its configured quota.
 
-uptime
-top
-vmstat (Virtual Memory Statistics) vmstat 1: Real time (1s). This shows system performance. You see: CPU, Memory, IO
-iostat
-journalctl
-dmesg
+**What is load average?**
 
-34. Linux Performance Deep Dive (SRE Level)
+The average number of runnable and uninterruptible tasks over time.
 
-Understanding load average
-CPU analysis
-Performance profiling
-Memory performance tuning
+**Can load average be high while CPU usage is low?**
 
-Tools:
+Yes, blocked tasks can increase load average without actively consuming CPU.
 
-mpstat: mpstat -P ALL 1  . It shows cpu user per core.
-pidstat: Shows CPU, memory, I/O per process. Helps identify which process is causing the exhaustion.
-perf (Performance Profiling): Shows what functions are consuming CPU inside programs
-vmstat: System overview
-slabtop: Shows kernel memory usage
+**What is CPU steal time?**
 
-35. Linux Kernel Concepts for SRE
+Virtual CPU time unavailable because the hypervisor is executing other workloads.
 
-35.1 Scheduler
+**What is iowait?**
 
-Linux uses the Completely Fair Scheduler (CFS).
+CPU idle time accounted while I/O operations are outstanding.
 
-Processes share CPU fairly.
+### Memory
 
-Important metric:
+**What is virtual memory?**
 
-Context switches: It happens when the CPU switches from running one process to another.
-This is normal, but too many context switches → CPU overhead
+An abstraction that gives processes independent address spaces.
 
-Check:
+**What is the difference between RSS and VSZ?**
 
-vmstat 1
+RSS measures resident physical memory, while VSZ measures virtual address space.
 
-35.2 Interrupts
+**What is PSS?**
 
-Hardware interrupts affect performance (from devices like NICs, disks).
+Resident memory usage with shared pages proportionally distributed.
 
-Check:
+**What is page cache?**
 
-cat /proc/interrupts
+RAM used to cache filesystem data and reduce storage access.
 
-Common problem:
+**Why does Linux use most of its free memory?**
 
-NIC interrupt imbalance.
+Linux uses otherwise available RAM for caching and reclaims it when needed.
 
-Fix:
+**What is swap?**
 
-irqbalance: is a daemon that distributes hardware interrupts across CPUs
+Storage used to hold memory pages outside physical RAM.
 
-35.3 Memory Paging
+**What is a page fault?**
 
-Linux uses virtual memory.
+A memory access that requires kernel intervention to establish or validate a mapping.
 
-Important concepts:
+**What is the difference between minor and major page faults?**
 
-Pages: A fixed-size block of memory
-Page faults: Process tries to access a page not in RAM
-Swapping: Moving pages between RAM and disk to free memory
+Minor faults do not require loading data from storage, while major faults require I/O.
 
-Check:
+**What is the OOM Killer?**
 
-vmstat
+A kernel mechanism that terminates processes when memory allocation cannot be satisfied.
 
-Major page faults indicate performance problems.
+**Does exit code 137 always mean OOMKilled?**
 
-36. Linux + Containers + Kubernetes Nodes
+No, it commonly indicates SIGKILL, which can have other causes.
 
-Containers rely on Linux kernel features.
+**What is a memory leak?**
 
-cgroups (Control Group): It limits and monitor resources per container
+Memory that remains allocated even though the application no longer needs it.
 
-Control:
+**What is memory pressure?**
 
-CPU
-Memory
-IO
+A condition where workloads experience delays obtaining memory.
 
-Check:
+### Storage
 
-/sys/fs/cgroup
+**What is a filesystem?**
 
-Namespaces: Provide isolation between containers.
+A structure used to organize and manage files on storage.
 
-Namespaces isolate:
+**What is an inode?**
 
-Processes
-Networking
-Filesystem
-Users
+A filesystem structure containing file metadata and references to its data.
 
-Check:
+**What is the difference between a hard link and a symbolic link?**
 
-lsns: Lists namespace types, IDs, and processes using them
-Container Networking:
+A hard link references the same inode, while a symbolic link references a path.
 
-Important tools:
+**What is the difference between df and du?**
 
-ip a        # Show interfaces
-ip route    # Show routing
-iptables -L # Check firewall rules
+df reports filesystem usage, while du estimates space allocated to accessible files.
 
-37. Real Production Incident Scenarios
+**Why can a deleted file still consume disk space?**
 
-Examples:
+A running process may still hold an open file descriptor referencing the file.
 
-High load but CPU idle
+**Can a filesystem run out of space while free capacity remains?**
 
-vmstat 1      # Check blocked processes (b column)
-iostat -x 1   # Check disk I/O
-pidstat -d 1  # Per-process I/O stats
+Yes, it may exhaust inodes or other filesystem allocation resources.
 
-Kubernetes node not ready
+**What is LVM?**
 
-kubectl get nodes → node shows NotReady
+A storage management layer that provides flexible logical volumes.
 
-Traffic spike events
+**What is the difference between PV, VG, and LV?**
 
-kubectl top nodes      # Check CPU/Memory usage
-kubectl top pods       # Check per-pod usage
-netstat -anp | grep 80 # Check open connections
+A PV provides storage, a VG pools storage, and an LV exposes allocated virtual storage.
 
-38. Important Linux Commands and Concepts (Fundamentals → Advanced)
+**What is RAID?**
 
-This section includes:
+A technology that combines storage devices for performance, redundancy, or both.
 
-nohup: nohup ./backup.sh & : Keeps processes running after logout.
-watch: repeatedly run a command, useful for monitoring
-dmesg / journalctl → kernel and service logs
-stat: Inspect files.
-df / du / lsblk: disk usage and partitions
-ss: modern replacement for netstat
-host/dig: DNS queries
-nmap: port scanning & network discovery
-vmstat / iostat / pidstat → memory, I/O, per-process stats
-$?: exit code of last command
-systemctl → manage services
-cron / at → scheduled tasks
-Filesystem & Partitions → fdisk, mkfs, mount, umount, /etc/fstab
-iostat -x 1: Check disk I/O
-strace -p <PID>: Trace process system calls
-find /var/log -mtime -1: Find files by modification time:
-top / htop → real-time process & CPU monitoring
-vmstat / iostat / pidstat → memory, I/O, per-process stats
-lsof stands for LiSt Open Files: For seeing which processes have which files open
+**Is RAID a backup?**
+
+No, RAID protects against certain device failures but not all forms of data loss.
+
+**What is the difference between IOPS and throughput?**
+
+IOPS measures operations per second, while throughput measures data transferred per second.
+
+**What is disk latency?**
+
+The time required to complete a storage operation.
+
+**What is queue depth?**
+
+The number of outstanding I/O requests.
+
+### Permissions and Security
+
+**What is chmod?**
+
+A command that changes file permissions.
+
+**What is chown?**
+
+A command that changes file ownership.
+
+**What is umask?**
+
+A mask that removes permissions from newly created files and directories.
+
+**What does permission 755 mean?**
+
+The owner has full access, while the group and others have read and execute access.
+
+**What is SUID?**
+
+A permission that allows supported executables to run with the effective identity of their owner.
+
+**What is SGID?**
+
+A permission that provides group identity behavior for executables or group inheritance for directories.
+
+**What is the sticky bit?**
+
+A permission that restricts deletion of entries in shared directories.
+
+**What is SELinux?**
+
+A mandatory access control system that enforces security policies using labels.
+
+**What are Linux capabilities?**
+
+Individual privileges that divide traditional root permissions.
+
+**What is seccomp?**
+
+A mechanism that restricts the system calls available to a process.
+
+### System Administration
+
+**What is systemd?**
+
+A system and service manager commonly responsible for Linux initialization.
+
+**What is the difference between systemctl start and enable?**
+
+Start activates a service immediately, while enable configures its automatic activation.
+
+**What is the difference between reload and restart?**
+
+Reload requests configuration refresh, while restart stops and starts the service.
+
+**What is daemon-reload?**
+
+A command that reloads systemd unit definitions.
+
+**What is journalctl?**
+
+A tool for querying logs collected by systemd-journald.
+
+**What is dmesg?**
+
+A command that reads messages from the kernel ring buffer.
+
+**What is cron?**
+
+A scheduler that executes commands at recurring times.
+
+**What is logrotate?**
+
+A tool that manages log rotation, compression, and retention.
+
+**What is a file descriptor?**
+
+A numeric handle used by a process to access an open resource.
+
+**What is ulimit?**
+
+A shell command for inspecting or configuring process resource limits.
+
+### Containers and Kernel
+
+**What is a namespace?**
+
+A kernel mechanism that isolates system resources between processes.
+
+**What is a cgroup?**
+
+A kernel mechanism that groups processes and controls resource consumption.
+
+**What is the difference between namespaces and cgroups?**
+
+Namespaces isolate resource views, while cgroups control and account for resource usage.
+
+**What is the difference between cgroups v1 and v2?**
+
+Cgroups v1 supports separate controller hierarchies, while v2 uses a unified hierarchy.
+
+**What is OverlayFS?**
+
+A filesystem that combines multiple directory layers into a unified view.
+
+**What is containerd?**
+
+A runtime that manages container lifecycle and images.
+
+**What is runc?**
+
+A low-level OCI runtime that creates and executes containers.
+
+**What is sysctl?**
+
+A tool for reading and modifying runtime kernel parameters.
+
+**What is /proc?**
+
+A virtual filesystem exposing process and kernel information.
+
+**What is /sys?**
+
+A virtual filesystem exposing kernel objects, devices, and resource controls.
+
+**What is PSI?**
+
+Pressure Stall Information measures workload delays caused by resource contention.
+
+**What is eBPF?**
+
+A technology for executing verified programs in supported kernel contexts.
+
+### Troubleshooting
+
+**How do you troubleshoot a slow Linux server?**
+
+Check load, CPU, memory, disk I/O, network, and application metrics to isolate the bottleneck.
+
+**How do you troubleshoot high CPU usage?**
+
+Identify CPU consumers, inspect threads, and correlate utilization with workload behavior.
+
+**How do you troubleshoot memory exhaustion?**
+
+Inspect available memory, process usage, swap activity, memory pressure, and OOM events.
+
+**How do you troubleshoot a full disk?**
+
+Check filesystem usage, inode usage, large directories, and deleted open files.
+
+**How do you troubleshoot disk latency?**
+
+Inspect I/O latency, queue depth, throughput, and per-process disk activity.
+
+**How do you troubleshoot a service that will not start?**
+
+Inspect service status, logs, configuration, dependencies, permissions, and resource limits.
+
+**How do you troubleshoot a stuck process?**
+
+Inspect process state, wait channels, open resources, and system calls.
+
+**How do you identify a process using a specific port?**
+
+Use ss -lntp or lsof -i :PORT.
+
+**How do you investigate a server reboot?**
+
+Inspect reboot history, previous-boot logs, kernel events, and infrastructure events.
+
+**What is strace?**
+
+A tool that traces process system calls and signals.
+
+**What is perf?**
+
+A Linux tool for performance counters and CPU profiling.
+
+**What is the USE method?**
+
+A troubleshooting methodology based on resource utilization, saturation, and errors.
+
+**What is the difference between utilization and saturation?**
+
+Utilization measures how busy a resource is, while saturation measures waiting or delayed work.
+
+**How do you troubleshoot a Kubernetes node from Linux?**
+
+Inspect kubelet, container runtime, resource pressure, storage, networking, and kernel logs.
+
+---
+
+## 72. Essential Linux Commands Cheat Sheet
+
+| Command | Purpose |
+|---|---|
+| uname -r | Kernel release |
+| uptime | Load average and uptime |
+| top | Real-time system activity |
+| htop | Interactive process monitoring |
+| ps aux | Process information |
+| pstree | Process hierarchy |
+| pgrep | Find processes |
+| kill | Send process signals |
+| free -h | Memory usage |
+| vmstat 1 | System resource overview |
+| mpstat -P ALL 1 | Per-CPU statistics |
+| pidstat 1 | Per-process statistics |
+| iostat -xz 1 | Disk performance |
+| iotop | Per-process disk activity |
+| sar | System activity statistics |
+| slabtop | Kernel memory caches |
+| df -hT | Filesystem capacity |
+| df -i | Inode usage |
+| du -sh | File or directory disk usage |
+| lsblk -f | Storage devices and filesystems |
+| findmnt | Mounted filesystems |
+| blkid | Filesystem identifiers |
+| lsof | Open files and sockets |
+| lsof +L1 | Deleted open files |
+| strace | System call tracing |
+| perf | Performance profiling |
+| systemctl | Service management |
+| journalctl | System and service logs |
+| dmesg | Kernel messages |
+| sysctl | Kernel parameters |
+| ulimit | Process resource limits |
+| lsns | Namespace information |
+| nsenter | Enter a namespace |
+| systemd-cgtop | Cgroup resource usage |
+| crictl | Container runtime inspection |
+| ip | Interfaces and routing |
+| ss | Socket statistics |
+| dig | DNS queries |
+| curl | Application connectivity |
+| nc | Port connectivity |
+| tcpdump | Packet capture |
+| grep | Text searching |
+| awk | Structured text processing |
+| sed | Text transformation |
+| find | Filesystem searching |
+| jq | JSON processing |
+| rsync | File synchronization |
+| tar | File archiving |
+| chmod | File permissions |
+| chown | File ownership |
+| stat | File metadata |
+| getfacl | File access control lists |
+| timedatectl | System time information |
+
+---
+
+## 73. Recommended Hands-On Labs
+
+### Fundamentals
+
+- [ ] Navigate the Linux filesystem hierarchy.
+- [ ] Create users and groups.
+- [ ] Configure file permissions and ownership.
+- [ ] Practice SUID, SGID, and sticky bit behavior.
+- [ ] Configure file ACLs.
+- [ ] Create hard and symbolic links.
+- [ ] Practice grep, awk, sed, cut, and find.
+- [ ] Process JSON using jq.
+- [ ] Create archives and synchronize files.
+
+### Processes and CPU
+
+- [ ] Start and manage background processes.
+- [ ] Inspect process hierarchies.
+- [ ] Send SIGTERM and SIGKILL to test processes.
+- [ ] Inspect process states.
+- [ ] Generate controlled CPU load in an isolated VM.
+- [ ] Compare CPU utilization and load average.
+- [ ] Analyze CPU usage per thread.
+- [ ] Profile a test application using perf.
+
+### Memory
+
+- [ ] Inspect RSS, VSZ, and PSS.
+- [ ] Observe filesystem page cache behavior.
+- [ ] Generate controlled memory pressure in an isolated VM.
+- [ ] Observe an OOM event in a limited test cgroup.
+- [ ] Analyze memory pressure using PSI.
+- [ ] Inspect page faults and swap activity.
+
+### Storage
+
+- [ ] Create a filesystem on a disposable virtual disk.
+- [ ] Configure persistent mounts.
+- [ ] Create an LVM volume.
+- [ ] Extend an LVM volume and its filesystem.
+- [ ] Simulate a full test filesystem.
+- [ ] Simulate inode exhaustion.
+- [ ] Reproduce a deleted open file.
+- [ ] Investigate storage latency using iostat.
+
+### System Administration
+
+- [ ] Create a custom systemd service.
+- [ ] Configure service restart behavior.
+- [ ] Troubleshoot a failed systemd service.
+- [ ] Configure a cron job.
+- [ ] Configure a systemd timer.
+- [ ] Configure log rotation.
+- [ ] Configure SSH key authentication.
+- [ ] Investigate previous-boot logs.
+
+### Containers
+
+- [ ] Inspect Linux namespaces.
+- [ ] Create an isolated network namespace.
+- [ ] Inspect cgroups v2.
+- [ ] Configure CPU and memory limits in a test environment.
+- [ ] Observe container CPU throttling.
+- [ ] Inspect container runtime logs.
+- [ ] Troubleshoot a Kubernetes container OOM event.
+- [ ] Investigate a Kubernetes node failure.
+
+### Automation and Observability
+
+- [ ] Create a Bash system health-check script.
+- [ ] Create a disk usage monitoring script.
+- [ ] Implement script error handling and logging.
+- [ ] Validate scripts using ShellCheck.
+- [ ] Install Prometheus Node Exporter.
+- [ ] Build a Linux performance dashboard in Grafana.
+- [ ] Configure CPU, memory, disk, and inode alerts.
+- [ ] Write an incident troubleshooting runbook.
+
+All resource exhaustion and destructive storage labs must run in disposable environments.
+
+---
+
+## 74. Recommended Documentation
+
+- Linux Kernel Documentation: https://docs.kernel.org/
+- Linux Manual Pages: https://man7.org/linux/man-pages/
+- GNU Bash Manual: https://www.gnu.org/software/bash/manual/
+- systemd Documentation: https://www.freedesktop.org/software/systemd/man/latest/
+- Red Hat Documentation: https://docs.redhat.com/
+- Ubuntu Server Documentation: https://documentation.ubuntu.com/server/
+- Brendan Gregg Linux Performance: https://www.brendangregg.com/linuxperf.html
+- Brendan Gregg USE Method: https://www.brendangregg.com/usemethod.html
+- Kubernetes Documentation: https://kubernetes.io/docs/
+- Prometheus Documentation: https://prometheus.io/docs/
+- ShellCheck: https://www.shellcheck.net/
+- Google SRE Books: https://sre.google/books/
+
+---
+
+## 75. Final Principles
+
+A Senior SRE must understand how Linux behaves under normal conditions and during failures.
+
+The objective is not to memorize every Linux command.
+
+The objective is to understand:
+
+- How applications interact with the kernel.
+- How processes consume resources.
+- How CPU scheduling works.
+- How Linux manages memory.
+- How storage and filesystems behave.
+- How containers use Linux kernel features.
+- How resource limits affect applications.
+- How to identify performance bottlenecks.
+- How to investigate failures systematically.
+- How to restore services safely.
+
+Always follow the troubleshooting process:
+
+    Observe
+       |
+    Collect Evidence
+       |
+    Identify the Bottleneck
+       |
+    Isolate the Cause
+       |
+    Mitigate
+       |
+    Validate Recovery
+       |
+    Prevent Recurrence
+
+Understand the system before changing it.
