@@ -1,831 +1,4236 @@
-# Ansible for Site Reliability Engineering (SRE)
 
-This section explains Ansible from beginner to advanced level, aligned with how a **Senior SRE actually uses it in production environments**.
+# Ansible Handbook for Senior SRE
 
----
+## 1. Introduction to Ansible
 
-## Why Ansible Matters in SRE
+Ansible is an open-source automation tool used for configuration management, provisioning, application deployment, and operational automation.
 
-Ansible is one of the most important tools for:
+### Why Ansible Matters in SRE
 
-* Infrastructure automation
-* Configuration management
-* Server provisioning
-* Incident response automation
-* Platform standardization
-* Large-scale fleet management
+- Infrastructure automation.
+- Configuration management.
+- Server provisioning.
+- Security hardening.
+- Configuration drift remediation.
+- Incident response automation.
+- Operating system patching.
+- Disaster recovery.
+- Large-scale fleet management.
+- Reduction of operational toil.
 
-A Senior SRE uses Ansible to ensure:
+### Core Characteristics
 
-* Systems are reproducible
-* Deployments are consistent
-* Configuration drift is eliminated
-* Infrastructure is recoverable
-
----
-
-# 1. What Ansible Is
-
-Ansible is an **agentless automation tool** that uses SSH to manage remote systems.
-
-## Architecture
-
-```text
-Control Node (Ansible installed)
-        |
-        | SSH
-        v
-Managed Nodes (Servers)
-```
-
-Ansible executes tasks using:
-
-* Modules
-* Playbooks
-* Inventory files
+- **Agentless:** Does not normally require a dedicated agent on managed systems.
+- **Idempotent:** Repeated execution should produce the same desired state without unnecessary changes.
+- **Declarative:** Describes the desired system state through supported modules.
+- **Procedural:** Executes tasks in a defined sequence.
+- **Extensible:** Supports additional modules, plugins, roles, and collections.
+- **Human-Readable:** Uses YAML for playbooks.
 
 ---
 
-# 2. Ansible Core Concepts
+## 2. Ansible Architecture
 
-## Inventory
+    Control Node
+         |
+         | SSH / WinRM / APIs
+         |
+    Managed Nodes
 
-Defines the systems Ansible will manage.
+### Components
 
-### Default location
+- **Control Node:** The system from which Ansible executes automation.
+- **Managed Node:** A system managed by Ansible.
+- **Inventory:** Defines managed hosts and groups.
+- **Module:** A component that performs a specific operation.
+- **Task:** An individual automation operation.
+- **Play:** Maps a group of hosts to a set of tasks.
+- **Playbook:** A YAML file containing one or more plays.
+- **Role:** A reusable structure for organizing automation.
+- **Collection:** A distribution containing modules, plugins, roles, and documentation.
+- **Plugin:** Extends Ansible functionality.
+- **Facts:** Information collected from managed systems.
+- **Handler:** A task triggered by a notification.
+- **Template:** A dynamic file generated using Jinja2.
 
-```bash
-/etc/ansible/hosts
+Linux managed nodes typically require SSH access and Python for most modules.
 
-sudo mkdir -p /etc/ansible/hosts
-```
+---
+
+## 3. Ansible Core vs Ansible
+
+- **ansible-core:** The automation engine, CLI tools, and built-in functionality.
+- **Ansible Community Package:** Includes ansible-core and a curated collection of additional content.
+- **Ansible Galaxy:** A platform for distributing roles and collections.
+- **AWX:** An open-source platform for centralized Ansible automation.
+- **Ansible Automation Platform:** Red Hat's enterprise automation platform.
+
+---
+
+## 4. Installing Ansible
+
+### Ubuntu / Debian
+
+    sudo apt update
+    sudo apt install ansible
+
+### RHEL-Based Systems
+
+If available through the configured repositories:
+
+    sudo dnf install ansible-core
+
+### Using pipx
+
+    pipx install --include-deps ansible
+
+Install only ansible-core:
+
+    pipx install ansible-core
+
+### Verify Installation
+
+    ansible --version
+    ansible-playbook --version
+
+### Documentation
+
+    ansible-doc -l
+    ansible-doc ansible.builtin.copy
+    ansible-doc ansible.builtin.service
+    ansible-doc -s ansible.builtin.user
+
+---
+
+## 5. Ansible Configuration
+
+Ansible searches for its configuration file in the following order:
+
+1. ANSIBLE_CONFIG environment variable.
+2. ansible.cfg in the current directory.
+3. ~/.ansible.cfg.
+4. /etc/ansible/ansible.cfg.
+
+The first applicable configuration file is used.
+
+### Inspect Configuration
+
+    ansible --version
+    ansible-config dump
+    ansible-config dump --only-changed
+    ansible-config view
+
+### Example ansible.cfg
+
+    [defaults]
+    inventory = ./inventories/staging/hosts.ini
+    remote_user = ubuntu
+    forks = 10
+    host_key_checking = True
+    roles_path = ./roles
+    timeout = 30
+
+    [privilege_escalation]
+    become = False
+    become_method = sudo
+
+### Important Settings
+
+- **inventory:** Default inventory location.
+- **remote_user:** Default remote login user.
+- **forks:** Maximum number of parallel worker processes.
+- **timeout:** Connection timeout for applicable connection plugins.
+- **host_key_checking:** Enables SSH host identity verification.
+- **roles_path:** Directories searched for roles.
+
+Do not disable SSH host key checking in production without an approved security reason.
+
+---
+
+## 6. Inventory
+
+An inventory defines which systems Ansible manages.
+
+Default inventory location:
+
+    /etc/ansible/hosts
+
+This is normally a file, not a directory.
+
+For projects, prefer a dedicated inventory directory.
+
+### INI Inventory
+
+File: inventories/staging/hosts.ini
+
+    [webservers]
+    web01 ansible_host=192.168.1.100
+    web02 ansible_host=192.168.1.101
+
+    [dbservers]
+    db01 ansible_host=192.168.1.110
+    db02 ansible_host=192.168.1.111
+
+    [linux:children]
+    webservers
+    dbservers
+
+    [linux:vars]
+    ansible_user=ubuntu
+    ansible_port=22
+
+### YAML Inventory
+
+    all:
+      children:
+        webservers:
+          hosts:
+            web01:
+              ansible_host: 192.168.1.100
+            web02:
+              ansible_host: 192.168.1.101
+          vars:
+            ansible_user: ubuntu
+
+### Host Ranges
+
+    [webservers]
+    web[01:10].example.com
+
+    [servers]
+    192.168.1.[100:110]
+
+### Inventory Variables
+
+- **ansible_host:** Actual hostname or IP used for the connection.
+- **ansible_user:** Remote login user.
+- **ansible_port:** Remote connection port.
+- **ansible_connection:** Connection plugin to use.
+- **ansible_python_interpreter:** Python interpreter on the managed host.
+- **ansible_ssh_private_key_file:** SSH private key location.
+- **ansible_become:** Enables privilege escalation.
+
+### Inspect Inventory
+
+    ansible-inventory -i inventory.ini --list
+    ansible-inventory -i inventory.ini --graph
+    ansible-inventory -i inventory.ini --host web01
+
+### List Target Hosts
+
+    ansible all -i inventory.ini --list-hosts
+
+Always verify the inventory before executing production automation.
+
+---
+
+## 7. Host Patterns
+
+Host patterns determine which inventory hosts receive an operation.
+
+| Pattern | Meaning |
+|---|---|
+| all | All inventory hosts |
+| webservers | All hosts in the webservers group |
+| web01 | A specific host |
+| webservers:dbservers | Hosts in either group |
+| webservers:&production | Hosts belonging to both groups |
+| webservers:!web02 | Webservers excluding web02 |
+| web* | Hosts or groups matching the pattern |
+
+### Examples
+
+    ansible webservers -m ansible.builtin.ping
+
+    ansible 'webservers:!web02' -m ansible.builtin.ping
+
+    ansible-playbook site.yml --limit web01
+
+    ansible-playbook site.yml --limit webservers --list-hosts
+
+Use --limit to reduce the blast radius of production changes.
+
+---
+
+## 8. SSH Connectivity
+
+Ansible commonly uses SSH to connect to Linux systems.
+
+### Generate SSH Key
+
+    ssh-keygen -t ed25519
+
+### Copy Public Key
+
+    ssh-copy-id ubuntu@192.168.1.100
+
+### Test SSH
+
+    ssh ubuntu@192.168.1.100
+
+### Test Network Connectivity
+
+    nc -vz 192.168.1.100 22
+
+### Debug SSH
+
+    ssh -vvv ubuntu@192.168.1.100
+
+### Test Ansible Connectivity
+
+    ansible all -i inventory.ini -m ansible.builtin.ping
+
+### Specify Remote User
+
+    ansible all -m ansible.builtin.ping -u ubuntu
+
+### Specify SSH Key
+
+    ansible all -m ansible.builtin.ping \
+      --private-key ~/.ssh/id_ed25519
+
+### Important
+
+Ansible ping is not an ICMP ping.
+
+It verifies that Ansible can connect and execute its Python-based ping module successfully.
+
+---
+
+## 9. Privilege Escalation
+
+Privilege escalation allows Ansible to execute operations with elevated permissions.
+
+### Playbook Example
+
+    - name: Install packages
+      hosts: webservers
+      become: true
+
+      tasks:
+        - name: Install curl
+          ansible.builtin.package:
+            name: curl
+            state: present
+
+### Common Parameters
+
+- **become:** Enables privilege escalation.
+- **become_user:** Target user after escalation.
+- **become_method:** Escalation mechanism, such as sudo.
+
+### CLI Options
+
+    ansible all -b -m ansible.builtin.command -a "whoami"
+
+    ansible-playbook site.yml --become
+
+    ansible-playbook site.yml --ask-become-pass
+
+    ansible-playbook site.yml -K
+
+### Important
+
+Setting become_user does not automatically enable become.
+
+Use least privilege and avoid unnecessary root access.
+
+---
+
+## 10. Ad-Hoc Commands
+
+Ad-hoc commands execute individual modules without creating a playbook.
+
+### Syntax
+
+    ansible HOST_PATTERN -m MODULE -a "ARGUMENTS"
+
+### Connectivity
+
+    ansible all -m ansible.builtin.ping
+
+### Hostname
+
+    ansible all -m ansible.builtin.command -a "hostname"
+
+### Uptime
+
+    ansible all -m ansible.builtin.command -a "uptime"
+
+### Disk Usage
+
+    ansible all -m ansible.builtin.command -a "df -h"
+
+### Memory Usage
+
+    ansible all -m ansible.builtin.command -a "free -m"
+
+### Install Package
+
+    ansible webservers -b -m ansible.builtin.package \
+      -a "name=nginx state=present"
+
+### Start Service
+
+    ansible webservers -b -m ansible.builtin.service \
+      -a "name=nginx state=started enabled=true"
+
+### Copy File
+
+    ansible webservers -b -m ansible.builtin.copy \
+      -a "src=nginx.conf dest=/etc/nginx/nginx.conf mode=0644"
+
+### Collect Facts
+
+    ansible all -m ansible.builtin.setup
+
+### Reboot a Specific Host
+
+    ansible web01 -b -m ansible.builtin.reboot
+
+Ad-hoc commands are useful for troubleshooting and simple operations.
+
+Use version-controlled playbooks for repeatable production automation.
+
+---
+
+## 11. YAML Fundamentals
+
+YAML is a human-readable data serialization format used by Ansible playbooks.
+
+### Dictionary
+
+    server:
+      name: web01
+      port: 80
+
+### List
+
+    packages:
+      - curl
+      - git
+      - vim
+
+### List of Dictionaries
+
+    users:
+      - name: alice
+        shell: /bin/bash
+      - name: bob
+        shell: /bin/bash
+
+### Boolean Values
+
+    enabled: true
+    become: false
+
+### Variables
+
+    name: "{{ package_name }}"
+
+### Multiline String
+
+    script: |
+      echo "Starting application"
+      echo "Application started"
+
+### Important Rules
+
+- Use spaces, not tabs.
+- Maintain consistent indentation.
+- Quote expressions starting with Jinja2 variables.
+- Quote file permissions.
+- Use true and false for boolean values.
+- Validate YAML before execution.
+
+---
+
+## 12. Ansible Playbooks
+
+A playbook defines automation through one or more plays.
+
+### First Playbook
+
+File: first.yml
+
+    ---
+    - name: Test Ansible connectivity
+      hosts: localhost
+      connection: local
+      gather_facts: false
+
+      tasks:
+        - name: Test connectivity
+          ansible.builtin.ping:
+
+        - name: Print message
+          ansible.builtin.debug:
+            msg: "Hello SRE"
+
+### Execute
+
+    ansible-playbook first.yml
+
+### Playbook Structure
+
+- **name:** Human-readable description.
+- **hosts:** Target inventory hosts.
+- **become:** Privilege escalation.
+- **gather_facts:** Controls automatic fact collection.
+- **vars:** Play-level variables.
+- **tasks:** Operations executed by the play.
+- **handlers:** Tasks triggered by notifications.
+- **roles:** Reusable automation components.
+- **pre_tasks:** Tasks executed before roles and regular tasks.
+- **post_tasks:** Tasks executed after roles and regular tasks.
+
+---
+
+## 13. Playbook Validation
+
+### Syntax Check
+
+    ansible-playbook site.yml --syntax-check
+
+Checks playbook syntax without executing normal tasks.
+
+### Check Mode
+
+    ansible-playbook site.yml --check
+
+Predicts changes without applying them when supported by the modules.
+
+### Diff Mode
+
+    ansible-playbook site.yml --check --diff
+
+Displays supported differences between existing and proposed configuration.
+
+### List Hosts
+
+    ansible-playbook site.yml --list-hosts
+
+### List Tasks
+
+    ansible-playbook site.yml --list-tasks
+
+### List Tags
+
+    ansible-playbook site.yml --list-tags
+
+### Interactive Execution
+
+    ansible-playbook site.yml --step
+
+### Production Validation
+
+    ansible-playbook -i inventories/production/hosts.ini \
+      site.yml --limit web01 --check --diff
+
+Check mode does not guarantee that a real execution will succeed.
+
+Diff output may expose sensitive configuration.
+
+---
+
+## 14. Playbook Execution Results
+
+Ansible displays task execution status.
+
+| Status | Meaning |
+|---|---|
+| ok | Task succeeded without reporting changes |
+| changed | Task succeeded and reported changes |
+| failed | Task failed |
+| unreachable | Ansible could not communicate with the host |
+| skipped | Task was intentionally skipped |
+| rescued | A failed task was handled by a rescue block |
+| ignored | A failure was explicitly ignored |
 
 ### Example
 
-```
-[webservers]
-10.0.0.10
-10.0.0.11
+    PLAY RECAP
+    web01 : ok=5 changed=2 unreachable=0 failed=0
+    web02 : ok=5 changed=0 unreachable=0 failed=0
 
-[dbservers]
-10.0.0.20
-10.0.0.21
-```
-
-### IP range
-
-```ini
-10.0.0.[10:20]
-```
-
-Note:
-
-
-### Check inventory
-
-
-ansible-inventory --list
-
-ubuntu@ansible-control:~$ ansible-inventory --list
-{
-    "_meta": {
-        "hostvars": {}
-    },
-    "all": {
-        "children": [
-            "servers",
-            "ungrouped"
-        ]
-    },
-    "servers": {
-        "hosts": [
-            "192.168.1.100",
-            "192.168.1.101"
-        ]
-    }
-}
-ubuntu@ansible-control:~$ 
-
-Test it:
-
-ansible all -m ping
-
-If it fails, check and troubleshoot the hosts:
-
-nc -vz 192.168.1.101 22
-telnet 192.168.1.101 22
-sudo systemctl status ssh
----
-
-# 3. Ansible Playbooks
-
-A playbook is a YAML file that defines automation tasks.
-
-## Example
-
-```yaml
----
-- name: Example Playbook
-  hosts: all   # Run this playbook on all hosts from the inventory.
-  become: yes  # Equivalent to running commands with sudo.
-
-  tasks:
-    - name: Install Apache
-      yum:                 # Use the yum package manager
-        name: httpd
-        state: present      # Ensure it is installed (present)
-
-    - name: Start Apache
-      service:
-        name: httpd
-        state: started
-```
-
-## Key Components
-
-| Field   | Description             |
-| ------- | ----------------------- |
-| hosts   | Target machines         |
-| become  | Privilege escalation    |
-| tasks   | Actions to execute      |
-| modules | Tools like yum, service |
+A second execution of an idempotent playbook should normally report no unnecessary changes.
 
 ---
 
-# 4. First Playbook (Connectivity Test)
+## 15. Idempotency
 
-```bash
-mkdir -p /etc/ansible/playbooks
-cd /etc/ansible/playbooks
-vi first.yml
-```
+Idempotency means that repeatedly applying the same operation produces the same desired state without unnecessary changes.
 
-```yaml
-- name: My first playbook
-  hosts: localhost
+### Idempotent Example
 
-  tasks:
-    - name: Test connectivity
-      ping:
-```
-
-### Validate
-
-```bash
-ansible-playbook --syntax-check first.yml  # to check that the yaml is  valid
-ansible-playbook --check first.yml  # dry run
-ansible-playbook first.yml
-```
-
----
-
-# 5. Multiple Tasks in Playbooks
-
-```yaml
-- name: Run multiple tasks
-  hosts: localhost
-
-  tasks:
-    - name: Test connectivity
-      ping:
-
-    - name: Print Hello World
-      debug:
-        msg: "Hello World"
-```
-
----
-
-# 6. Installing and Managing Services
-
-```yaml
----
-- name: Install and start Apache
-  hosts: localhost
-  become: yes
-
-  tasks:
-    - name: Install Apache
-      apt:
-        name: apache2
+    - name: Ensure nginx is installed
+      ansible.builtin.package:
+        name: nginx
         state: present
 
-    - name: Start apache2
-      service:
-        name: apache2
-        state: started
-```
+First execution:
 
-Check:
+    changed
 
-systemctl status apache2
+Second execution, assuming nginx remains installed:
 
-```bash
-dpkg -l | grep apache2
-```
+    ok
 
----
+### Non-Idempotent Example
 
-# 7. Managing Remote Clients
+    - name: Append configuration
+      ansible.builtin.shell:
+        cmd: echo "setting=true" >> /etc/application.conf
 
-### Inventory
+Every execution may append another line.
 
+### Better Approach
 
-[servers]
-192.168.1.10
-
-
-
-### SSH setup
-
-```bash
-ssh-keygen
-ssh-copy-id 192.168.1.10
-```
-
-### Test
-
-```bash
-ansible all -m ping
-ansible all -a "hostname"
-ansible all -a "uptime"
-```
-
----
-
-# 8. Copy Files
-
-```yaml
-- name: Copy file to remote hosts
-  hosts: all
-  become: true
-
-  tasks:
-    - name: Copy configuration file
-      copy:
-        src: /home/jeff/cc.cfg
-        dest: /tmp/cc.cfg
-        owner: jeff
-        group: jeff
-        mode: 0644
-```
-
----
-
-# 9. Change Permissions
-
-```yaml
-- name: Change permissions
-  hosts: all
-
-  tasks:
-    - name: Update file permissions
-      file:
-        path: /home/jeff/file
-        mode: a+w
-```
-
----
-
----
-- name: Setup Apache and firewall
-  hosts: all
-  become: true
-
-  tasks:
-
-    - name: Install Apache2
-      apt:
-        name: apache2
-        state: present
-        update_cache: yes
-
-    - name: Start Apache2
-      service:
-        name: apache2
-        state: started
-        enabled: true
-
-    - name: Allow HTTP through firewall
-      ufw:
-        rule: allow
-        port: '80'
-        proto: tcp
-```
-
-Check:
-
-sudo ufw status
-```
-
----
-
-# 11. Run Shell Commands
-
-```yaml
----
-- name: Run shell script
-  hosts: all
-  become: true
-
-  tasks:
-
-    - name: Copy script to remote host
-      copy:
-        src: /home/ubuntu/script.sh
-        dest: /tmp/script.sh
-        mode: '0755'
-
-    - name: Execute script
-      shell: /tmp/script.sh
-      register: script_output  # result saved on this variable
-
-    - name: Show script output
-      debug:        # module to print variables and messages
-        var: script_output.stdout_lines
-```
-
----
-
-# 12. Cron Jobs
-
-```yaml
-- name: Schedule cron job
-  hosts: all
-
-  tasks:
-    - name: Create cron job
-      cron:
-        name: "Scheduled by Ansible"
-        minute: "0"
-        hour: "10"
-        weekday: "4"
-        user: root
-        job: "/home/jeff/cfile.sh"
-```
-
----
-
-# 13. User Management
-
-```yaml
-- name: Create user
-  hosts: all
-
-  tasks:
-    - name: Create george user
-      user:
-        name: george
-        home: /home/george
-        shell: /bin/bash
-```
-
----
-
-# 14. Update Passwords
-
-```yaml
----
-- name: Update password
-  hosts: all
-  become: true
-
-  tasks:
-
-    - name: Change george password
-      user:
-        name: george
-        update_password: always
-        password: "{{ newpassword | password_hash('sha512') }}"
-```
-
-```bash
-ansible-playbook /etc/ansible/playbooks/update-password.yaml --extra-vars "newpassword=abc123"
-```
-
----
----
-- name: Download Tomcat
-  hosts: all
-  become: true
-
-  tasks:
-
-    - name: Create Tomcat directory
-      file:
-        path: /opt/tomcat
-        state: directory
-        mode: '0755'
-
-    - name: Download Tomcat package
-      get_url:
-        url: https://downloads.apache.org/tomcat/tomcat-10/v10.1.42/bin/apache-tomcat-10.1.42.tar.gz
-        dest: /opt/tomcat/apache-tomcat-10.1.42.tar.gz
+    - name: Ensure configuration exists
+      ansible.builtin.lineinfile:
+        path: /etc/application.conf
+        regexp: '^setting='
+        line: 'setting=true'
+        create: true
         mode: '0644'
----
 
-# 16. Kill Processes (Troubleshooting)
+### Common Desired States
 
-```yaml
----
-- name: Kill process
-  hosts: all
-  become: true
+- **present:** Ensure a resource exists.
+- **absent:** Ensure a resource does not exist.
+- **started:** Ensure a service is running.
+- **stopped:** Ensure a service is stopped.
+- **enabled:** Ensure a service starts automatically.
+- **directory:** Ensure a directory exists.
 
-  tasks:
+Ansible does not automatically make every task idempotent.
 
-    - name: Find process
-      shell: "pgrep -f top"
-      register: running_process
-
-    - name: Show found PIDs
-      debug:
-        var: running_process.stdout_lines
-
-    - name: Kill process
-      command: kill {{ item }}
-      loop: "{{ running_process.stdout_lines }}"
-      ignore_errors: yes
-```
+The module and task design determine the behavior.
 
 ---
 
-# 17. Run Specific Tasks
+## 16. Essential Ansible Modules
 
-```bash
-ansible-playbook playbook.yml --start-at-task "Start httpd"
-```
+| Module | Purpose |
+|---|---|
+| ping | Test Ansible connectivity |
+| setup | Collect system facts |
+| debug | Display messages and variables |
+| package | Manage packages generically |
+| apt | Manage Debian-based packages |
+| dnf | Manage RHEL-based packages |
+| service | Manage system services |
+| systemd_service | Manage systemd units |
+| copy | Copy files to managed hosts |
+| fetch | Retrieve files from managed hosts |
+| file | Manage files and directories |
+| template | Generate configuration from templates |
+| lineinfile | Manage individual lines |
+| blockinfile | Manage blocks of text |
+| replace | Replace matching text |
+| user | Manage user accounts |
+| group | Manage groups |
+| command | Execute commands without a shell |
+| shell | Execute commands through a shell |
+| raw | Execute commands without requiring Python |
+| script | Transfer and execute a local script |
+| cron | Manage cron jobs |
+| get_url | Download files |
+| unarchive | Extract archives |
+| stat | Inspect filesystem objects |
+| find | Search for files |
+| uri | Interact with HTTP endpoints |
+| wait_for | Wait for a condition |
+| reboot | Reboot a managed host |
+| assert | Validate expected conditions |
+| fail | Explicitly fail a task |
+| set_fact | Define host-level variables |
+| slurp | Read remote file content |
+| service_facts | Collect service information |
+| package_facts | Collect installed package information |
+| mount_facts | Collect mounted filesystem information |
 
----
+Use fully qualified collection names when possible.
 
-# 18. Ad-Hoc Commands
-
-```bash
-# 18. Ad-Hoc Commands
-
-# Connectivity
-ansible all -m ping
-
-# Create file
-ansible all -m file -a "path=/tmp/testfile state=touch mode=700"
-
-# Delete file
-ansible all -m file -a "path=/tmp/testfile state=absent"
-
-# Copy file
-ansible all -m copy -a "src=/tmp/localfile dest=/tmp/remotefile"
-
-# Install package (Ubuntu)
-ansible all -b -m apt -a "name=telnet state=present update_cache=yes"
-
-# Remove package
-ansible all -b -m apt -a "name=telnet state=absent"
-
-# Start service
-ansible all -b -m service -a "name=apache2 state=started"
-
-# Start and enable service
-ansible all -b -m service -a "name=apache2 state=started enabled=yes"
-
-# Check service status
-ansible all -m shell -a "systemctl status apache2"
-
-# Create user
-ansible all -b -m user -a "name=jsmith shell=/bin/bash state=present"
-
-# Add user to group
-ansible all -b -m user -a "name=jsmith groups=sudo append=yes"
-
-# Delete user
-ansible all -b -m user -a "name=jsmith state=absent remove=yes"
-
-# Collect facts
-ansible all -m setup
-
-# Collect specific facts
-ansible all -m setup -a "filter=ansible_distribution"
-
-# Reboot server
-ansible all -a "/sbin/reboot"
-```
-```
-
----
-
-# 19. Roles (Production)
-
-```
-roles/
-  apache/
-    tasks/
-      main.yml
-
-  ntpd/
-    tasks/
-      main.yml
-
-  named/
-    tasks/
-      main.yml
-```
-
-Playbook:
-
-```yaml
-roles:
-  - apache
-  - ntpd
-  - named
-```
----
-- name: Install Apache
-  apt:
-    name: apache2
-    state: present
-    update_cache: yes
-
-- name: Start Apache
-  service:
-    name: apache2
-    state: started
-    enabled: true
-
-But with roles:
-
----
-- name: Production server setup
-  hosts: all
-  become: true
-
-  roles:
-    - apache
-    - ntpd
-    - named
-
----
-
-
-
-# 20. Ansible Galaxy
-
-```bash
-ansible-galaxy search nginx
-ansible-galaxy install geerlingguy.nginx
-```
-
----
-
-# 21. Tags
-
-```yaml
----
----
-- name: Apache setup
-  hosts: all
-  become: true
-
-  tasks:
-
-    - name: Install Apache
-      apt:
-        name: apache2
-        state: present
-        update_cache: yes
-      tags: install
-
-    - name: Start Apache
-      service:
-        name: apache2
-        state: started
-      tags: start
-
-    - name: Enable Apache
-      service:
-        name: apache2
-        enabled: true
-      tags: config
-
-
-```bash
-ansible-playbook playbook.yml -t install
-ansible-playbook playbook.yml --skip-tags install
-ansible-playbook playbook.yml --list-tags 
-```
 Example:
 
-ubuntu@ansible-control:~$ ansible-playbook /etc/ansible/playbooks/apache-tags.yaml --list-tags
+    ansible.builtin.copy
 
-playbook: /etc/ansible/playbooks/apache-tags.yaml
-
-  play #1 (all): Apache setup	TAGS: []
-      TASK TAGS: [config, install, start]
-ubuntu@ansible-control:~$ 
 ---
 
-# 22. Variables
+## 17. Package Management
 
-```yaml
----
-- name: Install package using variable
-  hosts: all
-  become: true
+### Ubuntu / Debian
 
-  vars:
-    package: apache2
-
-  tasks:
-
-    - name: Install package
-      apt:
-        name: "{{ package }}"
+    - name: Install packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - git
+          - vim
         state: present
-        update_cache: yes  # equals to: sudo apt update
-```
+        update_cache: true
+        cache_valid_time: 3600
 
----
+### RHEL-Based Systems
 
-# 23. Handlers
-
-```yaml
-
----
-- name: Apache with handlers
-  hosts: all
-  become: true
-
-  tasks:
-
-    - name: Install Apache
-      apt:
-        name: apache2
+    - name: Install packages
+      ansible.builtin.dnf:
+        name:
+          - curl
+          - git
+          - vim
         state: present
-        update_cache: yes
-      notify: Restart apache
 
-    - name: Copy config file
-      copy:
-        src: /tmp/apache.conf
-        dest: /tmp/apache.conf
+### Distribution-Independent Module
+
+    - name: Install curl
+      ansible.builtin.package:
+        name: curl
+        state: present
+
+### Remove Package
+
+    - name: Remove telnet
+      ansible.builtin.package:
+        name: telnet
+        state: absent
+
+### Install Specific Version
+
+    - name: Install approved package version
+      ansible.builtin.apt:
+        name: "{{ package_name }}={{ package_version }}"
+        state: present
+
+### Important
+
+- Prefer state: present for predictable installations.
+- Use state: latest only when upgrades are intentional.
+- Pin versions when reproducibility is required.
+- Validate package availability across distributions.
+- Pass a package list instead of looping unnecessarily.
+
+---
+
+## 18. Service Management
+
+### Start and Enable Service
+
+    - name: Ensure nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+### Restart Service
+
+    - name: Restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+### Reload Service
+
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+
+### Systemd Management
+
+    - name: Start application service
+      ansible.builtin.systemd_service:
+        name: myapp
+        state: started
+        enabled: true
+        daemon_reload: true
+
+### Service States
+
+- **started:** Ensures the service is running.
+- **stopped:** Ensures the service is stopped.
+- **restarted:** Restarts the service.
+- **reloaded:** Reloads service configuration.
+
+Restarted and reloaded normally perform an action on every execution.
+
+Use handlers to avoid unnecessary service restarts.
+
+---
+
+## 19. File and Directory Management
+
+### Create Directory
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/myapp
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+### Set Permissions
+
+    - name: Set file permissions
+      ansible.builtin.file:
+        path: /etc/myapp.conf
+        owner: root
+        group: root
+        mode: '0640'
+
+### Remove File
+
+    - name: Remove obsolete configuration
+      ansible.builtin.file:
+        path: /tmp/obsolete.conf
+        state: absent
+
+### Create Symbolic Link
+
+    - name: Create application symlink
+      ansible.builtin.file:
+        src: /opt/myapp/current
+        dest: /usr/local/myapp
+        state: link
+
+### Inspect File
+
+    - name: Check configuration file
+      ansible.builtin.stat:
+        path: /etc/myapp.conf
+      register: config_file
+
+    - name: Display file existence
+      ansible.builtin.debug:
+        var: config_file.stat.exists
+
+Avoid broad write permissions such as 0777.
+
+---
+
+## 20. Copying and Retrieving Files
+
+### Copy File to Managed Hosts
+
+    - name: Copy configuration
+      ansible.builtin.copy:
+        src: files/myapp.conf
+        dest: /etc/myapp.conf
         owner: root
         group: root
         mode: '0644'
-      notify: Restart apache
+        backup: true
 
-  handlers:   # are only executed when there was changes. 
+### Copy Inline Content
 
-    - name: Restart apache
-      service:
+    - name: Create configuration file
+      ansible.builtin.copy:
+        content: |
+          environment=production
+          logging=true
+        dest: /etc/myapp.conf
+        mode: '0644'
+
+### Copy File Already on Remote Host
+
+    - name: Copy remote file
+      ansible.builtin.copy:
+        src: /tmp/myapp.conf
+        dest: /etc/myapp.conf
+        remote_src: true
+        mode: '0644'
+
+### Retrieve Remote File
+
+    - name: Retrieve application logs
+      ansible.builtin.fetch:
+        src: /var/log/myapp.log
+        dest: ./collected-logs/
+
+### Copy vs Fetch
+
+- **copy:** Transfers files to managed hosts.
+- **fetch:** Retrieves files from managed hosts.
+- **template:** Generates dynamic files on managed hosts.
+
+---
+
+## 21. Managing Configuration Files
+
+### lineinfile
+
+Manages an individual line in a file.
+
+    - name: Configure IP forwarding
+      ansible.builtin.lineinfile:
+        path: /etc/sysctl.conf
+        regexp: '^net.ipv4.ip_forward\s*='
+        line: 'net.ipv4.ip_forward = 1'
+        backup: true
+
+This updates the file but does not automatically apply the runtime kernel setting.
+
+### blockinfile
+
+Manages a block of text.
+
+    - name: Configure application settings
+      ansible.builtin.blockinfile:
+        path: /etc/myapp.conf
+        create: true
+        mode: '0644'
+        block: |
+          workers=4
+          timeout=30
+          logging=true
+
+### replace
+
+Replaces text matching a regular expression.
+
+    - name: Update timeout
+      ansible.builtin.replace:
+        path: /etc/myapp.conf
+        regexp: 'timeout=30'
+        replace: 'timeout=60'
+
+### Best Practice
+
+Use templates when managing an entire configuration file.
+
+Use lineinfile or blockinfile when managing specific portions of an existing file.
+
+---
+
+## 22. Command vs Shell vs Raw vs Script
+
+### command
+
+Executes a command without shell interpretation.
+
+    - name: Check uptime
+      ansible.builtin.command:
+        cmd: uptime
+      changed_when: false
+
+### shell
+
+Executes a command through a shell and supports pipes, redirects, and shell expansion.
+
+    - name: Count running processes
+      ansible.builtin.shell:
+        cmd: ps -ef | wc -l
+      changed_when: false
+
+### raw
+
+Executes a command directly without requiring Python on the remote host.
+
+    - name: Bootstrap Python on Ubuntu
+      ansible.builtin.raw: apt-get update && apt-get install -y python3
+      become: true
+
+### script
+
+Transfers and executes a local script on the managed host.
+
+    - name: Execute health check script
+      ansible.builtin.script: scripts/healthcheck.sh
+      changed_when: false
+
+### Summary
+
+| Module | Main Use |
+|---|---|
+| command | Simple commands |
+| shell | Pipes and shell operations |
+| raw | Bootstrapping systems without Python |
+| script | Executing local scripts remotely |
+
+Prefer dedicated modules over command and shell whenever possible.
+
+---
+
+## 23. Making Commands Idempotent
+
+### creates
+
+Runs a command only when a specified path does not exist.
+
+    - name: Initialize application
+      ansible.builtin.command:
+        cmd: /opt/myapp/init.sh
+        creates: /opt/myapp/.initialized
+
+### removes
+
+Runs a command only when a specified path exists.
+
+    - name: Remove obsolete application
+      ansible.builtin.command:
+        cmd: /opt/myapp/uninstall.sh
+        removes: /opt/myapp/installed.marker
+
+### changed_when
+
+Controls whether a task reports a change.
+
+    - name: Check service status
+      ansible.builtin.command:
+        cmd: systemctl is-active nginx
+      changed_when: false
+
+changed_when changes Ansible's reporting behavior.
+
+It does not prevent the command from modifying the system.
+
+---
+
+## 24. Variables
+
+Variables make automation reusable and environment-independent.
+
+### Play Variables
+
+    - name: Install application
+      hosts: webservers
+      become: true
+
+      vars:
+        package_name: nginx
+
+      tasks:
+        - name: Install package
+          ansible.builtin.package:
+            name: "{{ package_name }}"
+            state: present
+
+### Variables File
+
+File: vars/main.yml
+
+    package_name: nginx
+    service_name: nginx
+    application_port: 8080
+
+### Load Variables
+
+    vars_files:
+      - vars/main.yml
+
+### Extra Variables
+
+    ansible-playbook site.yml -e "application_port=8080"
+
+### Load Extra Variables from File
+
+    ansible-playbook site.yml -e @variables.yml
+
+### Display Variable
+
+    - name: Display application port
+      ansible.builtin.debug:
+        var: application_port
+
+Avoid passing sensitive variables directly on the command line.
+
+---
+
+## 25. Group Variables and Host Variables
+
+### group_vars
+
+Defines variables shared by inventory groups.
+
+### host_vars
+
+Defines variables specific to individual inventory hosts.
+
+### Directory Structure
+
+    inventories/
+      production/
+        hosts.ini
+        group_vars/
+          all.yml
+          webservers.yml
+          dbservers.yml
+        host_vars/
+          web01.yml
+
+### group_vars/all.yml
+
+    environment: production
+    monitoring_enabled: true
+
+### group_vars/webservers.yml
+
+    application_port: 8080
+    worker_processes: 4
+
+### host_vars/web01.yml
+
+    worker_processes: 8
+
+Host-specific inventory variables normally override group inventory variables.
+
+---
+
+## 26. Variable Precedence
+
+Variable precedence determines which value Ansible uses when the same variable is defined in multiple locations.
+
+### Simplified Order: Lower to Higher
+
+1. Role defaults.
+2. Inventory group variables.
+3. Inventory host variables.
+4. Gathered facts.
+5. Play variables and variable files.
+6. Role variables.
+7. Block and task variables.
+8. Registered variables and set_fact.
+9. Include and role parameters.
+10. Extra variables.
+
+This is a simplified representation of Ansible's full precedence rules.
+
+Extra variables generally have the highest variable precedence.
+
+### Example
+
+Role defaults:
+
+    application_port: 80
+
+Production inventory:
+
+    application_port: 8080
+
+Execution:
+
+    ansible-playbook site.yml -e "application_port=9090"
+
+Effective value:
+
+    9090
+
+### Best Practice
+
+Keep defaults in roles and environment-specific settings in inventory variables.
+
+Avoid defining the same variable in many unrelated locations.
+
+---
+
+## 27. Ansible Facts
+
+Facts are information collected from managed systems.
+
+### Examples
+
+- Operating system.
+- Distribution.
+- CPU information.
+- Memory.
+- IP addresses.
+- Filesystems.
+- Hostname.
+- Network interfaces.
+- Python version.
+
+### Collect Facts
+
+    ansible all -m ansible.builtin.setup
+
+### Filter Facts
+
+    ansible all -m ansible.builtin.setup \
+      -a "filter=ansible_distribution"
+
+    ansible all -m ansible.builtin.setup \
+      -a "filter=ansible_memtotal_mb"
+
+### Use Facts
+
+    - name: Display operating system
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['distribution'] }}"
+
+    - name: Display total memory
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['memtotal_mb'] }} MB"
+
+### Disable Automatic Fact Collection
+
+    gather_facts: false
+
+Useful when tasks do not require system facts.
+
+### Collect Limited Facts
+
+    - name: Collect minimal facts
+      ansible.builtin.setup:
+        gather_subset:
+          - '!all'
+          - min
+
+Fact gathering consumes time and resources across large inventories.
+
+---
+
+## 28. Special Variables
+
+| Variable | Meaning |
+|---|---|
+| inventory_hostname | Hostname defined in inventory |
+| groups | Dictionary of inventory groups |
+| group_names | Groups containing the current host |
+| hostvars | Variables associated with inventory hosts |
+| ansible_play_hosts | Active hosts in the current play |
+| ansible_play_batch | Hosts in the current execution batch |
+| ansible_check_mode | Whether check mode is active |
+| ansible_version | Ansible version information |
+| playbook_dir | Directory containing the current playbook |
+
+### Examples
+
+    - name: Display inventory hostname
+      ansible.builtin.debug:
+        var: inventory_hostname
+
+    - name: Display database hosts
+      ansible.builtin.debug:
+        var: groups['dbservers']
+
+    - name: Display another host variable
+      ansible.builtin.debug:
+        var: hostvars['db01']['ansible_host']
+
+Facts belonging to other hosts must be gathered or cached before being accessed reliably.
+
+---
+
+## 29. Registered Variables
+
+The register keyword stores task execution results.
+
+### Example
+
+    - name: Check disk usage
+      ansible.builtin.command:
+        cmd: df -h
+      register: disk_usage
+      changed_when: false
+
+    - name: Display disk usage
+      ansible.builtin.debug:
+        var: disk_usage.stdout_lines
+
+### Common Result Fields
+
+- **stdout:** Standard output.
+- **stdout_lines:** Standard output split into lines.
+- **stderr:** Standard error.
+- **rc:** Return code.
+- **changed:** Whether the task reported changes.
+- **failed:** Whether the task failed.
+
+Available fields depend on the module.
+
+### Check Return Code
+
+    - name: Check nginx status
+      ansible.builtin.command:
+        cmd: systemctl is-active nginx
+      register: nginx_status
+      changed_when: false
+      failed_when: false
+
+    - name: Display inactive service
+      ansible.builtin.debug:
+        msg: "Nginx is not active"
+      when: nginx_status.rc != 0
+
+---
+
+## 30. Conditions
+
+Conditions determine whether tasks execute.
+
+### Operating System Condition
+
+    - name: Install Apache on Debian
+      ansible.builtin.apt:
         name: apache2
-        state: restarted
-```
-
----
-
-# 24. Conditions
-
-```yaml
-- name: Install Apache on Ubuntu
-  apt:
-    name: apache2
-    state: present
-    update_cache: yes
-  when: ansible_os_family == "Debian"
-
-or:
-
----
-- name: Install Apache based on OS
-  hosts: all
-  become: true
-
-  tasks:
+        state: present
+      when: ansible_facts['os_family'] == 'Debian'
 
     - name: Install Apache on RedHat
-      yum:
+      ansible.builtin.dnf:
         name: httpd
         state: present
-      when: ansible_os_family == "RedHat"
+      when: ansible_facts['os_family'] == 'RedHat'
 
-    - name: Install Apache on Ubuntu
-      apt:
-        name: apache2
-        state: present
-        update_cache: yes
-      when: ansible_os_family == "Debian"
+### Multiple Conditions
 
-```
-To get facts here: ansible all -m setup
----
+    - name: Execute production task
+      ansible.builtin.debug:
+        msg: "Production environment"
+      when:
+        - environment == 'production'
+        - monitoring_enabled | bool
 
-# 25. Loops
+### OR Condition
 
-```yaml
-- name: Create users
-  user:
-    name: "{{ item }}"
-    state: present
-  loop:
-    - jerry
-    - kramer
+    when: environment == 'staging' or environment == 'production'
 
-Or:
+### Variable Exists
 
----
-- name: Install common packages
-  hosts: all
-  become: true
+    when: application_port is defined
 
-  tasks:
+### File Exists
 
-    - name: Install packages
-      apt:
-        name: "{{ item }}"
-        state: present
-        update_cache: yes
-      loop:
-        - curl
-        - git
-        - vim
+    when: config_file.stat.exists
 
-Which do:
+### Registered Result
 
-apt install curl
-apt install git
-apt install vim
-```
-Verify:
+    when: nginx_status.rc == 0
 
-ansible all -a "which curl"
-ansible all -a "which git"
-ansible all -a "which vim"
-
---
-
-ansible all -a "dpkg -s curl"  # -s for status
-ansible all -a "dpkg -s git"
-ansible all -a "dpkg -s vim"
-
-
-Another example:
+Do not normally wrap when expressions in double curly braces.
 
 ---
-- name: Create users with different shells
-  hosts: all
-  become: true
 
-  tasks:
+## 31. Loops
+
+Loops execute a task for multiple items.
+
+### Simple Loop
 
     - name: Create users
-      user:
+      ansible.builtin.user:
+        name: "{{ item }}"
+        state: present
+        create_home: true
+      loop:
+        - alice
+        - bob
+        - charlie
+
+### Dictionary Loop
+
+    - name: Create users with different shells
+      ansible.builtin.user:
         name: "{{ item.name }}"
         shell: "{{ item.shell }}"
         state: present
         create_home: true
       loop:
-        - { name: jerry, shell: /bin/bash }
-        - { name: kramer, shell: /bin/zsh }
+        - name: alice
+          shell: /bin/bash
+        - name: bob
+          shell: /bin/sh
+
+### Loop Control
+
+    - name: Display users
+      ansible.builtin.debug:
+        msg: "{{ user.name }}"
+      loop: "{{ users }}"
+      loop_control:
+        loop_var: user
+        label: "{{ user.name }}"
+
+### Important
+
+When a module accepts a list directly, prefer that approach over looping.
+
+Example:
+
+    ansible.builtin.package:
+      name:
+        - curl
+        - git
+        - vim
+      state: present
 
 ---
 
-# 26. Tools Every SRE Should Know
+## 32. Jinja2 Templates
 
-```bash
-ansible-doc -l   # list all the modules
-ansible-inventory --list  # shows inventory in json format
-ansible-galaxy  # get roles
-ansible all -m setup  # Collects facts of the system
-```
+Jinja2 is a templating engine used to generate dynamic configuration files.
+
+### Template File
+
+File: templates/myapp.conf.j2
+
+    environment={{ environment }}
+    port={{ application_port }}
+    workers={{ worker_processes }}
+
+### Variables
+
+    environment: production
+    application_port: 8080
+    worker_processes: 4
+
+### Deploy Template
+
+    - name: Generate application configuration
+      ansible.builtin.template:
+        src: myapp.conf.j2
+        dest: /etc/myapp.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart application
+
+### Generated Configuration
+
+    environment=production
+    port=8080
+    workers=4
+
+### Jinja2 Syntax
+
+- Double curly braces: Evaluate an expression.
+- Curly braces with percent signs: Control structures.
+- Curly braces with hash signs: Template comments.
+
+### Conditional Template
+
+    {% if environment == 'production' %}
+    debug=false
+    {% else %}
+    debug=true
+    {% endif %}
+
+### Template Loop
+
+    {% for server in groups['webservers'] %}
+    server {{ hostvars[server]['ansible_host'] | default(server) }}:8080;
+    {% endfor %}
+
+Templates are essential for reusable infrastructure configuration.
 
 ---
 
-# 27. Real SRE Usage
+## 33. Jinja2 Filters
 
-* Infrastructure provisioning
-* Baseline configuration
-* Security hardening
-* Incident remediation
-* Disaster recovery
+Filters transform variable values.
+
+| Filter | Purpose |
+|---|---|
+| default | Provides a fallback value |
+| lower | Converts text to lowercase |
+| upper | Converts text to uppercase |
+| int | Converts a value to an integer |
+| bool | Converts supported values to boolean |
+| length | Returns the number of elements |
+| join | Joins list elements |
+| split | Splits a string |
+| unique | Removes duplicate elements |
+| sort | Sorts elements |
+| dict2items | Converts a dictionary into a list |
+| items2dict | Converts a list into a dictionary |
+| to_json | Converts data to JSON |
+| to_nice_yaml | Formats data as readable YAML |
+| from_json | Parses JSON |
+| from_yaml | Parses YAML |
+| regex_replace | Replaces matching text |
+| combine | Combines dictionaries |
+| mandatory | Requires a defined variable |
+
+### Examples
+
+    "{{ application_port | default(8080) }}"
+
+    "{{ hostname | lower }}"
+
+    "{{ users | length }}"
+
+    "{{ packages | join(',') }}"
+
+    "{{ timeout | int }}"
+
+### set_fact Example
+
+    - name: Calculate application workers
+      ansible.builtin.set_fact:
+        application_workers: "{{ ansible_facts['processor_vcpus'] | int * 2 }}"
 
 ---
 
-# 28. Recommended Repo Structure
+## 34. Handlers
 
-```text
-ansible/
- ├── inventories/
- │    ├── prod
- │    └── staging
- │
- ├── playbooks/
- │
- ├── roles/
- │
- ├── group_vars/
- ├── host_vars/
- │
- └── ansible.cfg
-```
+Handlers execute when notified by tasks that report changes.
 
+### Example
 
+    - name: Configure nginx
+      hosts: webservers
+      become: true
 
-> Ansible must be **idempotent, safe, and predictable**.
+      tasks:
+        - name: Install nginx
+          ansible.builtin.package:
+            name: nginx
+            state: present
+
+        - name: Deploy nginx configuration
+          ansible.builtin.template:
+            src: nginx.conf.j2
+            dest: /etc/nginx/nginx.conf
+            mode: '0644'
+            validate: '/usr/sbin/nginx -t -c %s'
+          notify: Reload nginx
+
+        - name: Ensure nginx is running
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+
+      handlers:
+        - name: Reload nginx
+          ansible.builtin.service:
+            name: nginx
+            state: reloaded
+
+### Important
+
+- Handlers run when notified by changed tasks.
+- Multiple notifications normally execute the same handler once per handler execution phase.
+- Handlers normally execute at defined points in the play.
+- Handlers help prevent unnecessary restarts.
+
+### Execute Pending Handlers Immediately
+
+    - name: Apply pending configuration changes
+      ansible.builtin.meta: flush_handlers
+
+### Force Notified Handlers After Task Failures
+
+    ansible-playbook site.yml --force-handlers
+
+Force handlers should be used carefully because a failed play may leave incomplete configuration.
+
+---
+
+## 35. Tags
+
+Tags allow selective execution of tasks.
+
+### Example
+
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: present
+      tags:
+        - install
+
+    - name: Configure nginx
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        mode: '0644'
+      tags:
+        - config
+
+### Execute Specific Tags
+
+    ansible-playbook site.yml --tags install
+
+    ansible-playbook site.yml --tags "install,config"
+
+### Skip Tags
+
+    ansible-playbook site.yml --skip-tags install
+
+### List Tags
+
+    ansible-playbook site.yml --list-tags
+
+### Special Tags
+
+- **always:** Normally executes regardless of selected tags.
+- **never:** Normally executes only when explicitly selected.
+
+### Start at a Specific Task
+
+    ansible-playbook site.yml --start-at-task "Configure nginx"
+
+Skipping earlier tasks may bypass required dependencies.
+
+---
+
+## 36. Error Handling
+
+By default, a failed task normally stops further execution on the affected host.
+
+### ignore_errors
+
+    - name: Run optional diagnostic
+      ansible.builtin.command:
+        cmd: /opt/myapp/optional-check.sh
+      ignore_errors: true
+      changed_when: false
+
+Allows execution to continue after a task reports failure.
+
+It does not handle every type of error.
+
+### failed_when
+
+Defines custom failure conditions.
+
+    - name: Check application health
+      ansible.builtin.command:
+        cmd: /opt/myapp/healthcheck.sh
+      register: health
+      changed_when: false
+      failed_when: health.rc != 0 or 'ERROR' in health.stdout
+
+### changed_when
+
+Defines when a task reports changes.
+
+    - name: Collect application status
+      ansible.builtin.command:
+        cmd: /opt/myapp/status.sh
+      changed_when: false
+
+### ignore_unreachable
+
+Allows subsequent execution attempts against hosts that reported unreachable errors.
+
+    ignore_unreachable: true
+
+### any_errors_fatal
+
+Stops the play across hosts when an unhandled fatal error occurs.
+
+    any_errors_fatal: true
+
+### max_fail_percentage
+
+Aborts execution when the configured failure percentage is exceeded.
+
+    max_fail_percentage: 20
+
+Avoid hiding failures that could compromise production consistency.
+
+---
+
+## 37. Blocks, Rescue and Always
+
+Blocks group related tasks and provide structured error handling.
+
+### Example
+
+    - name: Deploy application configuration
+      hosts: webservers
+      become: true
+
+      tasks:
+        - name: Perform deployment
+          block:
+            - name: Deploy application
+              ansible.builtin.command:
+                cmd: /opt/myapp/deploy.sh
+
+            - name: Validate application
+              ansible.builtin.command:
+                cmd: /opt/myapp/healthcheck.sh
+              changed_when: false
+
+          rescue:
+            - name: Execute recovery procedure
+              ansible.builtin.command:
+                cmd: /opt/myapp/rollback.sh
+
+            - name: Report deployment failure
+              ansible.builtin.fail:
+                msg: "Deployment failed and recovery was attempted"
+
+          always:
+            - name: Collect final service status
+              ansible.builtin.command:
+                cmd: systemctl status myapp
+              register: final_status
+              changed_when: false
+              failed_when: false
+
+### Concepts
+
+- **block:** Tasks that execute normally.
+- **rescue:** Tasks executed after a task failure inside the block.
+- **always:** Tasks intended to execute regardless of normal block success or failure.
+
+Unreachable hosts and invalid task definitions are not handled like ordinary task failures.
+
+Ansible does not provide automatic transactional rollback.
+
+Recovery logic must be explicitly designed and tested.
+
+---
+
+## 38. Assertions and Preconditions
+
+Assertions validate conditions before continuing automation.
+
+### Example
+
+    - name: Validate available memory
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['memtotal_mb'] | int >= 2048
+        fail_msg: "Insufficient memory"
+        success_msg: "Memory requirement satisfied"
+
+### Validate Environment
+
+    - name: Validate target environment
+      ansible.builtin.assert:
+        that:
+          - environment in ['staging', 'production']
+          - application_port | int > 0
+          - application_port | int <= 65535
+
+### Explicit Failure
+
+    - name: Stop unsafe deployment
+      ansible.builtin.fail:
+        msg: "Production deployment is not approved"
+      when:
+        - environment == 'production'
+        - not (deployment_approved | default(false) | bool)
+
+Assertions are useful for preventing unsafe or unsupported changes.
+
+---
+
+## 39. Retries and Until
+
+Retries repeat an operation until a condition is satisfied or the retry limit is reached.
+
+### Example
+
+    - name: Wait for application health
+      ansible.builtin.uri:
+        url: http://localhost:8080/health
+        status_code: 200
+      register: health
+      until: health.status | default(0) == 200
+      retries: 10
+      delay: 5
+
+### Parameters
+
+- **until:** Condition that must become true.
+- **retries:** Retry limit.
+- **delay:** Waiting time between attempts.
+- **register:** Stores the operation result.
+
+Useful for services that require time to become ready.
+
+---
+
+## 40. Waiting for Resources
+
+### Wait for TCP Port
+
+    - name: Wait for application port
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 8080
+        timeout: 60
+
+### Wait for File
+
+    - name: Wait for application readiness file
+      ansible.builtin.wait_for:
+        path: /opt/myapp/ready
+        state: present
+        timeout: 120
+
+### Wait for SSH Connectivity
+
+    - name: Wait for server connectivity
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+### Important
+
+A listening TCP port does not guarantee that an application is healthy.
+
+Combine connectivity checks with application-level health checks.
+
+---
+
+## 41. Execution Strategies
+
+Execution strategies control how Ansible schedules tasks across managed hosts.
+
+### Linear Strategy
+
+    strategy: linear
+
+Hosts execute tasks in lockstep within the current batch.
+
+This is the default strategy.
+
+### Free Strategy
+
+    strategy: free
+
+Hosts progress independently without waiting for other hosts to finish each task.
+
+### Forks
+
+Controls the maximum number of parallel worker processes.
+
+    ansible-playbook site.yml --forks 20
+
+### Serial
+
+Controls the number of hosts processed in each batch.
+
+    serial: 2
+
+### Percentage-Based Batches
+
+    serial: "20%"
+
+### Progressive Batches
+
+    serial:
+      - 1
+      - 5
+      - "20%"
+
+### Throttle
+
+Limits concurrent workers for a particular task or block.
+
+    - name: Perform expensive operation
+      ansible.builtin.command:
+        cmd: /opt/myapp/maintenance.sh
+      throttle: 1
+
+### Differences
+
+| Feature | Purpose |
+|---|---|
+| forks | Overall worker concurrency |
+| serial | Host batch size |
+| throttle | Task-level concurrency limit |
+| linear | Synchronized task progression |
+| free | Independent host progression |
+
+These controls are essential for large-scale production automation.
+
+---
+
+## 42. Delegation and run_once
+
+### delegate_to
+
+Executes a task on another host instead of the current inventory host.
+
+    - name: Check external application endpoint
+      ansible.builtin.uri:
+        url: https://app.example.com/health
+        status_code: 200
+      delegate_to: localhost
+
+### run_once
+
+Executes a task once for the current batch.
+
+    - name: Execute database migration
+      ansible.builtin.command:
+        cmd: /opt/myapp/migrate.sh
+      run_once: true
+      delegate_to: db01
+
+### Important
+
+When serial is configured, run_once normally executes once per batch, not necessarily once for the entire playbook.
+
+For operations that must execute exactly once, use a separate play targeting a specific host.
+
+### local_action
+
+A shorthand for delegating a task to the control node.
+
+Prefer explicit delegate_to for readability.
+
+---
+
+## 43. Asynchronous Tasks
+
+Asynchronous execution allows long-running operations to continue without blocking normal connection handling.
+
+### Wait for Completion
+
+    - name: Execute long maintenance task
+      ansible.builtin.command:
+        cmd: /opt/myapp/maintenance.sh
+      async: 1800
+      poll: 15
+
+### Start Background Task
+
+    - name: Start maintenance task
+      ansible.builtin.command:
+        cmd: /opt/myapp/maintenance.sh
+      async: 1800
+      poll: 0
+      register: maintenance_job
+
+### Check Completion
+
+    - name: Wait for maintenance completion
+      ansible.builtin.async_status:
+        jid: "{{ maintenance_job.ansible_job_id }}"
+      register: job_status
+      until: job_status is finished
+      retries: 120
+      delay: 15
+
+### Concepts
+
+- **async:** Maximum allowed runtime in seconds.
+- **poll:** Interval for checking completion.
+- **poll: 0:** Starts the task without waiting for completion.
+- **async_status:** Retrieves asynchronous task status.
+
+Avoid running conflicting asynchronous package operations against the same system.
+
+---
+
+## 44. Rolling Updates
+
+Rolling updates modify systems in controlled batches to reduce service disruption.
+
+### Example
+
+    ---
+    - name: Rolling nginx update
+      hosts: webservers
+      become: true
+      serial: 1
+      any_errors_fatal: true
+
+      tasks:
+        - name: Update nginx
+          ansible.builtin.package:
+            name: nginx
+            state: latest
+
+        - name: Restart nginx
+          ansible.builtin.service:
+            name: nginx
+            state: restarted
+
+        - name: Wait for nginx port
+          ansible.builtin.wait_for:
+            port: 80
+            timeout: 60
+
+        - name: Validate application health
+          ansible.builtin.uri:
+            url: http://localhost/
+            status_code: 200
+          register: health
+          until: health.status | default(0) == 200
+          retries: 10
+          delay: 5
+
+### Production Rolling Update Workflow
+
+1. Validate current service health.
+2. Select a canary host.
+3. Drain traffic from the target host.
+4. Apply the approved change.
+5. Restart or reload services if required.
+6. Validate application health.
+7. Return the host to the load balancer.
+8. Monitor error rates and latency.
+9. Continue with the next batch.
+10. Stop or recover if validation fails.
+
+serial alone does not guarantee zero downtime.
+
+Production availability also depends on redundancy, load balancing, health checks, and application behavior.
+
+---
+
+## 45. Rebooting Servers Safely
+
+Use the reboot module instead of executing reboot directly.
+
+### Example
+
+    - name: Reboot servers sequentially
+      hosts: webservers
+      become: true
+      serial: 1
+      any_errors_fatal: true
+
+      tasks:
+        - name: Reboot server
+          ansible.builtin.reboot:
+            reboot_timeout: 600
+            post_reboot_delay: 30
+
+        - name: Verify service
+          ansible.builtin.command:
+            cmd: systemctl is-active nginx
+          changed_when: false
+
+### Production Considerations
+
+- Confirm maintenance approval.
+- Verify redundancy.
+- Drain traffic where required.
+- Protect database quorum.
+- Reboot one failure domain at a time.
+- Validate connectivity and application health.
+- Stop execution if recovery fails.
+
+Never reboot an entire production fleet without understanding its availability requirements.
+
+---
+
+## 46. User and Group Management
+
+### Create Group
+
+    - name: Create application group
+      ansible.builtin.group:
+        name: myapp
+        state: present
+
+### Create User
+
+    - name: Create application user
+      ansible.builtin.user:
+        name: myapp
+        group: myapp
+        shell: /usr/sbin/nologin
+        create_home: false
+        system: true
+        state: present
+
+### Add User to Additional Group
+
+    - name: Add user to application group
+      ansible.builtin.user:
+        name: alice
+        groups: myapp
+        append: true
+
+### Remove User
+
+    - name: Remove obsolete account
+      ansible.builtin.user:
+        name: obsolete_user
+        state: absent
+        remove: false
+
+### Manage SSH Authorized Keys
+
+Requires the ansible.posix collection.
+
+    - name: Configure SSH public key
+      ansible.posix.authorized_key:
+        user: alice
+        key: "{{ lookup('ansible.builtin.file', 'files/alice.pub') }}"
+        state: present
+
+### Important
+
+Use append: true when adding supplementary groups to avoid unintentionally replacing existing memberships.
+
+---
+
+## 47. Password Management
+
+Linux user passwords should normally be provided as secure password hashes.
+
+### Example
+
+    - name: Configure approved password hash
+      ansible.builtin.user:
+        name: alice
+        password: "{{ vault_alice_password_hash }}"
+        update_password: always
+      no_log: true
+
+### Important
+
+- Store password hashes securely.
+- Use Ansible Vault or an external secrets manager.
+- Avoid plaintext passwords in Git.
+- Avoid plaintext passwords in CLI arguments.
+- Use stable approved hashes to preserve idempotency.
+- Prefer SSH keys where appropriate.
+
+Generating a new random password hash on every execution may cause unnecessary password changes.
+
+---
+
+## 48. Ansible Vault
+
+Ansible Vault encrypts sensitive Ansible data at rest.
+
+### Create Encrypted File
+
+    ansible-vault create secrets.yml
+
+### Encrypt Existing File
+
+    ansible-vault encrypt secrets.yml
+
+### Edit Encrypted File
+
+    ansible-vault edit secrets.yml
+
+### View Encrypted File
+
+    ansible-vault view secrets.yml
+
+### Change Vault Password
+
+    ansible-vault rekey secrets.yml
+
+### Encrypt Individual Variable
+
+    ansible-vault encrypt_string \
+      --name vault_database_password
+
+Enter the sensitive value when prompted.
+
+### Execute Playbook
+
+    ansible-playbook site.yml --ask-vault-pass
+
+### Use Vault Password File
+
+    ansible-playbook site.yml \
+      --vault-password-file /secure/path/vault-password
+
+### Vault IDs
+
+    ansible-playbook site.yml --vault-id production@prompt
+
+Vault IDs help manage multiple encryption identities.
+
+### Important
+
+- Vault protects encrypted data at rest.
+- Vault does not automatically prevent secret exposure in task output.
+- Use no_log for sensitive tasks.
+- Protect vault password files.
+- Never commit vault passwords.
+- Prefer external secrets managers when appropriate.
+
+---
+
+## 49. External Secrets Management
+
+External secrets managers provide centralized storage, access control, auditing, and credential rotation.
+
+### Common Tools
+
+- HashiCorp Vault.
+- AWS Secrets Manager.
+- Azure Key Vault.
+- Google Secret Manager.
+- IBM Cloud Secrets Manager.
+
+### Concepts
+
+- **Secret Rotation:** Periodically replacing sensitive credentials.
+- **Dynamic Secret:** A credential generated on demand with a limited lifetime.
+- **Least Privilege:** Granting only the permissions required.
+- **Secret Lookup:** Retrieving sensitive data during automation execution.
+- **Credential Injection:** Supplying credentials securely to an automation process.
+
+### Protect Task Output
+
+    - name: Configure sensitive application data
+      ansible.builtin.template:
+        src: credentials.conf.j2
+        dest: /etc/myapp/credentials.conf
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true
+      diff: false
+
+Never print sensitive registered variables through debug tasks.
+
+---
+
+## 50. Firewall Management
+
+### UFW
+
+Requires the community.general collection.
+
+    - name: Allow HTTP traffic
+      community.general.ufw:
+        rule: allow
+        port: '80'
+        proto: tcp
+
+### Firewalld
+
+Requires the ansible.posix collection.
+
+    - name: Allow HTTPS traffic
+      ansible.posix.firewalld:
+        service: https
+        permanent: true
+        immediate: true
+        state: enabled
+
+### Production Considerations
+
+- Preserve management connectivity.
+- Avoid locking out SSH access.
+- Validate firewall changes on a canary host.
+- Apply least-privilege network rules.
+- Confirm application connectivity after changes.
+
+---
+
+## 51. Cron Jobs
+
+Cron schedules recurring tasks on Linux systems.
+
+### Example
+
+    - name: Schedule application health check
+      ansible.builtin.cron:
+        name: "Application health check"
+        minute: "*/5"
+        user: root
+        job: "/opt/myapp/healthcheck.sh"
+      become: true
+
+### Daily Backup
+
+    - name: Schedule daily backup
+      ansible.builtin.cron:
+        name: "Daily backup"
+        minute: "0"
+        hour: "2"
+        user: root
+        job: "/opt/myapp/backup.sh"
+      become: true
+
+### Remove Cron Job
+
+    - name: Remove obsolete cron job
+      ansible.builtin.cron:
+        name: "Daily backup"
+        user: root
+        state: absent
+      become: true
+
+Cron does not automatically provide centralized monitoring or execution guarantees.
+
+Critical scheduled jobs should have monitoring and failure notifications.
+
+---
+
+## 52. Downloading and Extracting Files
+
+### Download Artifact
+
+    - name: Download approved artifact
+      ansible.builtin.get_url:
+        url: "{{ artifact_url }}"
+        dest: /tmp/myapp.tar.gz
+        checksum: "sha256:{{ artifact_sha256 }}"
+        mode: '0644'
+
+### Create Destination
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/myapp
+        state: directory
+        mode: '0755'
+
+### Extract Artifact
+
+    - name: Extract application
+      ansible.builtin.unarchive:
+        src: /tmp/myapp.tar.gz
+        dest: /opt/myapp
+        remote_src: true
+
+### Important
+
+- Use approved artifact sources.
+- Validate artifact checksums.
+- Pin artifact versions.
+- Avoid downloading unverified scripts.
+- Prefer immutable release artifacts.
+
+---
+
+## 53. HTTP and API Automation
+
+The uri module interacts with HTTP endpoints and REST APIs.
+
+### Health Check
+
+    - name: Validate application endpoint
+      ansible.builtin.uri:
+        url: https://app.example.com/health
+        method: GET
+        status_code: 200
+        validate_certs: true
+
+### POST Request
+
+    - name: Register application
+      ansible.builtin.uri:
+        url: https://api.example.com/applications
+        method: POST
+        body_format: json
+        body:
+          name: myapp
+          environment: production
+        headers:
+          Authorization: "Bearer {{ api_token }}"
+        status_code:
+          - 200
+          - 201
+      no_log: true
+
+### Important
+
+HTTP POST operations are not necessarily idempotent.
+
+Use API-specific idempotency mechanisms or check existing state before creating resources.
+
+### SRE Use Cases
+
+- Health checks.
+- Load balancer management.
+- Monitoring configuration.
+- Service registration.
+- Cloud API automation.
+- Incident management integrations.
+
+---
+
+## 54. Ansible Roles
+
+A role organizes related tasks, variables, templates, files, and handlers into reusable components.
+
+### Create Role
+
+    ansible-galaxy role init nginx
+
+### Role Structure
+
+    roles/
+      nginx/
+        tasks/
+          main.yml
+        handlers/
+          main.yml
+        defaults/
+          main.yml
+        vars/
+          main.yml
+        templates/
+          nginx.conf.j2
+        files/
+        meta/
+          main.yml
+
+### Directory Purpose
+
+| Directory | Purpose |
+|---|---|
+| tasks | Main automation tasks |
+| handlers | Notification-triggered tasks |
+| defaults | Overridable default variables |
+| vars | Higher-precedence role variables |
+| templates | Jinja2 templates |
+| files | Static files |
+| meta | Role metadata and dependencies |
+
+### defaults/main.yml
+
+    nginx_package: nginx
+    nginx_service: nginx
+
+### tasks/main.yml
+
+    - name: Install nginx
+      ansible.builtin.package:
+        name: "{{ nginx_package }}"
+        state: present
+
+    - name: Ensure nginx is running
+      ansible.builtin.service:
+        name: "{{ nginx_service }}"
+        state: started
+        enabled: true
+
+### Use Role
+
+    - name: Configure webservers
+      hosts: webservers
+      become: true
+
+      roles:
+        - nginx
+
+Roles improve maintainability, reuse, and consistency.
+
+---
+
+## 55. Imports and Includes
+
+Ansible supports static imports and dynamic includes.
+
+### import_tasks
+
+Statically imports tasks during playbook processing.
+
+    - name: Import installation tasks
+      ansible.builtin.import_tasks: install.yml
+
+### include_tasks
+
+Dynamically includes tasks during execution.
+
+    - name: Include operating system tasks
+      ansible.builtin.include_tasks:
+        file: "{{ ansible_facts['os_family'] }}.yml"
+
+### import_role
+
+Statically imports a role.
+
+    - name: Import nginx role
+      ansible.builtin.import_role:
+        name: nginx
+
+### include_role
+
+Dynamically includes a role.
+
+    - name: Include nginx role
+      ansible.builtin.include_role:
+        name: nginx
+      when: webserver_enabled | bool
+
+### import_playbook
+
+Imports another playbook at the top level.
+
+    - ansible.builtin.import_playbook: webservers.yml
+    - ansible.builtin.import_playbook: databases.yml
+
+### Main Difference
+
+- **Import:** Static processing.
+- **Include:** Dynamic processing during execution.
+
+Dynamic includes are useful when task selection depends on runtime information.
+
+---
+
+## 56. Ansible Galaxy and Collections
+
+Ansible Galaxy distributes reusable roles and collections.
+
+### Search Roles
+
+    ansible-galaxy role search nginx
+
+### Install Role
+
+    ansible-galaxy role install geerlingguy.nginx
+
+### Install Collection
+
+    ansible-galaxy collection install community.general
+
+    ansible-galaxy collection install ansible.posix
+
+    ansible-galaxy collection install kubernetes.core
+
+    ansible-galaxy collection install amazon.aws
+
+### List Installed Content
+
+    ansible-galaxy role list
+    ansible-galaxy collection list
+
+### Requirements File
+
+File: requirements.yml
+
+    ---
+    collections:
+      - name: community.general
+      - name: ansible.posix
+      - name: kubernetes.core
+      - name: amazon.aws
+
+### Install Dependencies
+
+    ansible-galaxy collection install -r requirements.yml
+
+### Important
+
+- Review third-party automation before using it.
+- Pin approved dependency versions in production.
+- Validate compatibility with ansible-core.
+- Avoid blindly trusting public roles.
+- Maintain reproducible execution environments.
+
+---
+
+## 57. Ansible Plugins
+
+Plugins extend Ansible functionality.
+
+| Plugin Type | Purpose |
+|---|---|
+| Connection | Controls communication with managed systems |
+| Inventory | Discovers and organizes hosts |
+| Lookup | Retrieves external data |
+| Filter | Transforms data |
+| Callback | Controls execution output and events |
+| Strategy | Controls task scheduling |
+| Become | Implements privilege escalation |
+| Cache | Stores facts or inventory information |
+| Vars | Provides variables |
+| Action | Controls module execution behavior |
+
+### Lookup Example
+
+    - name: Read local configuration
+      ansible.builtin.debug:
+        msg: "{{ lookup('ansible.builtin.file', 'files/config.txt') }}"
+
+Lookups normally execute on the control node.
+
+---
+
+## 58. Dynamic Inventory
+
+Dynamic inventory automatically discovers managed systems from external sources.
+
+### Common Sources
+
+- AWS EC2.
+- Azure Virtual Machines.
+- Google Compute Engine.
+- VMware vCenter.
+- Kubernetes.
+- Cloud APIs.
+- Configuration management databases.
+
+### Static vs Dynamic Inventory
+
+- **Static Inventory:** Hosts are explicitly defined in inventory files.
+- **Dynamic Inventory:** Hosts are discovered from external systems.
+
+### AWS EC2 Example
+
+File: inventory.aws_ec2.yml
+
+    plugin: amazon.aws.aws_ec2
+
+    regions:
+      - us-east-1
+
+    filters:
+      instance-state-name: running
+
+    keyed_groups:
+      - key: tags.Environment
+        prefix: env
+
+    compose:
+      ansible_host: private_ip_address
+
+### Validate
+
+    ansible-inventory -i inventory.aws_ec2.yml --graph
+
+    ansible-inventory -i inventory.aws_ec2.yml --list
+
+Requires the appropriate collection, Python dependencies, cloud credentials, and API permissions.
+
+Dynamic inventory is useful for autoscaling and frequently changing infrastructure.
+
+---
+
+## 59. Ansible and Terraform
+
+Terraform and Ansible solve complementary infrastructure automation problems.
+
+### Terraform
+
+Primarily provisions and manages infrastructure resources through declarative configuration and state.
+
+### Ansible
+
+Primarily configures systems and executes operational automation.
+
+### Example Workflow
+
+    Terraform
+         |
+    Create Cloud Infrastructure
+         |
+    Dynamic Inventory
+         |
+    Ansible
+         |
+    Configure Operating Systems
+         |
+    Deploy Applications
+         |
+    Validate Services
+
+### Comparison
+
+| Terraform | Ansible |
+|---|---|
+| Infrastructure provisioning | Configuration management |
+| Maintains infrastructure state | No equivalent central infrastructure state by default |
+| Declarative resource graph | Ordered plays and tasks |
+| Plan and apply | Playbook execution |
+| Provider-based | Module and plugin-based |
+
+Both tools can perform overlapping operations.
+
+A common approach is Terraform for infrastructure provisioning and Ansible for system configuration.
+
+---
+
+## 60. Ansible and Kubernetes
+
+Ansible can automate Kubernetes operations through the kubernetes.core collection.
+
+### Install Collection
+
+    ansible-galaxy collection install kubernetes.core
+
+Install compatible Python dependencies in the execution environment.
+
+### Create Namespace
+
+    - name: Create Kubernetes namespace
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: monitoring
+
+### Apply Kubernetes Manifest
+
+    - name: Apply application manifest
+      kubernetes.core.k8s:
+        state: present
+        src: manifests/deployment.yaml
+
+### Retrieve Kubernetes Resources
+
+    - name: Get application pods
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        namespace: monitoring
+      register: pods
+
+### Deploy Helm Chart
+
+    - name: Install monitoring chart
+      kubernetes.core.helm:
+        name: monitoring
+        chart_ref: prometheus-community/kube-prometheus-stack
+        chart_repo_url: https://prometheus-community.github.io/helm-charts
+        release_namespace: monitoring
+        create_namespace: true
+
+### Important
+
+- Use scoped Kubernetes credentials.
+- Validate target cluster context.
+- Pin Helm chart versions in production.
+- Avoid conflicting ownership with GitOps controllers.
+- Do not commit Kubernetes secrets in plaintext.
+
+Ansible can manage Kubernetes resources, but it is not a continuous Kubernetes reconciliation controller by default.
+
+---
+
+## 61. Ansible and GitOps
+
+GitOps uses versioned declarative configuration and continuous reconciliation.
+
+Ansible can participate in GitOps-related workflows through:
+
+- Infrastructure bootstrapping.
+- Server configuration.
+- Environment preparation.
+- Automated validation.
+- Operational remediation.
+- Scheduled configuration drift checks.
+
+### Important Difference
+
+Ansible normally applies configuration when executed.
+
+Argo CD and Flux continuously evaluate Kubernetes desired state.
+
+Scheduled Ansible execution can detect and remediate configuration drift, but Ansible alone does not provide continuous reconciliation.
+
+---
+
+## 62. AWX and Ansible Automation Platform
+
+AWX provides centralized execution and management of Ansible automation.
+
+Ansible Automation Platform provides enterprise-supported automation capabilities.
+
+### Core Concepts
+
+- **Inventory:** Managed hosts and groups.
+- **Project:** Source-controlled automation content.
+- **Credential:** Authentication information used by automation.
+- **Job Template:** Defines how a playbook is executed.
+- **Job:** An individual automation execution.
+- **Workflow Job Template:** Connects multiple automation jobs.
+- **Execution Environment:** Containerized automation runtime.
+- **Schedule:** Automatically triggers jobs at configured times.
+- **RBAC:** Controls who can access and execute automation.
+- **Survey:** Collects controlled input variables.
+- **Instance Group:** Organizes execution capacity.
+
+### Production Benefits
+
+- Centralized automation.
+- Controlled credentials.
+- Role-based access.
+- Scheduled execution.
+- Execution history.
+- Auditing.
+- Standardized environments.
+- Workflow approvals.
+
+### Example Workflow
+
+    Git Repository
+         |
+    Automation Controller
+         |
+    Job Template
+         |
+    Execution Environment
+         |
+    Managed Infrastructure
+         |
+    Job Results and Audit Logs
+
+---
+
+## 63. Execution Environments
+
+An execution environment is a container image containing the dependencies required to run Ansible automation.
+
+### Typical Contents
+
+- ansible-core.
+- Python dependencies.
+- Ansible collections.
+- System packages.
+- Supporting CLI tools.
+
+### Benefits
+
+- Reproducible automation.
+- Dependency isolation.
+- Consistent execution.
+- Easier version management.
+- Reduced environment-related failures.
+
+### Common Tools
+
+- Ansible Builder.
+- Ansible Runner.
+- Podman.
+- Docker.
+
+### Ansible Builder
+
+Builds containerized execution environments.
+
+### Ansible Runner
+
+Provides a standardized interface for executing Ansible and collecting execution events.
+
+---
+
+## 64. Event-Driven Ansible
+
+Event-Driven Ansible triggers automation in response to external events.
+
+### Core Concepts
+
+- **Event Source:** Produces events from monitoring or external systems.
+- **Rulebook:** Defines conditions and associated automation actions.
+- **Rule:** Matches an event to an action.
+- **Action:** Executes an approved response.
+
+### Example Architecture
+
+    Prometheus / Alertmanager
+              |
+         Event Source
+              |
+       Ansible Rulebook
+              |
+      Approved Automation
+              |
+        Managed System
+              |
+       Health Validation
+
+### SRE Use Cases
+
+- Automated incident diagnostics.
+- Service recovery.
+- Configuration drift remediation.
+- Infrastructure health validation.
+- Automated ticket enrichment.
+
+### Safety Considerations
+
+- Prevent remediation loops.
+- Use rate limits and cooldown periods.
+- Validate incident conditions.
+- Limit the blast radius.
+- Require approval for high-risk actions.
+- Verify service recovery.
+- Maintain execution audit logs.
+
+Not every alert should trigger an automatic restart.
+
+---
+
+## 65. Ansible Lint
+
+Ansible Lint analyzes automation content for common problems and best-practice violations.
+
+### Install
+
+    pipx install ansible-lint
+
+### Execute
+
+    ansible-lint
+
+    ansible-lint playbooks/site.yml
+
+### Common Checks
+
+- Missing task names.
+- Incorrect module usage.
+- Risky file permissions.
+- Unnecessary shell commands.
+- Poor variable naming.
+- Non-idempotent task patterns.
+- Missing fully qualified collection names.
+
+Linting improves automation quality but does not prove functional correctness.
+
+---
+
+## 66. Molecule Testing
+
+Molecule provides a framework for testing Ansible roles and automation scenarios.
+
+### Typical Test Workflow
+
+    Create Test Environment
+              |
+          Prepare
+              |
+          Converge
+              |
+      Idempotency Test
+              |
+          Verify
+              |
+          Destroy
+
+### Common Commands
+
+    molecule init scenario
+    molecule create
+    molecule converge
+    molecule idempotence
+    molecule verify
+    molecule destroy
+    molecule test
+
+### Concepts
+
+- **Scenario:** Defines a test configuration.
+- **Converge:** Applies the automation.
+- **Idempotency Test:** Checks for unexpected changes during repeated execution.
+- **Verify:** Validates the resulting system state.
+- **Destroy:** Removes the test environment.
+
+Molecule requires appropriate drivers, dependencies, and scenario configuration.
+
+Container-based testing may not reproduce every production operating system behavior.
+
+---
+
+## 67. Ansible and CI/CD
+
+Ansible playbooks should be version-controlled and validated through automated pipelines.
+
+### Typical Pipeline
+
+    Git Commit
+         |
+    YAML Validation
+         |
+    Ansible Lint
+         |
+    Syntax Check
+         |
+    Molecule Tests
+         |
+    Idempotency Test
+         |
+    Staging Execution
+         |
+    Approval
+         |
+    Production Canary
+         |
+    Rolling Execution
+         |
+    Health Validation
+
+### Example Validation Commands
+
+    ansible-galaxy collection install -r requirements.yml
+
+    ansible-lint
+
+    ansible-playbook -i inventories/staging/hosts.ini \
+      playbooks/site.yml --syntax-check
+
+    molecule test
+
+### Production Best Practices
+
+- Require pull requests.
+- Review automation changes.
+- Pin dependencies.
+- Protect production credentials.
+- Test before deployment.
+- Require production approval where appropriate.
+- Maintain execution logs.
+- Validate post-deployment health.
+
+---
+
+## 68. Recommended Repository Structure
+
+    ansible/
+      ansible.cfg
+      requirements.yml
+      README.md
+      .ansible-lint
+      .gitignore
+
+      inventories/
+        development/
+          hosts.ini
+          group_vars/
+          host_vars/
+
+        staging/
+          hosts.ini
+          group_vars/
+          host_vars/
+
+        production/
+          hosts.ini
+          group_vars/
+          host_vars/
+
+      playbooks/
+        site.yml
+        baseline.yml
+        hardening.yml
+        patching.yml
+        monitoring.yml
+        diagnostics.yml
+        recovery.yml
+
+      roles/
+        common/
+        nginx/
+        monitoring/
+        security/
+        application/
+
+      molecule/
+        default/
+
+      scripts/
+
+      docs/
+        architecture.md
+        runbooks.md
+        rollback.md
+
+      .github/
+        workflows/
+          ci.yml
+
+### Main Principles
+
+- Separate environments.
+- Keep reusable logic in roles.
+- Store environment-specific variables in inventory.
+- Protect secrets.
+- Document operational procedures.
+- Version-control all automation.
+
+---
+
+## 69. Production Server Baseline Playbook
+
+    ---
+    - name: Configure Linux server baseline
+      hosts: linux
+      become: true
+      serial: 5
+
+      vars:
+        common_packages:
+          - curl
+          - git
+          - vim
+          - chrony
+
+      tasks:
+        - name: Install common packages
+          ansible.builtin.package:
+            name: "{{ common_packages }}"
+            state: present
+
+        - name: Create monitoring group
+          ansible.builtin.group:
+            name: monitoring
+            state: present
+
+        - name: Create monitoring user
+          ansible.builtin.user:
+            name: monitoring
+            group: monitoring
+            system: true
+            shell: /usr/sbin/nologin
+            create_home: false
+
+        - name: Create application directory
+          ansible.builtin.file:
+            path: /opt/myapp
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Collect service information
+          ansible.builtin.service_facts:
+
+        - name: Display server information
+          ansible.builtin.debug:
+            msg: >
+              Host {{ inventory_hostname }}
+              runs {{ ansible_facts['distribution'] }}
+
+### Execute
+
+    ansible-playbook -i inventories/staging/hosts.ini \
+      playbooks/baseline.yml --check --diff
+
+    ansible-playbook -i inventories/staging/hosts.ini \
+      playbooks/baseline.yml
+
+---
+
+## 70. SRE Incident Diagnostics Playbook
+
+    ---
+    - name: Collect production diagnostics
+      hosts: linux
+      gather_facts: false
+
+      tasks:
+        - name: Collect uptime
+          ansible.builtin.command:
+            cmd: uptime
+          register: uptime_result
+          changed_when: false
+
+        - name: Collect disk usage
+          ansible.builtin.command:
+            cmd: df -h
+          register: disk_result
+          changed_when: false
+
+        - name: Collect inode usage
+          ansible.builtin.command:
+            cmd: df -i
+          register: inode_result
+          changed_when: false
+
+        - name: Collect memory usage
+          ansible.builtin.command:
+            cmd: free -m
+          register: memory_result
+          changed_when: false
+
+        - name: Collect listening sockets
+          ansible.builtin.command:
+            cmd: ss -tuln
+          register: socket_result
+          changed_when: false
+
+        - name: Display diagnostics
+          ansible.builtin.debug:
+            msg:
+              - "{{ uptime_result.stdout_lines }}"
+              - "{{ disk_result.stdout_lines }}"
+              - "{{ inode_result.stdout_lines }}"
+              - "{{ memory_result.stdout_lines }}"
+              - "{{ socket_result.stdout_lines }}"
+
+### Execute
+
+    ansible-playbook -i inventories/production/hosts.ini \
+      playbooks/diagnostics.yml --limit web01
+
+Diagnostic automation reduces operational toil and improves incident response consistency.
+
+---
+
+## 71. Controlled Service Recovery
+
+    ---
+    - name: Recover unhealthy nginx service
+      hosts: webservers
+      become: true
+      serial: 1
+
+      tasks:
+        - name: Check service status
+          ansible.builtin.command:
+            cmd: systemctl is-active nginx
+          register: service_status
+          changed_when: false
+          failed_when: false
+
+        - name: Validate nginx configuration
+          ansible.builtin.command:
+            cmd: nginx -t
+          changed_when: false
+          when: service_status.stdout != 'active'
+
+        - name: Start inactive nginx service
+          ansible.builtin.service:
+            name: nginx
+            state: started
+          when: service_status.stdout != 'active'
+
+        - name: Verify HTTP endpoint
+          ansible.builtin.uri:
+            url: http://localhost/
+            status_code: 200
+          register: health
+          until: health.status | default(0) == 200
+          retries: 5
+          delay: 5
+
+### Important
+
+- Collect relevant diagnostics before remediation.
+- Understand why the service failed.
+- Do not repeatedly restart unhealthy services.
+- Validate application health after recovery.
+- Escalate when automated recovery fails.
+
+---
+
+## 72. Production Patching Strategy
+
+Operating system patching must balance security and service availability.
+
+### Workflow
+
+1. Identify affected hosts and approved packages.
+2. Validate maintenance approval.
+3. Check current application health.
+4. Confirm redundancy and recovery procedures.
+5. Select a canary host.
+6. Drain traffic if required.
+7. Apply approved updates.
+8. Reboot only when required.
+9. Validate application health.
+10. Continue with the next batch.
+11. Monitor service reliability.
+12. Document execution results.
+
+### Essential Controls
+
+    serial: 1
+    any_errors_fatal: true
+
+### Important
+
+- Avoid uncontrolled upgrades across the entire fleet.
+- Preserve database quorum and replication.
+- Respect maintenance windows.
+- Use approved package repositories.
+- Validate compatibility before patching.
+- Maintain recovery procedures.
+
+---
+
+## 73. Ansible Performance Optimization
+
+### Increase Parallelism
+
+    ansible-playbook site.yml --forks 20
+
+Higher concurrency can reduce execution time but increases resource consumption.
+
+### Disable Unnecessary Facts
+
+    gather_facts: false
+
+### Gather Limited Facts
+
+    gather_subset:
+      - '!all'
+      - min
+
+### SSH Pipelining
+
+    [ssh_connection]
+    pipelining = True
+
+Reduces some SSH-related module execution overhead.
+
+Validate compatibility with privilege escalation configuration.
+
+### Fact Caching
+
+    [defaults]
+    fact_caching = jsonfile
+    fact_caching_connection = /secure/path/ansible-facts
+    fact_caching_timeout = 3600
+
+Fact caching reduces repeated fact collection.
+
+Cached facts may become stale and must be protected.
+
+### Additional Optimizations
+
+- Use package lists instead of unnecessary loops.
+- Avoid unnecessary shell commands.
+- Use handlers to minimize restarts.
+- Limit inventory scope.
+- Use dynamic inventory caching where appropriate.
+- Optimize slow API operations.
+- Select an appropriate execution strategy.
+
+Do not sacrifice production safety for faster execution.
+
+---
+
+## 74. Ansible Troubleshooting Methodology
+
+### Step 1: Verify Inventory
+
+    ansible-inventory --graph
+    ansible-inventory --list
+
+### Step 2: Verify Target Hosts
+
+    ansible-playbook site.yml --list-hosts
+
+### Step 3: Verify Network Connectivity
+
+    nc -vz HOST 22
+
+### Step 4: Verify SSH
+
+    ssh -vvv USER@HOST
+
+### Step 5: Verify Ansible Connectivity
+
+    ansible HOST -m ansible.builtin.ping -vvv
+
+### Step 6: Verify Privilege Escalation
+
+    ansible HOST -b -m ansible.builtin.command -a "whoami"
+
+### Step 7: Verify Python
+
+    ansible HOST -m ansible.builtin.raw -a "python3 --version"
+
+### Step 8: Validate Playbook
+
+    ansible-playbook site.yml --syntax-check
+
+### Step 9: Simulate Changes
+
+    ansible-playbook site.yml --check --diff --limit HOST
+
+### Step 10: Investigate Execution
+
+    ansible-playbook site.yml --limit HOST -vvv
+
+### Verbosity Levels
+
+- **-v:** Additional execution information.
+- **-vv:** More detailed task information.
+- **-vvv:** Detailed connection and execution debugging.
+- **-vvvv:** Additional connection-level debugging.
+
+Review verbose output before sharing because it may contain sensitive information.
+
+---
+
+## 75. Troubleshooting - Unreachable Host
+
+### Symptoms
+
+    UNREACHABLE!
+
+### Common Causes
+
+- Incorrect IP address.
+- DNS resolution failure.
+- Firewall restrictions.
+- SSH service unavailable.
+- Incorrect username.
+- Missing SSH key.
+- Invalid host key.
+- Network routing problems.
+
+### Commands
+
+    ansible-inventory --host web01
+
+    getent hosts web01
+
+    nc -vz 192.168.1.100 22
+
+    ssh -vvv ubuntu@192.168.1.100
+
+    ansible web01 -m ansible.builtin.ping -vvv
+
+### Resolution
+
+Identify whether the problem is inventory, DNS, networking, SSH authentication, or remote execution.
+
+---
+
+## 76. Troubleshooting - Permission Denied
+
+### Common Causes
+
+- Incorrect remote user.
+- Missing sudo permissions.
+- Incorrect private key.
+- File ownership restrictions.
+- Invalid privilege escalation credentials.
+
+### Commands
+
+    ssh ubuntu@HOST
+
+    sudo -l
+
+    ansible HOST -m ansible.builtin.command -a "whoami"
+
+    ansible HOST -b -m ansible.builtin.command -a "whoami"
+
+### Possible Resolution
+
+    ansible-playbook site.yml --ask-become-pass
+
+Verify that the automation account has the required permissions.
+
+Do not grant unrestricted root access simply to bypass an authorization failure.
+
+---
+
+## 77. Troubleshooting - Python Interpreter Failure
+
+### Symptoms
+
+Ansible cannot locate or execute a compatible Python interpreter.
+
+### Investigate
+
+    ansible HOST -m ansible.builtin.raw \
+      -a "command -v python3"
+
+    ansible HOST -m ansible.builtin.raw \
+      -a "python3 --version"
+
+### Inventory Configuration
+
+    web01 ansible_python_interpreter=/usr/bin/python3
+
+### Bootstrap Python on Ubuntu
+
+    ansible HOST -b -m ansible.builtin.raw \
+      -a "apt-get update && apt-get install -y python3"
+
+For a bootstrap playbook, disable automatic fact gathering until Python is available.
+
+    gather_facts: false
+
+Verify Python compatibility with the installed ansible-core version.
+
+---
+
+## 78. Troubleshooting - Undefined Variable
+
+### Symptoms
+
+    VARIABLE IS NOT DEFINED
+
+### Common Causes
+
+- Incorrect variable name.
+- Missing group_vars or host_vars.
+- Incorrect inventory.
+- Missing vars_files.
+- Facts were not collected.
+- Registered task was skipped.
+- Unexpected variable precedence.
+
+### Investigate
+
+    ansible-inventory --host web01
+
+    ansible-playbook site.yml --list-hosts
+
+### Debug Variable
+
+    - name: Inspect application port
+      ansible.builtin.debug:
+        var: application_port
+
+### Provide Default
+
+    "{{ application_port | default(8080) }}"
+
+### Validate Required Variable
+
+    - name: Validate required variable
+      ansible.builtin.assert:
+        that:
+          - application_port is defined
+
+Do not use defaults to silently hide missing critical production configuration.
+
+---
+
+## 79. Troubleshooting - Module Not Found
+
+### Symptoms
+
+    couldn't resolve module/action
+
+### Common Causes
+
+- Missing collection.
+- Incorrect module name.
+- Unsupported ansible-core version.
+- Incorrect collection search path.
+- Missing execution environment dependencies.
+
+### Commands
+
+    ansible --version
+
+    ansible-galaxy collection list
+
+    ansible-doc MODULE_NAME
+
+### Install Required Collection
+
+    ansible-galaxy collection install community.general
+
+### Best Practice
+
+Use fully qualified collection names and maintain a requirements.yml file.
+
+---
+
+## 80. Troubleshooting - Playbook Always Reports Changed
+
+### Common Causes
+
+- Unconditional shell commands.
+- Service restarts on every execution.
+- state: touch updating timestamps.
+- Randomly generated configuration values.
+- Dynamically generated password hashes.
+- Templates containing changing timestamps.
+- Incorrect changed_when conditions.
+
+### Investigation
+
+    ansible-playbook site.yml --check --diff
+
+Execute the playbook twice in a test environment.
+
+Review which tasks continue reporting changes.
+
+### Resolution
+
+- Replace commands with dedicated modules.
+- Use handlers for service restarts.
+- Use creates or removes where appropriate.
+- Avoid unstable configuration values.
+- Define accurate changed_when conditions.
+- Test idempotency.
+
+Do not hide real changes by blindly setting changed_when: false.
+
+---
+
+## 81. Troubleshooting - Partial Deployment Failure
+
+### Scenario
+
+A playbook successfully modifies some production hosts but fails on others.
+
+### Investigation
+
+- Review the play recap.
+- Identify successful, failed, and unreachable hosts.
+- Determine which changes were applied.
+- Check application health.
+- Assess configuration consistency.
+- Review rollback requirements.
+
+### Recovery Options
+
+- Correct the underlying failure.
+- Re-execute idempotent automation against affected hosts.
+- Apply an approved recovery playbook.
+- Restore previous configuration when required.
+- Validate the complete service.
+
+### Commands
+
+    ansible-playbook site.yml --limit web02
+
+    ansible-playbook recovery.yml --limit web02
+
+Ansible does not automatically undo successful tasks when a later task fails.
+
+---
+
+## 82. Ansible Security Best Practices
+
+- Use least-privilege automation accounts.
+- Protect SSH private keys.
+- Verify SSH host identities.
+- Use Ansible Vault or external secrets managers.
+- Avoid plaintext secrets in Git.
+- Protect logs and registered variables.
+- Use no_log for sensitive tasks.
+- Validate third-party roles and collections.
+- Pin approved dependency versions.
+- Require code reviews.
+- Separate production and staging inventories.
+- Restrict production execution permissions.
+- Use scoped cloud and Kubernetes credentials.
+- Avoid unnecessary shell execution.
+- Validate external artifact checksums.
+- Maintain execution audit logs.
+- Rotate compromised credentials.
+- Test security changes on canary hosts.
+
+Automation increases operational efficiency but also increases the potential blast radius of mistakes.
+
+---
+
+## 83. Essential Senior SRE Interview Questions
+
+### Fundamentals
+
+**What is Ansible?**
+
+An agentless automation tool used for configuration management, provisioning, deployment, and operational tasks.
+
+**What does agentless mean?**
+
+Managed systems do not normally require a dedicated Ansible agent.
+
+**How does Ansible connect to Linux servers?**
+
+Primarily through SSH, using connection plugins and remote execution.
+
+**What is a control node?**
+
+The system from which Ansible automation is executed.
+
+**What is a managed node?**
+
+A system managed by Ansible.
+
+**What is an inventory?**
+
+A definition of managed hosts, groups, and associated variables.
+
+**What is a playbook?**
+
+A YAML file containing one or more plays that define automation.
+
+**What is a play?**
+
+A mapping between target hosts and automation tasks.
+
+**What is a task?**
+
+An individual automation operation.
+
+**What is a module?**
+
+A reusable component that performs a specific operation.
+
+**What is a plugin?**
+
+A component that extends Ansible functionality.
+
+**What is a role?**
+
+A reusable structure containing related tasks, variables, handlers, templates, and files.
+
+**What is a collection?**
+
+A distribution containing Ansible modules, plugins, roles, and documentation.
+
+### Configuration Management
+
+**What is idempotency?**
+
+Repeated execution produces the same desired state without unnecessary changes.
+
+**Is Ansible always idempotent?**
+
+No, idempotency depends on the modules and task implementation.
+
+**What is configuration drift?**
+
+A difference between the expected configuration and the actual system configuration.
+
+**How does Ansible handle configuration drift?**
+
+It detects and corrects supported differences when the relevant automation executes.
+
+**Is Ansible declarative or imperative?**
+
+Many modules describe declarative desired state, while playbooks execute tasks in an ordered sequence.
+
+**What is the difference between command and shell?**
+
+Command executes without shell interpretation, while shell supports pipes, redirects, and shell expansion.
+
+**What is the raw module?**
+
+A module that executes remote commands without requiring Python.
+
+**What is the difference between copy and template?**
+
+Copy transfers static content, while template generates dynamic content using Jinja2.
+
+**What is the difference between lineinfile and blockinfile?**
+
+Lineinfile manages individual lines, while blockinfile manages blocks of text.
+
+### Variables and Facts
+
+**What are Ansible facts?**
+
+Information collected from managed systems.
+
+**What is variable precedence?**
+
+The rules determining which variable value wins when multiple definitions exist.
+
+**What is group_vars?**
+
+A location for variables shared by inventory groups.
+
+**What is host_vars?**
+
+A location for variables specific to individual inventory hosts.
+
+**What is register?**
+
+A keyword that stores task execution results in a variable.
+
+**What is set_fact?**
+
+A module that defines variables associated with a host during execution.
+
+**What is Jinja2?**
+
+A templating engine used to generate dynamic configuration and evaluate expressions.
+
+**What is a Jinja2 filter?**
+
+A function-like transformation applied to a variable or expression.
+
+**What is the when keyword?**
+
+A condition controlling whether a task executes.
+
+### Execution and Scalability
+
+**What is a handler?**
+
+A task triggered by notifications from tasks reporting changes.
+
+**What is serial?**
+
+A setting controlling how many hosts are processed in each batch.
+
+**What are forks?**
+
+The maximum number of parallel Ansible worker processes.
+
+**What is throttle?**
+
+A limit on concurrent execution of a particular task or block.
+
+**What is the difference between linear and free strategies?**
+
+Linear synchronizes task progression within a batch, while free allows hosts to progress independently.
+
+**What is delegate_to?**
+
+A keyword that executes a task on another host.
+
+**What is run_once?**
+
+A keyword that executes a task once for the current batch.
+
+**What is async?**
+
+A mechanism for running long operations asynchronously.
+
+**What is dynamic inventory?**
+
+An inventory that discovers hosts from external systems automatically.
+
+**What is the purpose of tags?**
+
+Tags allow selective task execution.
+
+**What is the difference between import and include?**
+
+Imports are processed statically, while includes are processed dynamically during execution.
+
+### Error Handling
+
+**What is failed_when?**
+
+A condition that defines whether a task should report failure.
+
+**What is changed_when?**
+
+A condition that defines whether a task should report a change.
+
+**What is ignore_errors?**
+
+A directive allowing execution to continue after supported task failures.
+
+**What is a block?**
+
+A group of related tasks sharing execution directives.
+
+**What is rescue?**
+
+A section that executes after an ordinary task failure inside a block.
+
+**What is always?**
+
+A section intended to execute regardless of normal block success or failure.
+
+**Does Ansible automatically roll back failed deployments?**
+
+No, rollback and recovery logic must be explicitly implemented.
+
+**What is the difference between failed and unreachable?**
+
+Failed indicates an unsuccessful task, while unreachable indicates a communication or connection failure.
+
+**What is an assertion?**
+
+A validation that stops execution when required conditions are not satisfied.
+
+### Security
+
+**What is Ansible Vault?**
+
+A feature that encrypts sensitive Ansible data at rest.
+
+**Does Ansible Vault protect secrets in execution logs?**
+
+Not automatically; sensitive output must also be protected.
+
+**What is no_log?**
+
+A directive that suppresses normal task output containing sensitive information.
+
+**What is become?**
+
+A directive enabling privilege escalation.
+
+**How do you manage production secrets?**
+
+Use Vault or an external secrets manager with scoped access and protected execution output.
+
+**Why should SSH host key checking remain enabled?**
+
+It helps verify server identity and prevent connecting to an impersonated host.
+
+### Production Automation
+
+**How do you safely update 100 production servers?**
+
+Validate health, use canary execution, apply controlled batches, and stop when health checks fail.
+
+**How do you prevent unnecessary service restarts?**
+
+Use idempotent configuration modules and handlers.
+
+**How do you test a playbook before production?**
+
+Use linting, syntax checks, check mode, functional tests, staging execution, and canary deployment.
+
+**What is check mode?**
+
+A simulation of supported task changes without applying them.
+
+**Does check mode guarantee successful production execution?**
+
+No, module support and runtime conditions may limit its accuracy.
+
+**How do you reduce Ansible execution time?**
+
+Optimize fact gathering, concurrency, SSH connections, inventory scope, and module usage.
+
+**How do you recover from a partial playbook failure?**
+
+Identify applied changes, correct the failure, and execute validated recovery or idempotent remediation.
+
+### Ecosystem
+
+**What is the difference between Terraform and Ansible?**
+
+Terraform primarily manages infrastructure resources, while Ansible primarily manages system configuration and operational automation.
+
+**What is AWX?**
+
+An open-source platform for centralized Ansible execution and management.
+
+**What is Ansible Automation Platform?**
+
+Red Hat's enterprise automation platform.
+
+**What is an execution environment?**
+
+A containerized runtime containing Ansible and its required dependencies.
+
+**What is Molecule?**
+
+A framework for testing Ansible automation.
+
+**What is Ansible Lint?**
+
+A tool that detects automation quality and best-practice issues.
+
+**What is Event-Driven Ansible?**
+
+An approach that triggers automation based on external events and rulebooks.
+
+**How does Ansible reduce operational toil?**
+
+By automating repetitive, manual, and predictable operational tasks.
+
+---
+
+## 84. Essential Command Cheat Sheet
+
+### Installation and Configuration
+
+    ansible --version
+    ansible-config dump
+    ansible-config dump --only-changed
+    ansible-doc -l
+    ansible-doc MODULE
+
+### Inventory
+
+    ansible-inventory --list
+    ansible-inventory --graph
+    ansible-inventory --host HOST
+    ansible all --list-hosts
+
+### Connectivity
+
+    ansible all -m ansible.builtin.ping
+    ansible HOST -m ansible.builtin.ping -vvv
+    ansible all -m ansible.builtin.setup
+
+### Playbooks
+
+    ansible-playbook site.yml
+    ansible-playbook site.yml --syntax-check
+    ansible-playbook site.yml --check
+    ansible-playbook site.yml --check --diff
+    ansible-playbook site.yml --list-hosts
+    ansible-playbook site.yml --list-tasks
+    ansible-playbook site.yml --list-tags
+
+### Targeting
+
+    ansible-playbook site.yml --limit web01
+    ansible-playbook site.yml --tags install
+    ansible-playbook site.yml --skip-tags install
+    ansible-playbook site.yml --start-at-task "Install nginx"
+
+### Privilege Escalation
+
+    ansible-playbook site.yml -b
+    ansible-playbook site.yml -K
+
+### Variables
+
+    ansible-playbook site.yml -e "environment=staging"
+    ansible-playbook site.yml -e @variables.yml
+
+### Debugging
+
+    ansible-playbook site.yml -v
+    ansible-playbook site.yml -vvv
+    ansible-playbook site.yml --step
+
+### Performance
+
+    ansible-playbook site.yml --forks 20
+
+### Vault
+
+    ansible-vault create secrets.yml
+    ansible-vault edit secrets.yml
+    ansible-vault encrypt secrets.yml
+    ansible-vault view secrets.yml
+    ansible-vault rekey secrets.yml
+    ansible-playbook site.yml --ask-vault-pass
+
+### Roles and Collections
+
+    ansible-galaxy role init myrole
+    ansible-galaxy role list
+    ansible-galaxy collection list
+    ansible-galaxy collection install -r requirements.yml
+
+### Testing
+
+    ansible-lint
+    molecule converge
+    molecule idempotence
+    molecule verify
+    molecule test
+
+---
+
+## 85. Recommended Hands-On Labs
+
+### Lab 1 - Ansible Fundamentals
+
+- [ ] Install Ansible.
+- [ ] Configure ansible.cfg.
+- [ ] Create an inventory.
+- [ ] Configure SSH authentication.
+- [ ] Test connectivity.
+- [ ] Execute ad-hoc commands.
+
+### Lab 2 - Playbooks and Idempotency
+
+- [ ] Install nginx.
+- [ ] Configure the service.
+- [ ] Create directories.
+- [ ] Copy configuration files.
+- [ ] Execute the playbook twice.
+- [ ] Verify that unnecessary changes are not reported.
+
+### Lab 3 - Variables and Facts
+
+- [ ] Create group_vars.
+- [ ] Create host_vars.
+- [ ] Collect operating system facts.
+- [ ] Use registered variables.
+- [ ] Practice variable precedence.
+- [ ] Configure different operating systems using conditions.
+
+### Lab 4 - Templates and Handlers
+
+- [ ] Create a Jinja2 template.
+- [ ] Configure dynamic application ports.
+- [ ] Validate configuration before installation.
+- [ ] Notify a service handler.
+- [ ] Verify that the service only reloads when required.
+
+### Lab 5 - Roles and Collections
+
+- [ ] Create an nginx role.
+- [ ] Create a common Linux baseline role.
+- [ ] Define role defaults.
+- [ ] Install external collections.
+- [ ] Create requirements.yml.
+- [ ] Reuse roles across environments.
+
+### Lab 6 - Error Handling
+
+- [ ] Generate a controlled task failure.
+- [ ] Implement block and rescue.
+- [ ] Use failed_when.
+- [ ] Use changed_when.
+- [ ] Implement assertions.
+- [ ] Add application health checks.
+
+### Lab 7 - Production Rolling Updates
+
+- [ ] Configure three test servers.
+- [ ] Use serial: 1.
+- [ ] Simulate a load-balanced application.
+- [ ] Update one server at a time.
+- [ ] Validate service health.
+- [ ] Simulate a failed update.
+- [ ] Stop execution safely.
+
+### Lab 8 - Security
+
+- [ ] Create encrypted Vault variables.
+- [ ] Use no_log.
+- [ ] Configure least-privilege SSH access.
+- [ ] Manage users and groups.
+- [ ] Apply approved file permissions.
+- [ ] Validate secret handling.
+
+### Lab 9 - Incident Automation
+
+- [ ] Collect disk usage.
+- [ ] Collect memory usage.
+- [ ] Collect service status.
+- [ ] Collect application logs.
+- [ ] Detect an inactive test service.
+- [ ] Execute controlled recovery.
+- [ ] Validate application health.
+
+### Lab 10 - Terraform Integration
+
+- [ ] Provision test virtual machines.
+- [ ] Configure dynamic or generated inventory.
+- [ ] Apply Linux baseline configuration.
+- [ ] Deploy an application.
+- [ ] Validate connectivity and health.
+
+### Lab 11 - Kubernetes Automation
+
+- [ ] Configure Kubernetes credentials.
+- [ ] Install kubernetes.core.
+- [ ] Create a namespace.
+- [ ] Deploy an application.
+- [ ] Retrieve Pod information.
+- [ ] Validate application readiness.
+
+### Lab 12 - Testing and CI/CD
+
+- [ ] Create a Git repository.
+- [ ] Configure Ansible Lint.
+- [ ] Create a Molecule scenario.
+- [ ] Test role functionality.
+- [ ] Test idempotency.
+- [ ] Create a CI pipeline.
+- [ ] Require validation before merging.
+
+### Lab 13 - Centralized Automation
+
+- [ ] Deploy AWX in a test environment.
+- [ ] Create an inventory.
+- [ ] Configure credentials.
+- [ ] Import a Git project.
+- [ ] Create a job template.
+- [ ] Execute a playbook.
+- [ ] Review execution history.
+- [ ] Configure RBAC.
+
+### Lab 14 - Event-Driven Automation
+
+- [ ] Configure a test event source.
+- [ ] Create an Ansible rulebook.
+- [ ] Generate a simulated service alert.
+- [ ] Execute diagnostic automation.
+- [ ] Implement controlled remediation.
+- [ ] Validate recovery.
+- [ ] Prevent repeated remediation loops.
+
+Perform destructive operations only in isolated test environments.
+
+---
+
+## 86. Senior SRE Ansible Skills Checklist
+
+### Fundamentals
+
+- [ ] Understand Ansible architecture.
+- [ ] Manage static and dynamic inventories.
+- [ ] Configure SSH and privilege escalation.
+- [ ] Write valid YAML playbooks.
+- [ ] Understand idempotency.
+- [ ] Use essential modules.
+
+### Intermediate
+
+- [ ] Manage variables and facts.
+- [ ] Understand variable precedence.
+- [ ] Use Jinja2 templates.
+- [ ] Use conditions and loops.
+- [ ] Implement handlers.
+- [ ] Create reusable roles.
+- [ ] Manage collections.
+
+### Advanced
+
+- [ ] Implement structured error handling.
+- [ ] Use assertions and preconditions.
+- [ ] Configure retries and health checks.
+- [ ] Manage asynchronous tasks.
+- [ ] Understand delegation and run_once.
+- [ ] Optimize execution performance.
+- [ ] Implement rolling updates.
+
+### Production
+
+- [ ] Reduce operational blast radius.
+- [ ] Manage secrets securely.
+- [ ] Implement safe patching.
+- [ ] Design recovery automation.
+- [ ] Troubleshoot failed executions.
+- [ ] Integrate with CI/CD.
+- [ ] Test automation with Molecule.
+- [ ] Integrate with Terraform.
+- [ ] Automate Kubernetes operations.
+- [ ] Understand AWX and execution environments.
+- [ ] Design event-driven remediation.
+
+---
+
+## 87. Recommended Documentation
+
+- Ansible Documentation:
+  https://docs.ansible.com/
+
+- Ansible Community Documentation:
+  https://docs.ansible.com/ansible/latest/
+
+- Ansible Galaxy:
+  https://galaxy.ansible.com/
+
+- Ansible Lint:
+  https://ansible.readthedocs.io/projects/lint/
+
+- Molecule:
+  https://ansible.readthedocs.io/projects/molecule/
+
+- Ansible Builder:
+  https://ansible.readthedocs.io/projects/builder/
+
+- Ansible Runner:
+  https://ansible.readthedocs.io/projects/runner/
+
+- AWX:
+  https://github.com/ansible/awx
+
+- Jinja2:
+  https://jinja.palletsprojects.com/
+
+- Terraform:
+  https://developer.hashicorp.com/terraform
+
+---
+
+## 88. Final Principles
+
+A Senior SRE uses Ansible to make operational changes safe, predictable, repeatable, and auditable.
+
+Always follow these principles:
+
+- Automate repetitive operational tasks.
+- Prefer dedicated modules over shell commands.
+- Design idempotent playbooks.
+- Validate before modifying production.
+- Keep automation under version control.
+- Separate environments.
+- Protect credentials and secrets.
+- Use least privilege.
+- Limit the blast radius.
+- Implement canary execution.
+- Use controlled rolling updates.
+- Validate application health.
+- Handle failures explicitly.
+- Design recovery procedures.
+- Test automation continuously.
+- Maintain execution audit logs.
+
+The goal of automation is not simply to execute tasks faster.
+
+The goal is to improve reliability while reducing operational risk and human effort.
