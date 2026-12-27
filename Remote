@@ -1,201 +1,2147 @@
-🌍 SRE Remote Job Search Playbook (LATAM → Global)
 
-El trabajo remoto en tecnología es una realidad creciente: más del 60% de los profesionales buscan roles 100% remotos.
+# SRE & DevOps Remote Job Search Playbook
 
-Para un SRE/DevOps Senior en LATAM, la estrategia más efectiva combina:
+## LATAM to Global — International Career Strategy
 
-Portales globales
-Plataformas LATAM
-Empresas remote-first
-Networking en comunidades técnicas
-🎯 Estrategia General
-Enfoque multi-canal:
-🌐 Portales globales → mayor volumen y salarios altos
-🌎 Portales LATAM → menor competencia inicial
-🏢 Empresas remote-first → contratación directa
-🤝 Networking → acceso a oportunidades ocultas
-1. 🌐 Plataformas de empleo remoto
-🔹 Principales portales globales
-We Work Remotely
-→ Uno de los más grandes, empresas globales (Cloud, DevOps)
-RemoteOK
-→ Filtros por stack (AWS, Kubernetes, Terraform) + salarios visibles
-Wellfound (AngelList)
-→ Startups + equity + contacto directo con founders
-FlexJobs
-→ Plataforma paga con ofertas verificadas (sin estafas)
-LinkedIn
-→ Filtros: Remote + SRE/DevOps
-→ Clave para networking con reclutadores
-⚙️ Cómo usar estos portales (workflow)
-Crear perfil
-Filtrar:
-“Remote / Anywhere”
-“DevOps / SRE”
-Aplicar directamente
-Guardar cada oferta
-Trackear en Kanban (Trello / Airtable)
-📊 Comparativa de portales
-Portal	Ventajas	Desventajas
-WeWorkRemotely	Alto volumen, roles senior	Mucha competencia
-RemoteOK	Salarios visibles, tech-focused	Muchos freelance
-Wellfound	Startups + equity	Perfil exigente
-FlexJobs	Sin estafas	Pago
-LinkedIn	Networking + visibilidad	Alta competencia
-JustRemote / NoDesk	Curados	Menos SRE
-2. 🌎 Portales específicos LATAM
-Get on Board (GOB)
-→ Ofertas tech LATAM, muchas en USD
-Torre.ai
-→ Matching con IA, alta adopción en LATAM
-Workana / Freelancer / Fiverr
-→ Freelance DevOps (infra, automatización)
-WeRemoto / RemotoJob
-→ Ofertas en español (menos competencia, menor salario)
-🔁 Flujo típico
+A practical guide for Site Reliability Engineers, DevOps Engineers, and Platform Engineers seeking international remote opportunities while maintaining geographic flexibility.
 
-Registro → Perfil completo → Buscar “SRE/DevOps” → Aplicar
+---
 
-👉 En freelance:
+## 1. Career Objectives
 
-Enviar propuestas personalizadas
-Competir por precio + reputación
-3. 🏢 Empresas remote-first (Top targets)
+- Secure an international Senior SRE or DevOps position.
+- Work remotely from Costa Rica.
+- Access international compensation.
+- Work for engineering-driven organizations.
+- Maintain the flexibility to relocate internationally.
+- Develop a competitive professional portfolio.
+- Build long-term career opportunities in Europe and North America.
 
-Empresas globales que contratan SRE remotos:
+---
 
-GitLab → 100% remoto
-Zapier → remoto en 70+ países
-Automattic → WordPress ecosystem
-Atlassian → “Team Anywhere”
-Datadog → observabilidad
-Cloudflare → infraestructura global
-HashiCorp → IaC / cloud tooling
-Elastic → search + observability
-Grafana Labs → monitoring stack
-PagerDuty → incident response
-🎯 Cómo aplicar correctamente
-Aplicar SIEMPRE en sitio oficial (careers)
-Usar filtros:
-“Remote”
-“Worldwide”
-Validar:
-Restricciones por país
-Tipo de contrato
-4. 🧠 Comunidades (ventaja competitiva)
+## 2. Understanding Remote Work Categories
 
-👉 Aquí aparecen oportunidades antes que en portales
+Not all remote positions allow employees to work from anywhere.
 
-🔴 Reddit
-r/RemoteJobs
-r/remotework
-r/sre
-r/devopsjobs
-r/teletrabajo
-r/lacamiseta
-💬 Slack / Discord
-SRE Slack Community
-DevOps Chat (~19K miembros)
-HangOps
-Kubernetes groups
-🌐 Otros
-Hacker News → “Who is hiring?”
-LinkedIn posts de reclutadores
-Meetups / webinars
-5. 🧾 Perfil y plantillas optimizadas
-🔹 LinkedIn Headline
-Site Reliability Engineer | Kubernetes | Terraform | AWS | Open to Remote
-🔹 Mensaje LinkedIn
-Hola [Nombre], soy SRE con experiencia en Kubernetes y AWS.
-Estoy explorando oportunidades remotas y me interesa [Empresa].
+| Remote Category | Meaning |
+|---|---|
+| Worldwide | Candidates may work from multiple countries, subject to company restrictions. |
+| Work From Anywhere | Geographic flexibility, subject to legal, tax, and company policies. |
+| Remote LATAM | Candidates must reside in eligible Latin American countries. |
+| Remote US | Candidates generally must reside in the United States. |
+| Remote Canada | Candidates generally must reside in Canada. |
+| Remote EMEA | Candidates must reside in eligible European, Middle Eastern, or African countries. |
+| Remote EU | Candidates must reside in eligible European Union countries. |
+| Remote First | Remote work is the company's primary operating model. |
+| Distributed Company | Employees work across multiple geographic locations. |
+| Hybrid | Employees must periodically attend an office. |
+| Digital Nomad Friendly | The company allows some degree of international mobility. |
+| Async First | Communication does not require employees to be online simultaneously. |
 
-¿Podríamos conectar? Gracias.
-🔹 Email de aplicación
+### Important
 
-Subject:
+Remote does not automatically mean worldwide.
 
-SRE Remote – [Tu Nombre] – [Empresa]
-Contenido:
-2–3 líneas de experiencia relevante
-Por qué encajas
-CV adjunto
-🔹 CV / Portfolio Checklist
-GitHub con:
-Terraform
-Kubernetes
-CI/CD pipelines
-Observability (Prometheus/Grafana)
-Skills clave:
-Cloud (AWS/GCP)
-Containers
-IaC
-Monitoring
-Security
-Scalability
+Remote-first does not automatically mean unrestricted international relocation.
 
-👉 Proyectos reales = diferenciador clave
+Always verify country eligibility before investing time in the interview process.
 
-6. 📅 Rutina semanal (alta performance)
-Día	Actividad
-Lunes	RemoteOK + WWR
-Martes	Wellfound + GOB
-Miércoles	Networking (LinkedIn / Slack)
-Jueves	Comunidades + freelance
-Viernes	Seguimiento + tracking
-📊 Métricas clave
-10–20 aplicaciones / semana
-% entrevistas
-% respuestas
-Fuente más efectiva
+---
 
-👉 Trackear en:
+## 3. Remote Employment Models
 
-Trello
-Airtable
-Notion
-7. 🚨 Estafas (CRÍTICO)
-Señales claras
-❌ Pedir dinero
-❌ Ofertas demasiado buenas
-❌ Contacto por WhatsApp/Telegram sin contexto
-❌ Empresa sin presencia online
-❌ Pagos por cheque
-🔍 Cómo validar
-Buscar en:
-LinkedIn
-Glassdoor
-Google
-Verificar:
-Dominio de email
-Dirección real
+### Direct Employment
 
-👉 Regla de oro:
+The company hires the employee through a legal entity in the employee's country.
 
-“Si tú tienes que pagar algo → es scam”
+### Independent Contractor
 
-8. 🔄 Flujo completo
+The professional provides services to the company under a commercial agreement.
 
- A[Optimizar CV/LinkedIn/GitHub] --> 
-    B --> [Buscar ofertas]
-    C --> [Aplicar]
-    D --> [Networking]
-    E --> [Preparar entrevistas]
-    F --> [Entrevistas]
-    G --> [Oferta / Negociación]
+### Employer of Record (EOR)
 
+A third-party organization legally employs the worker on behalf of an international company.
 
+### Professional Employer Organization (PEO)
 
+A third-party organization provides employment administration and HR services through a co-employment arrangement.
 
-🧠 Evaluación final (modo senior)
-🔥 Lo que hiciste MUY bien:
+### Common EOR Platforms
 
-✔ Cobertura completa
-✔ Estrategia correcta
-✔ Enfoque LATAM → Global
-✔ Incluye networking (clave senior)
+- Deel.
+- Remote.
+- Oyster.
+- Papaya Global.
+- Multiplier.
 
-🔧 Lo que mejoré:
-Organización tipo playbook real
-Mejor lectura rápida (importante en GitHub)
-Eliminé redundancia visual
-Más enfoque estratégico
+### Comparison
+
+| Model | Advantages | Considerations |
+|---|---|---|
+| Direct Employee | Employment protections and benefits | Geographic restrictions |
+| Contractor | Potential flexibility and higher gross compensation | Taxes, insurance, benefits, and contract risk |
+| EOR Employee | International employment with local payroll | Employer must support the country |
+
+### Questions to Ask
+
+- Can you legally hire someone based in Costa Rica?
+- Do you hire international contractors?
+- Do you use an Employer of Record?
+- Can employees relocate internationally?
+- Would relocation affect compensation?
+- Are there mandatory working hours?
+
+---
+
+## 4. Target Job Titles
+
+Do not limit the search to a single job title.
+
+### Primary Targets
+
+- Senior Site Reliability Engineer.
+- Site Reliability Engineer.
+- Senior DevOps Engineer.
+- Senior Platform Engineer.
+- Senior Infrastructure Engineer.
+- Cloud Infrastructure Engineer.
+- Senior Cloud Engineer.
+- Production Engineer.
+- Cloud Reliability Engineer.
+- Infrastructure Reliability Engineer.
+
+### Secondary Targets
+
+- Kubernetes Engineer.
+- Infrastructure Automation Engineer.
+- DevSecOps Engineer.
+- Observability Engineer.
+- Cloud Operations Engineer.
+- Distributed Systems Engineer.
+- Systems Engineer.
+- Infrastructure Software Engineer.
+- Database Reliability Engineer (DBRE).
+- Storage Reliability Engineer.
+- Cloud Native Engineer.
+
+### Emerging Opportunities
+
+- AI Infrastructure Engineer.
+- AI Platform Engineer.
+- MLOps Engineer.
+- LLMOps Engineer.
+- Infrastructure Automation Engineer.
+- AI Automation Engineer.
+
+Evaluate emerging roles according to your actual technical experience and qualifications.
+
+---
+
+## 5. Job Search Strategy
+
+Use multiple independent channels.
+
+    Global Job Boards
+           |
+    LATAM Job Boards
+           |
+    Company Career Pages
+           |
+    Recruiter Outreach
+           |
+    Technical Communities
+           |
+    Employee Referrals
+           |
+    International Opportunities
+
+### Recommended Effort Distribution
+
+| Channel | Effort |
+|---|---:|
+| Direct company applications | 35% |
+| LinkedIn | 25% |
+| Global remote job boards | 20% |
+| Networking and referrals | 15% |
+| LATAM platforms | 5% |
+
+Adjust the distribution according to actual interview conversion rates.
+
+---
+
+## 6. Global Remote Job Boards
+
+### LinkedIn Jobs
+
+https://www.linkedin.com/jobs/
+
+Best for:
+
+- International companies.
+- Senior engineering positions.
+- Recruiter visibility.
+- Employee referrals.
+- Professional networking.
+
+### We Work Remotely
+
+https://weworkremotely.com/
+
+Best for:
+
+- Remote-first companies.
+- International engineering positions.
+- Distributed teams.
+
+### Remote OK
+
+https://remoteok.com/
+
+Best for:
+
+- Technology positions.
+- Remote engineering opportunities.
+- Geographic and technical filters.
+
+### Wellfound
+
+https://wellfound.com/jobs
+
+Best for:
+
+- Technology startups.
+- Direct founder interaction.
+- Equity-based compensation opportunities.
+
+### Himalayas
+
+https://himalayas.app/jobs
+
+Best for:
+
+- Remote companies.
+- Geographic eligibility filters.
+- Time zone information.
+
+### Remotive
+
+https://remotive.com/
+
+Best for:
+
+- Remote technology positions.
+- Distributed organizations.
+
+### Working Nomads
+
+https://www.workingnomads.com/jobs
+
+Best for:
+
+- International remote opportunities.
+- Technology job discovery.
+
+### FlexJobs
+
+https://www.flexjobs.com/
+
+Best for:
+
+- Screened remote and flexible job listings.
+
+Note: A paid subscription may be required.
+
+### JustRemote
+
+https://justremote.co/
+
+Best for:
+
+- Remote job discovery.
+
+### NoDesk
+
+https://nodesk.co/remote-jobs/
+
+Best for:
+
+- Remote-first organizations.
+- Distributed engineering teams.
+
+### Jobgether
+
+https://jobgether.com/
+
+Best for:
+
+- Remote job discovery.
+- Location-based eligibility searches.
+
+### Remote.com Jobs
+
+https://remote.com/jobs
+
+Best for:
+
+- International remote opportunities.
+
+---
+
+## 7. LATAM Job Platforms
+
+### Get on Board
+
+https://www.getonbrd.com/
+
+Technology positions across Latin America and international companies.
+
+### Torre
+
+https://torre.ai/
+
+Technology job discovery and candidate matching.
+
+### Revelo
+
+https://www.revelo.com/
+
+International technology talent and recruitment platform.
+
+### Turing
+
+https://www.turing.com/
+
+International technical talent opportunities.
+
+### Arc
+
+https://arc.dev/
+
+Remote technology jobs and international talent matching.
+
+### Terminal
+
+https://www.terminal.io/
+
+International engineering talent and distributed teams.
+
+### BairesDev
+
+https://www.bairesdev.com/careers/
+
+International software engineering and technology services opportunities.
+
+### Near
+
+https://www.hirewithnear.com/
+
+Recruitment platform connecting Latin American professionals with international companies.
+
+### Important
+
+LATAM hiring does not necessarily provide worldwide mobility.
+
+Confirm whether the contract permits relocation outside Latin America.
+
+---
+
+## 8. Freelance Platforms
+
+Freelance work can provide additional income, experience, and international professional relationships.
+
+### Platforms
+
+- Toptal: https://www.toptal.com/
+- Upwork: https://www.upwork.com/
+- Contra: https://contra.com/
+- Workana: https://www.workana.com/
+- Freelancer: https://www.freelancer.com/
+- Fiverr: https://www.fiverr.com/
+
+### Potential Services
+
+- Kubernetes troubleshooting.
+- Cloud infrastructure automation.
+- Terraform infrastructure provisioning.
+- Ansible configuration management.
+- CI/CD implementation.
+- Docker containerization.
+- Infrastructure monitoring.
+- Prometheus and Grafana implementation.
+- Linux administration.
+- Cloud cost optimization.
+- Infrastructure security hardening.
+
+Freelancing is a secondary strategy when the primary objective is stable senior-level employment.
+
+---
+
+## 9. Target Companies
+
+The following companies are relevant to SRE, DevOps, cloud infrastructure, distributed systems, and platform engineering.
+
+They are research targets, not a verified list of companies currently hiring worldwide.
+
+Always verify current openings and country eligibility.
+
+### Priority A — Distributed and Remote-Oriented Companies
+
+| Company | Careers |
+|---|---|
+| GitLab | https://about.gitlab.com/jobs/ |
+| Canonical | https://canonical.com/careers |
+| Grafana Labs | https://grafana.com/about/careers/ |
+| Automattic | https://automattic.com/work-with-us/ |
+| Elastic | https://www.elastic.co/careers |
+| Zapier | https://zapier.com/jobs |
+| Wikimedia Foundation | https://wikimediafoundation.org/about/jobs/ |
+| Remote | https://remote.com/careers |
+| Deel | https://www.deel.com/careers/ |
+| Doist | https://doist.com/careers |
+| Supabase | https://supabase.com/careers |
+| Sourcegraph | https://sourcegraph.com/careers |
+| Sentry | https://sentry.io/careers/ |
+| Docker | https://www.docker.com/career-openings/ |
+| Chainguard | https://www.chainguard.dev/careers |
+
+### Priority B — Infrastructure and Cloud Companies
+
+| Company | Careers |
+|---|---|
+| Cloudflare | https://www.cloudflare.com/careers/ |
+| Datadog | https://careers.datadoghq.com/ |
+| HashiCorp | https://www.hashicorp.com/careers |
+| Red Hat | https://www.redhat.com/en/jobs |
+| DigitalOcean | https://www.digitalocean.com/careers |
+| Akamai | https://www.akamai.com/careers |
+| Fastly | https://www.fastly.com/about/careers |
+| Kong | https://konghq.com/careers |
+| Confluent | https://careers.confluent.io/ |
+| Cockroach Labs | https://www.cockroachlabs.com/careers/ |
+| MongoDB | https://www.mongodb.com/company/careers |
+| Redis | https://redis.io/careers/ |
+| ClickHouse | https://clickhouse.com/company/careers |
+| Timescale / TigerData | https://www.tigerdata.com/careers |
+| Percona | https://www.percona.com/about-percona/careers |
+| EDB | https://www.enterprisedb.com/careers |
+| MariaDB | https://mariadb.com/about-us/careers/ |
+| Aiven | https://aiven.io/careers |
+
+### Priority C — International Technology Companies
+
+| Company | Careers |
+|---|---|
+| Atlassian | https://www.atlassian.com/company/careers |
+| Spotify | https://www.lifeatspotify.com/ |
+| Netflix | https://jobs.netflix.com/ |
+| Uber | https://www.uber.com/us/en/careers/ |
+| Stripe | https://stripe.com/jobs |
+| Shopify | https://www.shopify.com/careers |
+| Coinbase | https://www.coinbase.com/careers |
+| Kraken | https://www.kraken.com/careers |
+| Twilio | https://www.twilio.com/company/jobs |
+| PagerDuty | https://www.pagerduty.com/careers/ |
+| New Relic | https://newrelic.com/about/careers |
+| Snowflake | https://careers.snowflake.com/ |
+| Databricks | https://www.databricks.com/company/careers |
+| GitHub | https://www.github.careers/ |
+| Microsoft | https://careers.microsoft.com/ |
+| Amazon | https://www.amazon.jobs/ |
+| Google | https://www.google.com/about/careers/ |
+| NVIDIA | https://www.nvidia.com/en-us/about-nvidia/careers/ |
+
+### Important
+
+Some companies offer remote positions only within specific countries or regions.
+
+A company appearing in this list does not guarantee worldwide employment eligibility.
+
+---
+
+## 10. Company Qualification Checklist
+
+Before applying, verify:
+
+- [ ] The company has an official careers page.
+- [ ] The position is currently available.
+- [ ] The role is fully remote.
+- [ ] Costa Rica is an eligible hiring location.
+- [ ] The company accepts international contractors or EOR employment if required.
+- [ ] Working hours are compatible.
+- [ ] Compensation meets expectations.
+- [ ] The technical requirements match my experience.
+- [ ] International relocation is possible or negotiable.
+- [ ] The company has a legitimate business presence.
+- [ ] The on-call requirements are reasonable.
+
+---
+
+## 11. Search Keywords
+
+### Job Titles
+
+    Senior Site Reliability Engineer
+    Senior SRE
+    Senior DevOps Engineer
+    Senior Platform Engineer
+    Infrastructure Engineer
+    Production Engineer
+    Cloud Reliability Engineer
+    Database Reliability Engineer
+    Kubernetes Engineer
+
+### Geographic Keywords
+
+    Remote Worldwide
+    Remote Anywhere
+    Work From Anywhere
+    Global Remote
+    International Remote
+    Remote LATAM
+    Remote Americas
+    Remote Costa Rica
+    Distributed Team
+    International Contractor
+    EOR Employment
+
+### Technical Keywords
+
+    Kubernetes
+    AWS
+    Linux
+    Terraform
+    Ansible
+    Docker
+    Python
+    Bash
+    Prometheus
+    Grafana
+    Observability
+    Distributed Systems
+    Infrastructure Automation
+    CI/CD
+    Incident Response
+    Database Reliability
+
+---
+
+## 12. Boolean Search Queries
+
+### LinkedIn — General Search
+
+    ("Site Reliability Engineer" OR "DevOps Engineer"
+    OR "Platform Engineer") AND remote
+
+### Senior Positions
+
+    ("Senior SRE" OR "Senior Site Reliability Engineer"
+    OR "Senior Platform Engineer") AND remote
+
+### Worldwide Positions
+
+    ("SRE" OR "DevOps" OR "Platform Engineer")
+    AND ("Worldwide" OR "Anywhere" OR "Global Remote")
+
+### LATAM Positions
+
+    ("SRE" OR "DevOps" OR "Infrastructure Engineer")
+    AND ("LATAM" OR "Latin America" OR "Costa Rica")
+
+### Kubernetes Positions
+
+    ("SRE" OR "Platform Engineer")
+    AND Kubernetes AND Terraform
+
+### Database Reliability Positions
+
+    ("Database Reliability Engineer" OR "Database SRE"
+    OR "Infrastructure Engineer") AND remote
+
+### International Contractor Positions
+
+    ("SRE" OR "DevOps" OR "Platform Engineer")
+    AND ("Contractor" OR "International Contractor")
+
+Search syntax and supported operators vary by platform.
+
+---
+
+## 13. Google Job Search
+
+Search directly across company recruitment platforms.
+
+### Greenhouse
+
+    site:boards.greenhouse.io "Site Reliability Engineer" "remote"
+
+    site:job-boards.greenhouse.io "Platform Engineer" "remote"
+
+### Lever
+
+    site:jobs.lever.co "Site Reliability Engineer" "remote"
+
+### Ashby
+
+    site:jobs.ashbyhq.com "DevOps" "remote"
+
+### Workday
+
+    site:myworkdayjobs.com "Site Reliability Engineer" "remote"
+
+### Workable
+
+    site:apply.workable.com "Platform Engineer" "remote"
+
+### Worldwide Opportunities
+
+    "Senior Site Reliability Engineer" "remote worldwide"
+
+    "Senior DevOps Engineer" "work from anywhere"
+
+    "Platform Engineer" "global remote"
+
+### Costa Rica Opportunities
+
+    "Site Reliability Engineer" "Costa Rica" "remote"
+
+    "DevOps Engineer" "Latin America" "remote"
+
+Search engine results may contain expired positions.
+
+Always confirm availability on the official company careers page.
+
+---
+
+## 14. LinkedIn Job Alerts
+
+Create separate alerts for:
+
+- Senior Site Reliability Engineer.
+- Senior DevOps Engineer.
+- Senior Platform Engineer.
+- Infrastructure Engineer.
+- Database Reliability Engineer.
+- Kubernetes Engineer.
+- Production Engineer.
+- Cloud Reliability Engineer.
+
+### Recommended Filters
+
+- Workplace type: Remote.
+- Experience level: Mid-Senior.
+- Date posted: Past 24 hours or past week.
+- Location: Costa Rica, Latin America, and eligible international regions.
+
+Avoid filtering exclusively by job title or experience level.
+
+Some companies classify senior positions inconsistently.
+
+---
+
+## 15. Technical Communities
+
+Communities can provide referrals, industry information, and direct access to engineering teams.
+
+### Reddit
+
+- https://www.reddit.com/r/sre/
+- https://www.reddit.com/r/devops/
+- https://www.reddit.com/r/kubernetes/
+- https://www.reddit.com/r/devopsjobs/
+- https://www.reddit.com/r/RemoteJobs/
+- https://www.reddit.com/r/remotework/
+- https://www.reddit.com/r/digitalnomad/
+- https://www.reddit.com/r/ExperiencedDevs/
+
+### Technical Communities
+
+- Kubernetes Community.
+- CNCF Community.
+- DevOps communities.
+- SRE communities.
+- HangOps.
+- Cloud Native meetups.
+- AWS User Groups.
+- HashiCorp communities.
+- OpenTelemetry communities.
+
+### Useful Websites
+
+- https://community.cncf.io/
+- https://www.cncf.io/
+- https://news.ycombinator.com/
+- https://www.meetup.com/
+
+### Hacker News
+
+Search for the monthly:
+
+    Ask HN: Who is hiring?
+
+Also review:
+
+    Ask HN: Who wants to be hired?
+
+### Networking Strategy
+
+- Participate in technical discussions.
+- Share useful troubleshooting knowledge.
+- Publish engineering projects.
+- Connect with engineers working at target companies.
+- Attend virtual conferences.
+- Contribute to open-source projects.
+- Request referrals when there is a relevant opportunity.
+
+Do not join communities exclusively to request jobs.
+
+Build professional relationships by contributing value.
+
+---
+
+## 16. Professional Positioning
+
+Position yourself as an engineer who improves production reliability, not simply as someone who knows infrastructure tools.
+
+### Core Professional Areas
+
+- Production Kubernetes operations.
+- Distributed systems reliability.
+- Incident response.
+- Root cause analysis.
+- Infrastructure automation.
+- Cloud infrastructure.
+- Linux troubleshooting.
+- Infrastructure as Code.
+- CI/CD.
+- Observability.
+- Security hardening.
+- Disaster recovery.
+- Capacity management.
+- Performance optimization.
+- Production migrations.
+
+### Professional Value
+
+    Reliability + Automation + Cloud Infrastructure
+    + Production Troubleshooting + Engineering Ownership
+
+---
+
+## 17. LinkedIn Optimization
+
+### Recommended Headline
+
+    Site Reliability Engineer | Kubernetes | Linux |
+    Cloud Infrastructure | Terraform | CI/CD |
+    Observability & Automation
+
+### Alternative Headline
+
+    Site Reliability Engineer | Production Kubernetes |
+    Distributed Systems | Infrastructure Automation |
+    Open to Global Remote Opportunities
+
+### About Section
+
+    Site Reliability Engineer with experience operating
+    production cloud infrastructure and Kubernetes-based
+    distributed systems.
+
+    My background includes incident response, infrastructure
+    automation, production migrations, disaster recovery,
+    observability, security hardening, and reliability
+    engineering.
+
+    I am passionate about improving system reliability,
+    reducing operational toil, and building scalable,
+    secure, and automated infrastructure.
+
+    Open to international remote opportunities in Site
+    Reliability Engineering, DevOps, Platform Engineering,
+    and Cloud Infrastructure.
+
+### LinkedIn Checklist
+
+- [ ] Professional profile picture.
+- [ ] Technical headline.
+- [ ] Clear About section.
+- [ ] Relevant professional experience.
+- [ ] Quantifiable engineering achievements.
+- [ ] Technical certifications.
+- [ ] GitHub portfolio link.
+- [ ] Relevant technical skills.
+- [ ] Professional recommendations.
+- [ ] Open to Work preferences.
+- [ ] International remote work preferences.
+
+---
+
+## 18. Resume Optimization
+
+### Recommended Format
+
+- One or two pages.
+- English language.
+- ATS-friendly formatting.
+- Reverse chronological experience.
+- Clear technical skills.
+- Quantifiable achievements.
+- Relevant certifications.
+- GitHub and LinkedIn links.
+
+### Resume Structure
+
+    Name and Contact Information
+
+    Professional Summary
+
+    Technical Skills
+
+    Professional Experience
+
+    Certifications
+
+    Selected Engineering Projects
+
+    Education, if applicable
+
+### Achievement Formula
+
+    Action + Technical Context + Business Impact
+
+### Weak Example
+
+    Responsible for Kubernetes clusters.
+
+### Strong Example
+
+    Operated production Kubernetes infrastructure,
+    supporting service availability, incident response,
+    infrastructure maintenance, and application reliability.
+
+### Strong Quantified Example
+
+    Automated repetitive operational workflows, reducing
+    manual execution time from X minutes to Y minutes.
+
+Use only achievements and metrics that can be verified and explained during interviews.
+
+### Important
+
+Do not invent experience, certifications, job titles, or performance metrics.
+
+---
+
+## 19. ATS — Applicant Tracking System
+
+An ATS is software used by employers to manage applications and recruitment workflows.
+
+### Best Practices
+
+- Use standard section headings.
+- Include relevant job description keywords.
+- Avoid excessive graphics.
+- Avoid complex tables and layouts.
+- Use recognizable technical terminology.
+- Submit the requested file format.
+- Customize the professional summary when appropriate.
+- Prioritize relevant achievements.
+
+### Resume Customization
+
+For each important application:
+
+1. Read the complete job description.
+2. Identify the main technical requirements.
+3. Match relevant professional experience.
+4. Adjust the order of technical skills.
+5. Highlight relevant achievements.
+6. Verify that every claim is accurate.
+
+Do not rewrite the entire resume for every application.
+
+Maintain a strong master resume and create targeted variations.
+
+---
+
+## 20. GitHub Portfolio Strategy
+
+A professional GitHub portfolio demonstrates technical understanding and engineering execution.
+
+### Recommended Repositories
+
+    sre-handbook
+    linux-troubleshooting-labs
+    networking-fundamentals
+    kubernetes-production-lab
+    terraform-aws-infrastructure
+    ansible-infrastructure-automation
+    docker-sre-platform
+    jenkins-ci-cd-pipeline
+    prometheus-grafana-observability
+    python-sre-automation
+    sre-incident-response-labs
+    ai-infrastructure-automation
+
+### Every Project Should Include
+
+- Clear README.
+- Project objectives.
+- Architecture diagram.
+- Technology stack.
+- Installation instructions.
+- Configuration examples.
+- Security considerations.
+- Monitoring strategy.
+- Troubleshooting examples.
+- Failure scenarios.
+- Recovery procedures.
+- Screenshots or demonstration.
+- Lessons learned.
+
+### Recommended Project Structure
+
+    project/
+    ├── README.md
+    ├── architecture/
+    ├── docs/
+    ├── scripts/
+    ├── infrastructure/
+    ├── monitoring/
+    ├── tests/
+    └── .github/workflows/
+
+### Important
+
+Never publish:
+
+- Employer source code.
+- Internal runbooks.
+- Customer information.
+- Production IP addresses.
+- Internal hostnames.
+- Credentials or tokens.
+- Confidential architecture diagrams.
+- Proprietary configuration files.
+
+Use independently created and sanitized laboratory environments.
+
+---
+
+## 21. Certification Strategy
+
+Certifications complement practical experience.
+
+### Kubernetes
+
+- Certified Kubernetes Administrator (CKA).
+- Certified Kubernetes Application Developer (CKAD).
+- Certified Kubernetes Security Specialist (CKS).
+
+### AWS
+
+- AWS Certified Solutions Architect – Associate.
+- AWS Certified Solutions Architect – Professional.
+- AWS Certified DevOps Engineer – Professional.
+
+### Infrastructure Automation
+
+- HashiCorp Certified: Terraform Associate.
+- Relevant Red Hat Ansible certifications.
+
+### Linux
+
+- Red Hat Certified System Administrator (RHCSA).
+- Linux Foundation Certified System Administrator (LFCS).
+
+### Certification Principles
+
+- Prioritize certifications relevant to target positions.
+- Maintain active certification status.
+- Combine certifications with practical projects.
+- Do not list expired certifications as active.
+- Avoid collecting certifications without developing practical skills.
+
+---
+
+## 22. Recruiter Outreach Templates
+
+### Initial LinkedIn Connection
+
+    Hi [Name],
+
+    I'm a Site Reliability Engineer with experience in
+    production Kubernetes, cloud infrastructure,
+    incident response, and infrastructure automation.
+
+    I'm currently exploring international remote SRE
+    and Platform Engineering opportunities and would
+    be happy to connect.
+
+    Best regards,
+    [Name]
+
+### Message About an Open Position
+
+    Hi [Name],
+
+    I came across the [Job Title] position at [Company]
+    and believe my experience in production Kubernetes,
+    cloud infrastructure, and reliability engineering
+    aligns well with the role.
+
+    I'm currently based in Costa Rica and interested
+    in international remote opportunities.
+
+    Does your team consider candidates based in
+    Costa Rica?
+
+    Thank you,
+    [Name]
+
+### Message to an Engineering Manager
+
+    Hi [Name],
+
+    I'm an SRE with experience operating production
+    Kubernetes environments, supporting distributed
+    systems, and automating infrastructure operations.
+
+    I'm interested in the engineering work being done
+    at [Company], particularly [Specific Area].
+
+    I would be interested in learning more about
+    potential opportunities within your team.
+
+    Best regards,
+    [Name]
+
+### Referral Request
+
+    Hi [Name],
+
+    I noticed an opening for [Job Title] at [Company].
+
+    My background in Kubernetes, cloud infrastructure,
+    production operations, and reliability engineering
+    appears to align with the position.
+
+    If you feel my profile is relevant, would you be
+    comfortable referring me?
+
+    I would be happy to share my resume.
+
+    Thank you,
+    [Name]
+
+---
+
+## 23. Job Application Email
+
+### Subject
+
+    Application – Senior Site Reliability Engineer – [Name]
+
+### Email
+
+    Hi [Hiring Manager],
+
+    I am interested in the Senior Site Reliability
+    Engineer position at [Company].
+
+    My background includes production Kubernetes
+    operations, cloud infrastructure, incident response,
+    infrastructure automation, observability, and
+    distributed systems reliability.
+
+    I am currently based in Costa Rica and interested
+    in international remote opportunities.
+
+    I have attached my resume for your consideration.
+
+    Thank you for your time.
+
+    Best regards,
+    [Name]
+
+    LinkedIn: [URL]
+    GitHub: [URL]
+
+---
+
+## 24. Application Follow-Up
+
+Follow up approximately five to seven business days after an application when an appropriate contact is available.
+
+### Follow-Up Message
+
+    Hi [Name],
+
+    I wanted to follow up on my application for the
+    [Job Title] position at [Company].
+
+    I remain interested in the opportunity and would
+    be happy to provide any additional information
+    regarding my experience.
+
+    Thank you for your consideration.
+
+    Best regards,
+    [Name]
+
+Avoid repeated messages when a recruiter has not responded.
+
+---
+
+## 25. Job Application Qualification Score
+
+Score each opportunity before applying.
+
+| Category | Maximum Points |
+|---|---:|
+| Geographic eligibility | 25 |
+| Technical alignment | 25 |
+| Compensation potential | 15 |
+| International mobility | 15 |
+| Career growth | 10 |
+| Company stability | 5 |
+| Work-life balance | 5 |
+| Total | 100 |
+
+### Priority Levels
+
+- 85–100: High-priority application.
+- 70–84: Strong opportunity.
+- 55–69: Secondary opportunity.
+- Below 55: Low priority.
+
+### Hard Requirements
+
+Do not allow a high total score to override mandatory restrictions.
+
+Examples:
+
+- Costa Rica is explicitly excluded.
+- The position requires regular office attendance.
+- The employer requires work authorization that you do not possess.
+
+Unknown geographic eligibility should be clarified rather than assumed.
+
+---
+
+## 26. Application Tracking System
+
+Maintain a centralized application tracker.
+
+### Recommended Fields
+
+    Company
+    Job Title
+    Job URL
+    Application Date
+    Source
+    Country Eligibility
+    Remote Category
+    Employment Type
+    Salary Range
+    Currency
+    Time Zone
+    Relocation Policy
+    Technical Match
+    Recruiter
+    Recruiter Contact
+    Application Status
+    Interview Stage
+    Follow-Up Date
+    Notes
+    Rejection Reason
+    Final Outcome
+
+### Application Statuses
+
+    Identified
+    Eligibility Check
+    Qualified
+    Applied
+    Recruiter Contacted
+    Screening
+    Technical Interview
+    System Design
+    Behavioral Interview
+    Final Interview
+    Offer
+    Negotiation
+    Accepted
+    Rejected
+    Withdrawn
+    Archived
+
+### Recommended Tools
+
+- Google Sheets.
+- Microsoft Excel.
+- Notion.
+- Trello.
+- Airtable.
+- GitHub Projects.
+
+Never publish private application tracking data in a public GitHub repository.
+
+---
+
+## 27. Weekly Job Search Routine
+
+| Day | Activity |
+|---|---|
+| Monday | LinkedIn and priority company career pages |
+| Tuesday | Global remote job boards |
+| Wednesday | Recruiter outreach and employee referrals |
+| Thursday | Technical interview preparation and new applications |
+| Friday | Follow-ups, company research, and tracking |
+| Saturday | GitHub projects and technical laboratories |
+| Sunday | Review progress and plan the following week |
+
+### Daily Routine
+
+- Review new job alerts.
+- Identify relevant opportunities.
+- Verify geographic eligibility.
+- Submit targeted applications.
+- Contact relevant recruiters.
+- Update the application tracker.
+
+### Weekly Targets
+
+- 10–15 qualified applications.
+- 5–10 professional networking contacts.
+- 2–3 recruiter conversations or outreach attempts.
+- 1–2 mock interview sessions.
+- 1 meaningful GitHub improvement.
+- 1 weekly application performance review.
+
+Adjust targets according to available time and opportunity quality.
+
+---
+
+## 28. Job Search Metrics
+
+Treat the job search as a measurable process.
+
+### Application Response Rate
+
+    Responses / Applications × 100
+
+### Interview Conversion Rate
+
+    Interview Invitations / Applications × 100
+
+### Technical Interview Pass Rate
+
+    Technical Interviews Passed / Completed Technical Interviews × 100
+
+### Offer Conversion Rate
+
+    Offers / Completed Interview Processes × 100
+
+### Additional Metrics
+
+- Applications per week.
+- Qualified opportunities per week.
+- Recruiter responses.
+- Referral conversion rate.
+- Average response time.
+- Most effective application source.
+- Common rejection reasons.
+- Geographic eligibility rejection rate.
+- Technical interview performance.
+
+### Diagnostic Approach
+
+| Problem | Possible Cause |
+|---|---|
+| Few qualified jobs | Geographic or search restrictions |
+| Few recruiter responses | Resume, targeting, or eligibility |
+| Failed recruiter screenings | Communication or role alignment |
+| Failed technical interviews | Technical knowledge or problem-solving gaps |
+| Failed final interviews | Behavioral, ownership, or leadership gaps |
+| Low compensation offers | Company targeting or negotiation |
+
+Use metrics to improve the strategy rather than simply increasing application volume.
+
+---
+
+## 29. Interview Process
+
+A typical senior engineering recruitment process may include:
+
+    Application
+         |
+    Recruiter Screening
+         |
+    Hiring Manager Interview
+         |
+    Technical Interview
+         |
+    Troubleshooting Exercise
+         |
+    System Design Interview
+         |
+    Behavioral Interview
+         |
+    Final Interview
+         |
+    Offer and Negotiation
+
+The exact process varies by company.
+
+---
+
+## 30. Technical Interview Preparation
+
+### SRE Fundamentals
+
+- SLI, SLO, and SLA.
+- Error budgets.
+- Burn rate.
+- Availability and reliability.
+- Incident management.
+- Root cause analysis.
+- Toil reduction.
+- Capacity planning.
+- Disaster recovery.
+
+### Linux
+
+- Processes and threads.
+- CPU scheduling.
+- Memory management.
+- OOM Killer.
+- Filesystems.
+- Disk I/O.
+- File descriptors.
+- systemd.
+- Namespaces.
+- cgroups.
+- Performance troubleshooting.
+
+### Networking
+
+- TCP/IP.
+- DNS.
+- HTTP and HTTPS.
+- TLS.
+- Routing.
+- NAT.
+- Load balancing.
+- Reverse proxies.
+- Firewalls.
+- Network troubleshooting.
+
+### Kubernetes
+
+- Cluster architecture.
+- Pods and workloads.
+- Scheduling.
+- Services and networking.
+- Ingress and Gateway API.
+- Persistent storage.
+- RBAC.
+- NetworkPolicy.
+- Resource management.
+- Autoscaling.
+- Cluster troubleshooting.
+- Production security.
+
+### Cloud
+
+- AWS architecture.
+- IAM.
+- VPC.
+- EC2.
+- EKS.
+- S3.
+- Load balancers.
+- Route 53.
+- CloudWatch.
+- High availability.
+- Disaster recovery.
+
+### Infrastructure Automation
+
+- Terraform.
+- Ansible.
+- Git.
+- Infrastructure as Code.
+- Configuration management.
+- Infrastructure drift.
+- Idempotency.
+
+### Containers and CI/CD
+
+- Docker.
+- Container runtimes.
+- Jenkins.
+- GitHub Actions.
+- GitOps.
+- Argo CD.
+- Deployment strategies.
+- Rollback strategies.
+
+### Observability
+
+- Prometheus.
+- Grafana.
+- Alertmanager.
+- OpenTelemetry.
+- Logs, metrics, and traces.
+- Alert fatigue.
+- Golden signals.
+- RED and USE methods.
+
+### Programming
+
+- Python.
+- Bash.
+- REST APIs.
+- JSON.
+- YAML.
+- Automation scripts.
+- Error handling.
+- Logging.
+- Testing.
+- Basic data structures and algorithms.
+
+---
+
+## 31. System Design Interview Preparation
+
+A Senior SRE should understand how to design reliable production systems.
+
+### Core Topics
+
+- Horizontal and vertical scaling.
+- Stateless and stateful applications.
+- High availability.
+- Fault tolerance.
+- Load balancing.
+- Caching.
+- Database replication.
+- Database sharding.
+- Message queues.
+- Distributed systems.
+- Consistency models.
+- CAP theorem.
+- Rate limiting.
+- Circuit breakers.
+- Retry strategies.
+- Exponential backoff.
+- Disaster recovery.
+- RTO and RPO.
+- Multi-region architectures.
+- Capacity estimation.
+- Security.
+- Observability.
+
+### Practice Scenarios
+
+- Design a highly available web application.
+- Design a multi-region Kubernetes platform.
+- Design a production monitoring platform.
+- Design a CI/CD platform.
+- Design a database backup and recovery system.
+- Design a distributed logging platform.
+- Design a highly available API.
+- Design an infrastructure automation platform.
+- Design a zero-downtime deployment strategy.
+
+### System Design Framework
+
+1. Clarify functional requirements.
+2. Clarify reliability requirements.
+3. Estimate expected traffic and capacity.
+4. Define the high-level architecture.
+5. Identify critical dependencies.
+6. Explain failure scenarios.
+7. Design observability.
+8. Explain security controls.
+9. Discuss trade-offs.
+10. Define recovery procedures.
+
+---
+
+## 32. Troubleshooting Interview Framework
+
+When given a production failure scenario:
+
+1. Identify the symptoms.
+2. Determine customer impact.
+3. Establish the scope and blast radius.
+4. Check recent changes.
+5. Inspect relevant metrics.
+6. Review application and infrastructure logs.
+7. Form a hypothesis.
+8. Test the hypothesis.
+9. Apply controlled mitigation.
+10. Validate recovery.
+11. Identify the root cause.
+12. Prevent recurrence.
+
+### Important
+
+Explain your reasoning before executing commands.
+
+A senior engineer should demonstrate structured investigation, risk awareness, and production ownership.
+
+---
+
+## 33. Behavioral Interview Preparation
+
+Use the STAR framework.
+
+### STAR
+
+- Situation: Describe the context.
+- Task: Explain your responsibility.
+- Action: Describe what you did.
+- Result: Explain the measurable outcome.
+
+### Prepare Real Examples
+
+- A major production incident.
+- A difficult technical problem.
+- A failed deployment.
+- A successful migration.
+- A repetitive task you automated.
+- A customer-impacting outage.
+- A disagreement with another engineer.
+- A difficult maintenance window.
+- A security improvement.
+- A performance improvement.
+- A disaster recovery exercise.
+- A mistake and what you learned.
+- A project you owned.
+- A process you improved.
+- A situation requiring cross-team coordination.
+
+### Senior-Level Signals
+
+- Technical ownership.
+- Independent decision-making.
+- Risk management.
+- Clear communication.
+- Customer awareness.
+- Engineering judgment.
+- Collaboration.
+- Mentoring.
+- Continuous improvement.
+
+Prepare at least eight reusable STAR stories based on real professional experience.
+
+---
+
+## 34. Common Recruiter Questions
+
+### Tell me about yourself.
+
+    I am a Site Reliability Engineer with experience
+    operating production cloud infrastructure and
+    Kubernetes-based distributed systems.
+
+    My background includes incident response,
+    infrastructure automation, production migrations,
+    observability, and reliability engineering.
+
+    I am particularly interested in improving system
+    reliability, reducing operational toil, and building
+    scalable infrastructure.
+
+### Why are you looking for a new opportunity?
+
+    I am looking for an opportunity to take on greater
+    engineering ownership, work on complex distributed
+    systems, and continue developing my expertise in
+    cloud infrastructure and reliability engineering.
+
+### Why do you want to work remotely?
+
+    I value distributed engineering environments where
+    performance is measured through ownership,
+    collaboration, and engineering outcomes.
+
+### Where are you currently based?
+
+    I am currently based in Costa Rica and open to
+    international remote opportunities.
+
+### Are you comfortable working across time zones?
+
+    Yes. I am comfortable collaborating with distributed
+    teams and maintaining agreed working-hour overlap.
+
+### What are your salary expectations?
+
+    I am open to discussing compensation based on the
+    scope of the role, employment model, benefits,
+    on-call responsibilities, and overall package.
+
+    Could you share the budgeted compensation range
+    for this position?
+
+---
+
+## 35. Questions to Ask Recruiters
+
+### Geographic Eligibility
+
+- Can the company hire candidates based in Costa Rica?
+- Is the position remote worldwide or region-specific?
+- Does the company hire international contractors?
+- Does the company use an Employer of Record?
+- Are there country-specific restrictions?
+
+### International Mobility
+
+- Can employees relocate to another country?
+- Is permanent relocation to Europe supported?
+- Is temporary international remote work allowed?
+- Would relocation require a new employment agreement?
+- Would relocation affect compensation?
+- Are there limits on the number of days worked abroad?
+
+### Compensation
+
+- What is the budgeted salary range?
+- Is compensation paid in USD, EUR, or local currency?
+- Is the compensation location-adjusted?
+- Is there an annual performance bonus?
+- Is equity included?
+- Is on-call work compensated separately?
+
+### Employment Conditions
+
+- How much paid time off is provided?
+- Are local public holidays recognized?
+- Is health insurance included?
+- Is equipment provided?
+- Is there a professional development budget?
+- What is the notice period?
+- What are the expected working hours?
+
+---
+
+## 36. Questions to Ask Engineering Managers
+
+### Reliability
+
+- How does the team define and measure reliability?
+- Do you use SLOs and error budgets?
+- What are the most common production incidents?
+- How are postmortems conducted?
+- How much operational toil does the team experience?
+
+### Infrastructure
+
+- What is the current infrastructure architecture?
+- Which cloud providers are used?
+- How is Kubernetes managed?
+- How mature is the Infrastructure as Code implementation?
+- How are deployments and rollbacks handled?
+
+### Observability
+
+- Which monitoring and logging tools are used?
+- How are alerts prioritized?
+- How does the team manage alert fatigue?
+- Are distributed traces available?
+
+### On-Call
+
+- How frequently would I be on call?
+- How many actionable alerts occur per shift?
+- Is there a follow-the-sun model?
+- Is on-call compensated?
+- What is the escalation process?
+- Are maintenance windows outside normal working hours?
+
+### Engineering Culture
+
+- How much time is allocated to automation and engineering?
+- How are technical decisions made?
+- How is technical debt prioritized?
+- What would success look like in the first 90 days?
+- What are the main challenges facing the team?
+- Why is this position currently open?
+
+---
+
+## 37. Identifying a Good SRE Position
+
+### Positive Signals
+
+- Defined SLOs and reliability objectives.
+- Blameless postmortems.
+- Sustainable on-call rotations.
+- Infrastructure automation.
+- Clear engineering ownership.
+- Investment in observability.
+- Controlled deployment processes.
+- Strong technical documentation.
+- Time allocated to reducing toil.
+- Professional development opportunities.
+- Clear compensation structure.
+- Transparent remote work policies.
+
+### Warning Signs
+
+- Constant firefighting.
+- Undefined on-call expectations.
+- Excessive manual operations.
+- No monitoring strategy.
+- Frequent emergency deployments.
+- No incident review process.
+- Unclear responsibilities.
+- One engineer responsible for all infrastructure.
+- No time for automation.
+- Unpaid mandatory overtime.
+- Unclear geographic employment restrictions.
+
+A job titled SRE is not necessarily a reliability engineering position.
+
+Evaluate the actual responsibilities and engineering culture.
+
+---
+
+## 38. Salary Research
+
+Research compensation before negotiating.
+
+### Resources
+
+- https://www.levels.fyi/
+- https://www.glassdoor.com/
+- https://www.payscale.com/
+- https://www.salary.com/
+- https://www.linkedin.com/jobs/
+
+### Research Categories
+
+- Company.
+- Job title.
+- Seniority.
+- Geographic location.
+- Employment model.
+- Base salary.
+- Annual bonus.
+- Equity.
+- Benefits.
+- On-call compensation.
+
+### Important
+
+US-based employee compensation may not apply to international contractors.
+
+Some companies use global compensation bands.
+
+Others adjust compensation according to employee location.
+
+---
+
+## 39. Total Compensation
+
+Evaluate the complete compensation package.
+
+### Components
+
+- Base salary.
+- Performance bonus.
+- Equity or RSUs.
+- Stock options.
+- Health insurance.
+- Retirement contributions.
+- Paid time off.
+- Equipment allowance.
+- Internet allowance.
+- Training budget.
+- On-call compensation.
+- Relocation assistance.
+
+### Contractor Considerations
+
+- Income taxes.
+- Social security contributions.
+- Health insurance.
+- Unpaid vacation.
+- Accounting expenses.
+- Currency conversion.
+- International transfer fees.
+- Contract termination risk.
+- Retirement savings.
+- Equipment costs.
+
+### Annual Compensation Formula
+
+    Annual Base Salary
+    + Expected Bonus
+    + Annualized Equity Value
+    + Employer Benefits
+    = Estimated Total Compensation
+
+For contractors, subtract applicable business expenses,
+taxes, insurance, and unpaid time off when estimating
+personal net income.
+
+Equity value is uncertain and should not be treated
+as guaranteed cash compensation.
+
+---
+
+## 40. Salary Negotiation
+
+### Principles
+
+- Understand the market.
+- Ask for the compensation range.
+- Avoid negotiating only the base salary.
+- Consider the employment model.
+- Evaluate the on-call workload.
+- Evaluate international mobility.
+- Negotiate after understanding the complete role.
+- Obtain the final offer in writing.
+
+### Negotiation Template
+
+    Thank you for the offer.
+
+    I am very interested in the opportunity and believe
+    my experience in production Kubernetes, cloud
+    infrastructure, incident response, and automation
+    aligns well with the position.
+
+    Considering the responsibilities and overall scope
+    of the role, would there be flexibility to improve
+    the compensation package?
+
+    I would be happy to discuss a mutually beneficial
+    arrangement.
+
+### Important
+
+Do not resign from an existing position based solely on a verbal offer.
+
+---
+
+## 41. International Relocation Strategy
+
+The objective is to obtain a remote role that supports long-term international mobility.
+
+### Phase 1 — Professional Preparation
+
+- Improve technical knowledge.
+- Renew relevant certifications.
+- Optimize resume and LinkedIn.
+- Build a public engineering portfolio.
+- Improve technical interview communication.
+
+### Phase 2 — International Employment
+
+- Secure a remote international position.
+- Confirm employment eligibility in Costa Rica.
+- Understand the compensation structure.
+- Establish a stable professional relationship.
+- Confirm the company's relocation policy.
+
+### Phase 3 — Relocation Research
+
+- Identify potential destination countries.
+- Research immigration requirements.
+- Research digital nomad and work visa options.
+- Understand tax residency rules.
+- Evaluate healthcare requirements.
+- Evaluate cost of living.
+- Evaluate time zone compatibility.
+- Confirm employer approval.
+
+### Phase 4 — Relocation Execution
+
+- Obtain the appropriate immigration authorization.
+- Confirm employment and payroll arrangements.
+- Obtain written employer approval.
+- Review tax and social security obligations.
+- Arrange health insurance.
+- Establish accommodation.
+- Update relevant legal and financial records.
+
+### Important
+
+Remote employment does not automatically grant the legal right to live or work in another country.
+
+Consult qualified immigration and tax professionals before relocating.
+
+---
+
+## 42. Costa Rica and European Time Zones
+
+Costa Rica uses UTC-6 throughout the year.
+
+| Region | Typical Difference from Costa Rica |
+|---|---|
+| US Eastern | 1–2 hours ahead |
+| US Central | 0–1 hour ahead |
+| US Mountain | 0–1 hour behind |
+| US Pacific | 1–2 hours behind |
+| United Kingdom | 6–7 hours ahead |
+| Central Europe | 7–8 hours ahead |
+| Eastern Europe | 8–9 hours ahead |
+
+Differences may change because of daylight saving time.
+
+### Relocation Considerations
+
+- US working hours may become afternoon or evening hours in Europe.
+- European working hours may require early mornings from Costa Rica.
+- Asynchronous teams may offer greater flexibility.
+- Follow-the-sun operations can reduce overnight work.
+
+Confirm required working-hour overlap before accepting an offer.
+
+---
+
+## 43. Job Scam Prevention
+
+### Warning Signs
+
+- Requests for recruitment payments.
+- Requests to purchase equipment through an unknown vendor.
+- Fake checks.
+- Unverified recruiters.
+- Unrealistically high compensation.
+- No legitimate interview process.
+- Pressure to provide sensitive personal information.
+- Suspicious email domains.
+- Cryptocurrency payment schemes.
+- Requests for bank credentials.
+- Offers without meaningful technical evaluation.
+
+### Verification Process
+
+1. Verify the official company website.
+2. Locate the position on the careers page.
+3. Verify the recruiter's professional profile.
+4. Confirm the company email domain.
+5. Verify the legal employer.
+6. Review the written employment agreement.
+7. Confirm payment and employment conditions.
+
+### Important
+
+Legitimate paid job boards and professional services exist.
+
+However, employers should not require candidates to send money to secure a job offer.
+
+---
+
+## 44. AI-Assisted Job Search
+
+AI can improve job discovery, application quality, and interview preparation.
+
+### Useful Applications
+
+- Job description analysis.
+- Resume keyword matching.
+- Technical skills gap analysis.
+- Recruiter message drafting.
+- Interview question generation.
+- Mock technical interviews.
+- STAR story preparation.
+- Company research.
+- Salary comparison.
+- Application tracking.
+- Job alert classification.
+
+### Automation Workflow
+
+    Job Alert
+        |
+    Extract Job Description
+        |
+    Identify Geographic Restrictions
+        |
+    Analyze Technical Requirements
+        |
+    Calculate Qualification Score
+        |
+    Generate Application Summary
+        |
+    Human Review
+        |
+    Submit Application
+        |
+    Update Application Tracker
+
+### Potential Tools
+
+- Python.
+- n8n.
+- REST APIs.
+- RSS feeds.
+- Google Sheets.
+- Notion.
+- LLM APIs.
+- Email integrations.
+
+### Best Practices
+
+- Respect website terms of service.
+- Use authorized APIs and integrations.
+- Avoid automated spam applications.
+- Verify AI-generated information.
+- Protect personal information.
+- Never invent professional experience.
+- Maintain human approval before submitting applications.
+
+---
+
+## 45. 90-Day Job Search Plan
+
+### Days 1–30 — Foundation
+
+- [ ] Finalize the master resume.
+- [ ] Optimize LinkedIn.
+- [ ] Organize GitHub repositories.
+- [ ] Create a target company list.
+- [ ] Configure job alerts.
+- [ ] Create an application tracker.
+- [ ] Prepare eight STAR stories.
+- [ ] Review SRE fundamentals.
+- [ ] Begin targeted applications.
+
+### Days 31–60 — Execution
+
+- [ ] Submit qualified applications weekly.
+- [ ] Contact international recruiters.
+- [ ] Request relevant employee referrals.
+- [ ] Complete a production-style GitHub project.
+- [ ] Practice technical interviews.
+- [ ] Practice system design interviews.
+- [ ] Improve identified technical weaknesses.
+- [ ] Review application conversion metrics.
+
+### Days 61–90 — Optimization
+
+- [ ] Identify the highest-performing job sources.
+- [ ] Improve resume targeting.
+- [ ] Expand the target company list.
+- [ ] Continue recruiter networking.
+- [ ] Practice salary negotiation.
+- [ ] Evaluate employment models.
+- [ ] Confirm relocation flexibility.
+- [ ] Review offers against long-term career objectives.
+
+The 90-day plan is an execution framework, not a guarantee of employment.
+
+---
+
+## 46. Complete Job Search Workflow
+
+```mermaid
+flowchart TD
+    A[Optimize Resume and LinkedIn] --> B[Build Technical Portfolio]
+    B --> C[Discover Job Opportunities]
+    C --> D{Geographic Eligibility}
+    D -->|Eligible| E[Evaluate Technical Match]
+    D -->|Unknown| F[Contact Recruiter]
+    D -->|Not Eligible| G[Archive]
+    F --> D
+    E --> H[Submit Application]
+    H --> I[Update Tracker]
+    I --> J[Recruiter Screening]
+    J --> K[Technical Interview]
+    K --> L[System Design and Behavioral Interview]
+    L --> M[Job Offer]
+    M --> N[Evaluate Compensation and Mobility]
+    N --> O[Negotiate]
+    O --> P[Accept or Decline]
+```
+
+---
+
+## 47. Final Offer Evaluation
+
+| Category | Weight |
+|---|---:|
+| Total compensation | 25% |
+| International mobility | 20% |
+| Technical career growth | 15% |
+| Work-life balance | 15% |
+| Company stability | 10% |
+| Engineering culture | 10% |
+| Benefits | 5% |
+
+### Before Accepting
+
+- [ ] Written employment offer received.
+- [ ] Legal employer verified.
+- [ ] Compensation confirmed.
+- [ ] Payment currency confirmed.
+- [ ] Employment model confirmed.
+- [ ] Working hours confirmed.
+- [ ] On-call responsibilities confirmed.
+- [ ] Vacation policy confirmed.
+- [ ] Termination conditions reviewed.
+- [ ] International mobility policy confirmed.
+- [ ] Start date confirmed.
+- [ ] Background check requirements completed or understood.
+
+Do not evaluate an opportunity based only on salary.
+
+---
+
+## 48. Playbook Maintenance
+
+Review this playbook regularly.
+
+### Monthly Review
+
+- Verify company career links.
+- Remove inactive job boards.
+- Update target companies.
+- Review hiring eligibility.
+- Review application metrics.
+- Update salary research.
+- Update technical skills requirements.
+- Adjust application priorities.
+
+### Quarterly Review
+
+- Update resume.
+- Update LinkedIn.
+- Update GitHub projects.
+- Review certification progress.
+- Review career objectives.
+- Evaluate international relocation options.
+
+---
+
+## 49. Final Principles
+
+- Remote does not always mean worldwide.
+- Geographic eligibility must be verified.
+- Production experience is a competitive advantage.
+- Technical depth matters more than tool memorization.
+- Certifications complement practical experience.
+- GitHub should demonstrate engineering ability.
+- Networking creates additional opportunities.
+- Quality applications outperform indiscriminate applications.
+- Track results and improve continuously.
+- Evaluate total compensation, not only salary.
+- Protect confidential employer information.
+- Negotiate professionally.
+- Confirm international mobility before relocating.
+- Maintain consistent technical and professional development.
+
+The objective is not simply to find a remote job.
+
+The objective is to build an international engineering
+career that provides professional growth, competitive
+compensation, sustainable working conditions, and
+long-term geographic flexibility.
