@@ -1,822 +1,3050 @@
+
 # Networking Handbook for Senior SRE
 
-Networking knowledge is essential for Site Reliability Engineers because many production outages involve networking failures.
+## 1. Introduction
 
-Examples:
+Networking is the communication between systems that exchange data and services.
 
-* DNS resolution failures
-* Load balancer issues
-* Packet loss
-* Routing misconfigurations
-* Firewall blocking traffic
-* Latency spikes
+Senior SREs must understand how traffic flows, how systems communicate, and how to diagnose network failures in production.
 
-This document covers networking from **fundamentals to advanced production troubleshooting**.
+Common production networking issues:
 
----
-
-# 1. OSI Model
-
-The OSI model describes how data travels across a network using seven layers.
-
-1. Physical
-2. Data Link
-3. Network
-4. Transport
-5. Session
-6. Presentation
-7. Application
-
-### Physical Layer
-
-Responsible for transmitting raw bits across physical media.
-
-Examples:
-
-* Ethernet cables
-* Fiber optics
-* Wireless signals
+- DNS resolution failures.
+- Connection timeouts.
+- Connection refused errors.
+- Packet loss.
+- High latency.
+- Routing misconfigurations.
+- Firewall restrictions.
+- TLS certificate failures.
+- Load balancer failures.
+- Connection exhaustion.
+- Kubernetes networking failures.
 
 ---
 
-### Data Link Layer
+## 2. Networking Fundamentals
 
-Responsible for communication between devices on the same network.
-
-Key functions:
-
-* MAC addressing
-* Frame transmission
-* Error detection
-
-Devices operating at this layer:
-
-* Switches
-* Network interface cards
-
----
-
-### Network Layer
-
-Responsible for routing packets between networks.
-
-Key functions:
-
-* Logical addressing (IP)
-* Packet forwarding
-* Routing
-
-Protocols:
-
-* IP
-* ICMP
-* ARP
+- **Network:** A group of interconnected devices that exchange data.
+- **Host:** A physical or virtual system connected to a network.
+- **Client:** A system that requests resources or services.
+- **Server:** A system that provides resources or services.
+- **Protocol:** A set of rules that defines how systems communicate.
+- **Packet:** A unit of data transmitted at the network layer.
+- **Frame:** A unit of data transmitted at the data link layer.
+- **Segment:** A unit of data transmitted by TCP.
+- **Datagram:** An independent unit of data used by protocols such as UDP.
+- **Payload:** The actual data carried inside a network message.
+- **Header:** Metadata containing information required to process or deliver data.
+- **Port:** A logical number used to identify a network communication endpoint.
+- **Socket:** An operating system endpoint used for network communication.
+- **Endpoint:** An address through which a network service can be accessed.
+- **NIC:** A physical or virtual interface that connects a system to a network.
+- **Encapsulation:** Adding protocol headers as data moves down the network stack.
+- **Decapsulation:** Removing protocol headers as data moves up the network stack.
 
 ---
 
-### Transport Layer
+## 3. OSI Model
 
-Responsible for reliable or fast data transmission.
+The OSI model divides network communication into seven conceptual layers.
 
-Protocols:
+| Layer | Name | Responsibility | Examples |
+|---|---|---|---|
+| 7 | Application | Application communication | HTTP, DNS, SSH |
+| 6 | Presentation | Data formatting and transformation | Encoding, encryption |
+| 5 | Session | Session management | Session establishment |
+| 4 | Transport | End-to-end data transport | TCP, UDP |
+| 3 | Network | IP addressing and routing | IP, ICMP |
+| 2 | Data Link | Local network communication | Ethernet, MAC, VLAN |
+| 1 | Physical | Transmission of raw bits | Fiber, cables, radio |
 
-TCP and UDP.
+### Layer 1 - Physical
 
----
+Transmits raw bits through physical or wireless media.
 
-### Session Layer
+### Layer 2 - Data Link
 
-Responsible for establishing and managing communication sessions.
+Transfers frames between devices on the same local network using MAC addresses.
 
----
+### Layer 3 - Network
 
-### Presentation Layer
+Routes packets between different networks using IP addresses.
 
-Responsible for data formatting, encryption and compression.
+### Layer 4 - Transport
 
-Examples:
+Provides communication between application endpoints using protocols such as TCP and UDP.
 
-* TLS
-* SSL
+### Layer 5 - Session
 
----
+Establishes, manages, and terminates communication sessions.
 
-### Application Layer
+### Layer 6 - Presentation
 
-Provides services directly to applications.
+Handles data representation, encoding, encryption, and compression.
 
-Examples:
+### Layer 7 - Application
 
-* HTTP
-* FTP
-* SMTP
-* DNS
+Defines protocols used by applications to exchange information.
 
----
+### Protocol Data Units
 
-# 2. TCP/IP Model
+- Layers 7-5: Data.
+- Layer 4: TCP segments or UDP datagrams.
+- Layer 3: Packets.
+- Layer 2: Frames.
+- Layer 1: Bits.
 
-The TCP/IP model contains four layers.
+### Encapsulation Flow
 
-1. Network Access
-2. Internet
-3. Transport
-4. Application
+Application Data -> Segment -> Packet -> Frame -> Bits
 
-This model is the practical implementation used on the internet.
+### Decapsulation Flow
 
----
-
-# 3. TCP vs UDP
-
-## TCP
-
-Transmission Control Protocol.
-
-Characteristics:
-
-* Connection oriented
-* Reliable delivery
-* Packet ordering
-* Flow control
-* Congestion control
-* Retransmission of lost packets
-
-Used for:
-
-* HTTP
-* SSH
-* Database connections
+Bits -> Frame -> Packet -> Segment -> Application Data
 
 ---
 
-## UDP
+## 4. TCP/IP Model
 
-User Datagram Protocol.
+The TCP/IP model represents the practical networking architecture used by the internet.
 
-Characteristics:
-
-* Connectionless
-* Unreliable
-* Stateless
-* Lightweight
-* Very fast
-
-Used for:
-
-* DNS
-* Streaming
-* Real-time applications
-* VoIP
+| TCP/IP Layer | OSI Equivalent |
+|---|---|
+| Application | Layers 5, 6, 7 |
+| Transport | Layer 4 |
+| Internet | Layer 3 |
+| Network Access | Layers 1, 2 |
 
 ---
 
-# 4. TCP Three-Way Handshake
+## 5. IP Addressing
 
-TCP connections begin with a handshake.
+- **IP Address:** A logical address assigned to a network interface.
+- **IPv4:** A 32-bit addressing system.
+- **IPv6:** A 128-bit addressing system.
+- **Public IP:** An IP address that can be globally routed on the internet.
+- **Private IP:** An IP address reserved for private network communication.
+- **Static IP:** An IP address configured to remain unchanged.
+- **Dynamic IP:** An IP address assigned automatically and subject to change.
+- **Loopback:** An address used by a system to communicate with itself.
+- **Link-Local Address:** An address used for communication within a local network segment.
+- **Subnet:** A logical division of an IP network.
+- **Subnet Mask:** Identifies the network and host portions of an IPv4 address.
+- **CIDR:** Represents an IP network using an address and prefix length.
+- **Default Gateway:** The router used to reach destinations outside the local network.
+- **Network Address:** Identifies an IP subnet.
+- **Broadcast Address:** An IPv4 address used to reach all hosts within a subnet.
+- **Dual Stack:** Running IPv4 and IPv6 simultaneously.
 
-Steps:
+### Private IPv4 Address Ranges
 
-1. SYN
-2. SYN-ACK
-3. ACK
+| Network | CIDR |
+|---|---|
+| 10.0.0.0 - 10.255.255.255 | 10.0.0.0/8 |
+| 172.16.0.0 - 172.31.255.255 | 172.16.0.0/12 |
+| 192.168.0.0 - 192.168.255.255 | 192.168.0.0/16 |
 
-Purpose:
+### Special IP Addresses
 
-* Establish reliable connection
-* Synchronize sequence numbers
+| Address | Purpose |
+|---|---|
+| 127.0.0.1 | IPv4 loopback |
+| 0.0.0.0 | Unspecified IPv4 address |
+| 0.0.0.0/0 | All IPv4 destinations |
+| 169.254.0.0/16 | IPv4 link-local |
+| 224.0.0.0/4 | IPv4 multicast |
+| 255.255.255.255 | Limited IPv4 broadcast |
+| ::1 | IPv6 loopback |
+| ::/0 | All IPv6 destinations |
+| fe80::/10 | IPv6 link-local |
+| fc00::/7 | IPv6 unique local addresses |
 
----
+### Listening Addresses
 
-# 5. TCP Windowing
-
-TCP windowing controls the amount of data that can be sent before receiving an acknowledgment.
-
-Purpose:
-
-* Avoid network congestion
-* Optimize throughput
-
----
-
-# 6. Common Network Protocols
-
-## HTTP
-
-Hypertext Transfer Protocol.
-
-* Stateless
-* Request-response protocol
-
-Port:
-
-TCP **80**
-
----
-
-## HTTPS
-
-Secure version of HTTP using TLS encryption.
-
-Port:
-
-TCP **443**
+- **127.0.0.1:** Accepts IPv4 connections from the local system only.
+- **0.0.0.0:** Listens on all local IPv4 interfaces.
+- **Specific IP:** Listens only on the specified local address.
+- **::** Listens on all local IPv6 interfaces and may also accept IPv4 connections depending on configuration.
 
 ---
 
-## FTP
+## 6. Subnetting and CIDR
 
-File Transfer Protocol.
+Subnetting divides a network into smaller logical networks.
 
-Two modes exist.
-
-Active mode:
-
-Client connects to port **21** and server initiates data connection from port **20**.
-
-Passive mode:
-
-Client initiates both control and data connections.
-
----
-
-## TFTP
-
-Trivial File Transfer Protocol.
-
-Characteristics:
-
-* Simpler than FTP
-* No authentication
-* Uses client-server model
-
-Port:
-
-UDP **69**
-
----
-
-## SMTP
-
-Simple Mail Transfer Protocol.
-
-Used for sending email.
-
-Port:
-
-TCP **25**
-
----
-
-## IMAP
-
-Internet Message Access Protocol.
-
-Emails remain on the mail server.
-
-Port:
-
-TCP **143**
-
----
-
-## POP3
-
-Post Office Protocol.
-
-Downloads email locally.
-
-Port:
-
-TCP **110**
-
----
-
-## LDAP
-
-Lightweight Directory Access Protocol.
-
-Port:
-
-TCP **389**
-
----
-
-## RDP
-
-Remote Desktop Protocol.
-
-Port:
-
-TCP **3389**
-
----
-
-## NTP
-
-Network Time Protocol.
-
-Used to synchronize time between systems.
-
-Port:
-
-UDP **123**
-
----
-
-# 7. DHCP Process
-
-Dynamic Host Configuration Protocol assigns IP addresses dynamically.
-
-Steps:
-
-1. Discover
-2. Offer
-3. Request
-4. Acknowledge
-
-Ports:
-
-Server → 67
-Client → 68
-
----
-
-# 8. Port Ranges
-
-Ports are categorized as follows.
-
-Well Known Ports:
-
-0 – 1023
-
-Registered Ports:
-
-1024 – 49151
-
-Dynamic / Private Ports:
-
-49152 – 65535
-
----
-
-# 9. ARP
-
-Address Resolution Protocol maps an IP address to a MAC address.
+CIDR notation defines how many bits belong to the network prefix.
 
 Example:
 
-IP → MAC mapping.
+192.168.1.0/24
+
+- Network bits: 24.
+- Host bits: 8.
+- Total addresses: 256.
+- Traditional usable host addresses: 254.
+- Network address: 192.168.1.0.
+- Broadcast address: 192.168.1.255.
+
+### Common Subnet Sizes
+
+| CIDR | Subnet Mask | Total IPs | Traditional Usable IPs |
+|---|---|---:|---:|
+| /8 | 255.0.0.0 | 16777216 | 16777214 |
+| /16 | 255.255.0.0 | 65536 | 65534 |
+| /20 | 255.255.240.0 | 4096 | 4094 |
+| /22 | 255.255.252.0 | 1024 | 1022 |
+| /23 | 255.255.254.0 | 512 | 510 |
+| /24 | 255.255.255.0 | 256 | 254 |
+| /25 | 255.255.255.128 | 128 | 126 |
+| /26 | 255.255.255.192 | 64 | 62 |
+| /27 | 255.255.255.224 | 32 | 30 |
+| /28 | 255.255.255.240 | 16 | 14 |
+| /29 | 255.255.255.248 | 8 | 6 |
+| /30 | 255.255.255.252 | 4 | 2 |
+| /31 | 255.255.255.254 | 2 | 2 on point-to-point links |
+| /32 | 255.255.255.255 | 1 | Single host address |
+
+Formula:
+
+Total IPv4 addresses = 2^(32 - CIDR prefix)
+
+Cloud providers may reserve additional IP addresses within subnets.
 
 ---
 
-## Proxy ARP
+## 7. Network Communication Types
 
-A device responds to ARP requests on behalf of another device.
-
----
-
-## Reverse ARP
-
-Used to discover the IP address based on a MAC address.
-
----
-
-## Gratuitous ARP
-
-A device sends an ARP request for its own IP address.
-
-Used for:
-
-* detecting duplicate IP addresses
-* updating ARP tables
+- **Unicast:** One sender communicates with one receiver.
+- **Broadcast:** One sender communicates with all devices in a broadcast domain.
+- **Multicast:** One sender communicates with a selected group of receivers.
+- **Anycast:** Multiple locations advertise the same IP, and routing selects a preferred location.
+- **North-South Traffic:** Traffic entering or leaving an environment.
+- **East-West Traffic:** Traffic between internal systems or services.
+- **Ingress Traffic:** Traffic entering a system or network.
+- **Egress Traffic:** Traffic leaving a system or network.
 
 ---
 
-# 10. MTU
+## 8. Network Devices
 
-Maximum Transmission Unit.
-
-Defines the maximum packet size that can be transmitted.
-
-Typical Ethernet MTU:
-
-1500 bytes
-
----
-
-# 11. IP Header
-
-Important fields:
-
-* Source IP
-* Destination IP
-* Protocol
-* TTL (Time To Live)
-* Priority
+- **Hub:** Repeats incoming traffic to all ports.
+- **Switch:** Forwards Ethernet frames using MAC addresses.
+- **Router:** Forwards IP packets between networks.
+- **Layer 3 Switch:** Performs both switching and IP routing.
+- **Firewall:** Allows or blocks traffic according to security rules.
+- **Load Balancer:** Distributes traffic across multiple backend systems.
+- **Proxy:** Acts as an intermediary between communicating systems.
+- **Gateway:** Connects networks or provides access to another system.
+- **Access Point:** Connects wireless devices to a network.
+- **Bridge:** Connects network segments at Layer 2.
+- **Bastion Host:** Provides controlled access to private infrastructure.
 
 ---
 
-# 12. TCP Header
+## 9. Switching Fundamentals
 
-Contains:
-
-* Source port
-* Destination port
-* Sequence number
-* Acknowledgment number
-* Window size
-* Checksum
-
----
-
-# 13. UDP Header
-
-Contains:
-
-* Source port
-* Destination port
-* Length
-* Checksum
+- **MAC Address:** A Layer 2 identifier used for local network communication.
+- **MAC Address Table:** Maps learned MAC addresses to switch ports.
+- **Broadcast Domain:** A network segment where devices receive the same Layer 2 broadcasts.
+- **Collision Domain:** A network segment where simultaneous transmissions may collide.
+- **VLAN:** Logically separates devices into different Layer 2 networks.
+- **Access Port:** A switch port typically assigned to a single VLAN.
+- **Trunk Port:** A switch port carrying traffic for multiple VLANs.
+- **802.1Q:** A standard for identifying VLAN traffic using Ethernet tags.
+- **STP:** Prevents Layer 2 switching loops by blocking redundant paths.
+- **LACP:** A protocol that combines multiple physical links into a logical connection.
+- **Bonding:** Combines multiple network interfaces for redundancy or throughput.
+- **Inter-VLAN Routing:** Enables communication between different VLANs through Layer 3 routing.
 
 ---
 
-# 14. Routing Fundamentals
+## 10. ARP and Neighbor Discovery
 
-Routers determine the best path to send packets across networks.
+- **ARP:** Resolves IPv4 addresses to MAC addresses within a local network.
+- **ARP Request:** Asks which device owns a specific IPv4 address.
+- **ARP Reply:** Returns the MAC address associated with the requested IPv4 address.
+- **ARP Cache:** Stores previously learned IP-to-MAC mappings.
+- **Proxy ARP:** A device answers ARP requests on behalf of another device.
+- **Gratuitous ARP:** Announces an IPv4-to-MAC mapping without a preceding request.
+- **RARP:** An obsolete protocol used to obtain an IP address from a MAC address.
+- **NDP:** An IPv6 protocol used for neighbor discovery, address resolution, and router discovery.
+- **ARP Spoofing:** An attack that introduces false IP-to-MAC mappings.
 
-Routing can be:
+Linux commands:
 
-Static routing
-Dynamic routing
-
-Dynamic routing protocols automatically update routing tables.
-
----
-
-# 15. Administrative Distance
-
-Administrative Distance determines which routing protocol is preferred.
-
-Lower value = more trusted.
-
-Connected → 0
-Static → 1
-EIGRP → 90
-OSPF → 110
-External BGP → 20
-Internal BGP → 200
+    ip neigh
+    ip neigh show
+    arping -I eth0 192.168.1.1
+    tcpdump -ni eth0 arp
 
 ---
 
-# 16. Distance Vector vs Link State
+## 11. Routing Fundamentals
 
-## Distance Vector
+- **Routing:** Determines the path used to forward packets between networks.
+- **Routing Table:** Contains routes used to select packet destinations.
+- **Next Hop:** The next router or gateway toward a destination.
+- **Static Route:** A route configured manually.
+- **Dynamic Route:** A route learned through a routing protocol.
+- **Default Route:** A route used when no more specific route matches.
+- **Longest Prefix Match:** Selects the route with the most specific matching network prefix.
+- **Route Metric:** A value used by a routing protocol to compare paths.
+- **Administrative Distance:** A vendor-specific preference used to compare route sources.
+- **ECMP:** Distributes traffic across multiple equal-cost routing paths.
+- **Asymmetric Routing:** Forward and return traffic follow different network paths.
+- **Blackhole Route:** Silently discards traffic matching a destination.
+- **Routing Loop:** Packets repeatedly circulate between routers.
+- **Route Convergence:** The process of routers reaching a stable routing state after changes.
+- **Policy-Based Routing:** Selects routes using additional rules beyond destination addresses.
+- **VRF:** Allows multiple independent routing tables on the same device.
 
-Characteristics:
+### Administrative Distance - Cisco Defaults
 
-* Routers know topology through neighbors
-* Entire routing table is shared
-* Slower convergence
+| Route Source | Distance |
+|---|---:|
+| Connected | 0 |
+| Static | 1 |
+| External BGP | 20 |
+| Internal EIGRP | 90 |
+| OSPF | 110 |
+| RIP | 120 |
+| Internal BGP | 200 |
 
-Example:
+Lower administrative distance is preferred when comparing eligible routes to the same prefix.
 
-RIP
+### Linux Routing Commands
 
----
-
-## Link State
-
-Characteristics:
-
-* Routers know full network topology
-* Only updates are shared
-* Faster convergence
-
-Example:
-
-OSPF
-
----
-
-# 17. OSPF
-
-Open Shortest Path First.
-
-Characteristics:
-
-* Interior Gateway Protocol
-* Link State routing protocol
-* Classless
-* Scalable
-
-Algorithm used:
-
-Shortest Path First (SPF)
+    ip route
+    ip route get 8.8.8.8
+    ip rule
+    ip route show table all
+    traceroute 8.8.8.8
 
 ---
 
-OSPF maintains three tables.
+## 12. Dynamic Routing Protocols
 
-Neighbor table
-Link State Database
-Routing table
+- **IGP:** A routing protocol used within an autonomous system.
+- **EGP:** A routing protocol used between autonomous systems.
+- **Autonomous System (AS):** A network or group of networks under a common routing policy.
+- **ASN:** A unique number identifying an autonomous system.
+- **Distance Vector:** Learns routes from neighboring routers using distance and direction information.
+- **Link State:** Builds a topology database and calculates paths through the network.
+- **Path Vector:** Selects routes using path information and routing policies.
 
----
+| Protocol | Type | Main Purpose |
+|---|---|---|
+| RIP | Distance Vector | Simple internal routing |
+| EIGRP | Advanced Distance Vector | Internal routing |
+| OSPF | Link State | Internal routing |
+| IS-IS | Link State | Large internal networks |
+| BGP | Path Vector | Routing between autonomous systems |
+
+### OSPF
+
+Open Shortest Path First is a link-state routing protocol used within an autonomous system.
+
+- **SPF:** Calculates shortest paths using Dijkstra's algorithm.
+- **OSPF Area:** A logical grouping that limits topology information and routing overhead.
+- **Area 0:** The OSPF backbone area.
+- **OSPF Neighbor:** A router discovered through OSPF Hello packets.
+- **LSA:** Advertises information about network links and topology.
+- **LSDB:** Stores link-state information used to calculate routes.
+
+OSPF maintains:
+
+- Neighbor table.
+- Link-state database.
+- Routing information.
 
 OSPF packet types:
 
-* Hello
-* Database Description
-* Link State Request
-* Link State Update
-* Link State Acknowledgment
+- Hello.
+- Database Description.
+- Link State Request.
+- Link State Update.
+- Link State Acknowledgment.
+
+OSPF uses IP protocol number 89, not a TCP or UDP port.
+
+### BGP
+
+Border Gateway Protocol exchanges network reachability information and applies routing policies.
+
+- **eBGP:** Exchanges routes between different autonomous systems.
+- **iBGP:** Exchanges BGP routes within the same autonomous system.
+- **AS Path:** Lists autonomous systems traversed by a route.
+- **Local Preference:** Controls the preferred outbound route within an autonomous system.
+- **MED:** Suggests a preferred entry point to another autonomous system.
+- **BGP Community:** A route attribute used to group routes and apply policies.
+- **BGP Peering:** A connection between BGP routers for exchanging routes.
+- **Route Advertisement:** Announces network reachability to routing peers.
+- **Route Withdrawal:** Removes a previously advertised route.
+- **Route Flapping:** Repeated advertisement and withdrawal of a route.
+
+BGP neighbor states:
+
+    Idle -> Connect -> Active -> OpenSent -> OpenConfirm -> Established
+
+BGP messages:
+
+- Open.
+- Update.
+- Keepalive.
+- Notification.
+- Route Refresh.
+
+Common BGP route selection factors:
+
+- Highest local preference.
+- Shortest AS path.
+- Preferred origin type.
+- Lowest MED when comparable.
+- eBGP over iBGP.
+- Lowest internal cost to the next hop.
+
+The complete selection process depends on the implementation and routing policy.
+
+BGP uses TCP port 179.
+
+SRE use cases:
+
+- Cloud connectivity.
+- Hybrid cloud networking.
+- Kubernetes service advertisement.
+- Calico networking.
+- MetalLB.
+- Multi-region routing.
 
 ---
 
-# 18. BGP
+## 13. NAT and Network Translation
 
-Border Gateway Protocol.
+- **NAT:** Translates IP addresses between networks.
+- **SNAT:** Changes the source IP address of a packet.
+- **DNAT:** Changes the destination IP address of a packet.
+- **PAT:** Translates IP addresses and ports to allow multiple connections to share an IP.
+- **Masquerading:** A form of SNAT that uses the outgoing interface address.
+- **Port Forwarding:** Redirects traffic from one address or port to another.
+- **NAT Gateway:** Allows private resources to initiate external connections without direct inbound exposure.
+- **Hairpin NAT:** Allows internal clients to access internal services through their translated external address.
+- **NAT Exhaustion:** Occurs when translation resources or available source ports are depleted.
 
-Used for routing between Autonomous Systems on the internet.
+### SNAT Example
+
+    Private Client -> NAT Gateway -> Internet
+
+    Source IP: 10.0.1.10 -> Public IP
+
+### DNAT Example
+
+    Client -> Public IP:443 -> Backend:8443
+
+    Destination IP and port are translated.
+
+---
+
+## 14. TCP vs UDP
+
+### TCP
+
+Transmission Control Protocol provides reliable, ordered byte-stream communication.
 
 Characteristics:
 
-* Path vector protocol
-* Inter-domain routing
-* Runs over TCP
+- Connection-oriented.
+- Reliable delivery.
+- Ordered byte stream.
+- Flow control.
+- Congestion control.
+- Retransmission.
+- Error detection.
 
-Port:
+Common use cases:
 
-TCP **179**
+- HTTP/1.1 and HTTP/2.
+- SSH.
+- Database connections.
+- File transfers.
+- SMTP.
 
----
+### UDP
 
-## BGP Types
+User Datagram Protocol provides connectionless communication without built-in delivery or ordering guarantees.
 
-IBGP → Internal BGP
-EBGP → External BGP
+Characteristics:
 
----
+- Connectionless.
+- Low protocol overhead.
+- No built-in retransmission.
+- No built-in ordering.
+- No built-in congestion control.
 
-## BGP Neighbor States
+Common use cases:
 
-Idle
-Connect
-Active
-OpenSent
-OpenConfirm
-Established
+- DNS queries.
+- VoIP.
+- Real-time applications.
+- Online gaming.
+- QUIC and HTTP/3.
 
----
+### Comparison
 
-## BGP Messages
-
-Open
-Keepalive
-Update
-Notification
-Refresh
-
----
-
-## BGP Route Selection
-
-Route selection follows this order.
-
-1. Highest Local Preference
-2. Shortest AS Path
-3. Lowest Origin
-4. Lowest MED
-5. Prefer EBGP over IBGP
-
----
-
-# 19. Linux Networking Commands for SRE
-
-Check network interfaces.
-
-```bash
-ip a
-```
-
-Shows all network interfaces and IP addresses.
+| Feature | TCP | UDP |
+|---|---|---|
+| Connection | Connection-oriented | Connectionless |
+| Delivery guarantee | Yes, or reports failure | No |
+| Ordering | Yes | No |
+| Retransmission | Built-in | Not built-in |
+| Flow control | Yes | No |
+| Congestion control | Yes | No |
+| Data model | Byte stream | Datagrams |
+| Overhead | Higher | Lower |
 
 ---
 
-Check routing table.
+## 15. TCP Three-Way Handshake
 
-```bash
-ip route
-```
+Establishes a TCP connection and synchronizes sequence numbers.
 
-Displays routing paths used by the system.
+    Client                 Server
+       |                      |
+       |-------- SYN -------->|
+       |<----- SYN-ACK -------|
+       |-------- ACK -------->|
+       |                      |
+       | Connection Established
 
----
-
-Check open ports.
-
-```bash
-ss -lntp
-```
-
-Shows listening TCP ports and associated processes.
+- **SYN:** Requests connection establishment.
+- **SYN-ACK:** Acknowledges the request and synchronizes server sequence numbers.
+- **ACK:** Confirms the connection establishment.
 
 ---
 
-View active connections.
+## 16. TCP Connection Termination
 
-```bash
-netstat -tulpn
-```
+TCP connections are normally closed independently in each direction.
 
-Displays open connections and listening ports.
+    Client                 Server
+       |-------- FIN -------->|
+       |<------- ACK ---------|
+       |<------- FIN ---------|
+       |-------- ACK -------->|
 
----
-
-Test connectivity.
-
-```bash
-ping host
-```
-
-Tests reachability and latency.
+- **FIN:** Indicates that a sender has finished sending data.
+- **RST:** Immediately resets a TCP connection.
+- **Graceful Close:** Allows pending data to be delivered before closing.
+- **Half-Close:** Closes one communication direction while keeping the other open.
 
 ---
 
-Trace packet path.
+## 17. TCP Connection States
 
-```bash
-traceroute host
-```
+| State | Meaning |
+|---|---|
+| LISTEN | Waiting for incoming connections |
+| SYN_SENT | Connection request sent |
+| SYN_RECV | Connection request received |
+| ESTABLISHED | Connection successfully established |
+| FIN_WAIT_1 | Waiting for acknowledgment or peer termination |
+| FIN_WAIT_2 | Waiting for the peer to close |
+| CLOSE_WAIT | Peer closed; local application has not closed |
+| CLOSING | Both sides initiated closure |
+| LAST_ACK | Waiting for the final acknowledgment |
+| TIME_WAIT | Waiting for delayed packets to expire |
+| CLOSED | Connection no longer exists |
 
-Shows network path between source and destination.
+### Production Troubleshooting
 
----
-
-DNS lookup.
-
-```bash
-dig google.com
-```
-
-Queries DNS servers and shows resolution details.
-
----
-
-# 20. Network Troubleshooting for SRE
-
-Most production incidents involve networking.
-
-Common problems include:
-
-* DNS failures
-* packet loss
-* firewall blocking traffic
-* routing issues
-* load balancer misconfiguration
+- **Many SYN_SENT:** Investigate unreachable destinations, packet drops, or firewall rules.
+- **Many SYN_RECV:** Investigate incomplete handshakes, overload, or SYN floods.
+- **Many CLOSE_WAIT:** Investigate applications that fail to close sockets.
+- **Many TIME_WAIT:** Often indicates high connection churn and may be normal.
+- **Many ESTABLISHED:** Investigate traffic volume, connection pools, and resource usage.
 
 ---
 
-## DNS Resolution Failure
+## 18. Advanced TCP Concepts
 
-Check resolver configuration.
-
-```bash
-cat /etc/resolv.conf
-```
-
-Test DNS server.
-
-```bash
-dig domain.com
-```
-
----
-
-## Port Not Reachable
-
-Check listening services.
-
-```bash
-ss -lntp
-```
-
-Check firewall rules.
-
-```bash
-iptables -L
-```
+- **Sequence Number:** Identifies the position of bytes within a TCP stream.
+- **Acknowledgment Number:** Identifies the next byte expected by the receiver.
+- **TCP Window:** Defines how much unacknowledged data may be sent.
+- **Receive Window (rwnd):** Limits transmission according to receiver capacity.
+- **Congestion Window (cwnd):** Limits transmission according to estimated network capacity.
+- **Flow Control:** Prevents a sender from overwhelming the receiver.
+- **Congestion Control:** Adjusts transmission to avoid overwhelming the network.
+- **Slow Start:** Gradually increases the amount of data sent when a connection starts or recovers.
+- **Retransmission:** Resends data that has not been acknowledged.
+- **RTO:** The time TCP waits before retransmitting unacknowledged data.
+- **Fast Retransmit:** Retransmits suspected lost data before the retransmission timer expires.
+- **SACK:** Allows receivers to report specific ranges of successfully received data.
+- **TCP Keepalive:** Uses periodic probes to detect unreachable or inactive peers.
+- **Zero Window:** Indicates that the receiver temporarily has no available receive buffer.
+- **Nagle's Algorithm:** Combines small writes to reduce excessive TCP segment transmission.
+- **TCP_NODELAY:** Disables Nagle's algorithm to reduce delays for small writes.
+- **SYN Backlog:** Stores partially established incoming TCP connections.
+- **Accept Queue:** Stores established connections waiting for the application to accept them.
+- **SYN Cookies:** Help protect a server when its SYN backlog is under pressure.
+- **TCP Head-of-Line Blocking:** Lost data delays delivery of later bytes within the same TCP stream.
 
 ---
 
-## Packet Loss
+## 19. Ports, Sockets and Connections
 
-Test connectivity.
+- **Well-Known Ports:** Ports 0-1023.
+- **Registered Ports:** Ports 1024-49151.
+- **Dynamic/Private Ports:** Ports 49152-65535.
+- **Ephemeral Port:** A temporary source port assigned to a connection by the operating system.
+- **Listening Socket:** A socket waiting for incoming connections.
+- **Connection Pool:** A collection of reusable connections.
+- **Connection Reuse:** Sends additional requests through existing connections.
+- **Connection Timeout:** Limits how long connection establishment may take.
+- **Read Timeout:** Limits how long a client waits for incoming data.
+- **Write Timeout:** Limits how long sending data may take.
+- **Idle Timeout:** Limits how long an inactive connection remains open.
+- **Connection Refused:** Usually indicates that no service is listening or traffic is actively rejected.
+- **Connection Reset:** Indicates that a TCP connection was abruptly reset.
+- **Connection Exhaustion:** Occurs when a system reaches its available connection capacity.
+- **Ephemeral Port Exhaustion:** Occurs when available temporary source ports are depleted.
+- **File Descriptor Exhaustion:** Occurs when a process or system reaches its open-resource limit.
 
-```bash
-ping host
-```
+### Network Five-Tuple
 
-Trace packet path.
+A network flow is commonly identified by:
 
-```bash
-traceroute host
-```
-
-Use advanced diagnostics.
-
-```bash
-mtr host
-```
-
----
-
-## High Latency
-
-Possible causes:
-
-* network congestion
-* routing issues
-* DNS delays
-* overloaded servers
-
-Tools used:
-
-ping
-traceroute
-mtr
+- Source IP.
+- Source port.
+- Destination IP.
+- Destination port.
+- Transport protocol.
 
 ---
 
-# 21. Load Balancing (SRE Context)
+## 20. Common Network Protocols
 
-Load balancers distribute traffic across multiple servers.
+- **IP:** Provides logical addressing and packet delivery between networks.
+- **TCP:** Provides reliable and ordered byte-stream communication.
+- **UDP:** Provides connectionless datagram communication.
+- **ICMP:** Provides network error reporting and diagnostics.
+- **ARP:** Resolves local IPv4 addresses to MAC addresses.
+- **NDP:** Provides IPv6 neighbor and router discovery.
+- **DNS:** Resolves domain names to network information.
+- **DHCP:** Automatically assigns IP addresses and network configuration.
+- **HTTP:** Exchanges application requests and responses.
+- **HTTPS:** Protects HTTP communication using TLS.
+- **TLS:** Provides encrypted and authenticated communication.
+- **SSH:** Provides secure remote access and command execution.
+- **FTP:** Transfers files without encryption by default.
+- **SFTP:** Transfers files securely using SSH.
+- **TFTP:** Transfers files using a simple UDP-based protocol without authentication.
+- **SMTP:** Transfers email between systems.
+- **IMAP:** Accesses and synchronizes email stored on a server.
+- **POP3:** Retrieves email from a mail server.
+- **LDAP:** Accesses and manages directory information.
+- **NTP:** Synchronizes system clocks.
+- **SNMP:** Monitors and manages network devices.
+- **RDP:** Provides remote graphical desktop access.
+- **BGP:** Exchanges network reachability between routing peers.
+- **OSPF:** Calculates internal network routes using link-state information.
+- **NFS:** Provides remote filesystem access.
+- **SMB:** Provides network file and resource sharing.
+- **iSCSI:** Provides block storage access over IP networks.
+- **QUIC:** Provides encrypted, reliable, multiplexed communication over UDP.
+
+---
+
+## 21. Common Network Ports
+
+| Port | Protocol | Service |
+|---|---|---|
+| 20/21 | TCP | FTP |
+| 22 | TCP | SSH / SFTP |
+| 23 | TCP | Telnet |
+| 25 | TCP | SMTP |
+| 53 | TCP/UDP | DNS |
+| 67/68 | UDP | DHCPv4 |
+| 69 | UDP | TFTP |
+| 80 | TCP | HTTP |
+| 110 | TCP | POP3 |
+| 123 | UDP | NTP |
+| 143 | TCP | IMAP |
+| 161/162 | UDP | SNMP |
+| 179 | TCP | BGP |
+| 389 | TCP/UDP | LDAP |
+| 443 | TCP/UDP | HTTPS / HTTP/3 |
+| 445 | TCP | SMB |
+| 465 | TCP | SMTP submission over implicit TLS |
+| 500 | UDP | IKE |
+| 587 | TCP | SMTP submission |
+| 636 | TCP | LDAPS |
+| 853 | TCP | DNS over TLS |
+| 993 | TCP | IMAPS |
+| 995 | TCP | POP3S |
+| 2049 | TCP/UDP | NFS |
+| 2379 | TCP | etcd client |
+| 2380 | TCP | etcd peer |
+| 3306 | TCP | MySQL |
+| 3389 | TCP/UDP | RDP |
+| 4500 | UDP | IPsec NAT traversal |
+| 4789 | UDP | VXLAN |
+| 50000 | TCP | Common Db2 instance port |
+| 5432 | TCP | PostgreSQL |
+| 5672 | TCP | AMQP |
+| 6379 | TCP | Redis |
+| 6443 | TCP | Kubernetes API |
+| 8080 | TCP | Alternative HTTP |
+| 9090 | TCP | Prometheus |
+| 9092 | TCP | Kafka |
+| 9100 | TCP | Node Exporter |
+| 10250 | TCP | Kubelet API |
+| 27017 | TCP | MongoDB |
+| 30000-32767 | TCP/UDP | Default Kubernetes NodePort range |
+
+These are common or default ports; actual service ports may be configured differently.
+
+---
+
+## 22. IP, TCP and UDP Headers
+
+### IPv4 Header
+
+Important fields:
+
+- **Source IP:** Address of the sending interface.
+- **Destination IP:** Address of the receiving interface.
+- **Protocol:** Identifies the encapsulated protocol.
+- **TTL:** Limits the number of routing hops.
+- **DSCP:** Classifies traffic for quality-of-service treatment.
+- **ECN:** Signals network congestion without necessarily dropping packets.
+- **Total Length:** Total size of the IPv4 packet.
+- **Identification:** Helps identify fragments of the same packet.
+- **Fragment Offset:** Identifies a fragment's position.
+- **DF Flag:** Prevents IPv4 packet fragmentation.
+- **Header Checksum:** Detects corruption in the IPv4 header.
+
+### TCP Header
+
+Important fields:
+
+- Source port.
+- Destination port.
+- Sequence number.
+- Acknowledgment number.
+- Window size.
+- Checksum.
+- TCP flags.
+- TCP options.
+
+### UDP Header
+
+Contains:
+
+- Source port.
+- Destination port.
+- Length.
+- Checksum.
+
+---
+
+## 23. ICMP
+
+Internet Control Message Protocol provides network diagnostics and error reporting.
+
+- **Echo Request:** Requests a response from another host.
+- **Echo Reply:** Responds to an ICMP echo request.
+- **Destination Unreachable:** Indicates that a destination or service cannot be reached.
+- **Time Exceeded:** Indicates that a packet exceeded its allowed lifetime.
+- **Fragmentation Needed:** Indicates that an IPv4 packet exceeds the next-hop MTU and cannot be fragmented.
+
+Important:
+
+A successful ping does not guarantee that an application is working.
+
+A failed ping does not necessarily mean that a host is unavailable because ICMP may be filtered.
+
+---
+
+## 24. MTU, MSS and Fragmentation
+
+- **MTU:** The maximum Layer 3 packet size that an interface can transmit without fragmentation.
+- **MSS:** The maximum TCP payload size advertised for a segment.
+- **Fragmentation:** Divides an IPv4 packet into smaller packets when necessary and permitted.
+- **Path MTU:** The smallest MTU along a network path.
+- **PMTUD:** Discovers the maximum packet size supported across a network path.
+- **Jumbo Frames:** Ethernet frames supporting larger-than-standard payload sizes.
+- **MTU Black Hole:** Occurs when oversized packets are dropped and the sender cannot discover the path MTU.
+- **MSS Clamping:** Adjusts TCP MSS values to avoid oversized packets across lower-MTU paths.
+
+Common Ethernet values:
+
+- MTU: 1500 bytes.
+- IPv4 TCP MSS: 1460 bytes without additional headers.
+- IPv6 TCP MSS: 1440 bytes without additional headers.
+
+Overlay networks require additional header space and may need a smaller workload MTU.
+
+### Troubleshooting
+
+    ip link show
+    tracepath example.com
+    ping -M do -s 1472 192.168.1.1
+
+The ping example tests a 1500-byte IPv4 packet on Linux.
+
+---
+
+## 25. DHCP
+
+Dynamic Host Configuration Protocol automatically provides network configuration to clients.
+
+DHCPv4 DORA process:
+
+    Discover -> Offer -> Request -> Acknowledge
+
+- **Discover:** The client searches for DHCP servers.
+- **Offer:** A server offers an IP address and configuration.
+- **Request:** The client requests the offered configuration.
+- **Acknowledge:** The server confirms the lease.
+- **DHCP Lease:** The period during which a client may use an assigned address.
+- **DHCP Reservation:** Assigns a predictable address to a specific client.
+- **DHCP Relay:** Forwards DHCP messages between different network segments.
+
+DHCPv4 provides:
+
+- IP address.
+- Subnet mask.
+- Default gateway.
+- DNS servers.
+- Lease duration.
+
+Ports:
+
+- Server: UDP 67.
+- Client: UDP 68.
+
+---
+
+## 26. DNS Fundamentals
+
+Domain Name System is a distributed system that resolves domain names to network information.
+
+- **Domain Name:** A human-readable identifier for a network resource.
+- **Hostname:** A name identifying a host or service.
+- **FQDN:** A complete name identifying a resource within the DNS hierarchy.
+- **Stub Resolver:** A client-side component that sends DNS queries to a resolver.
+- **Recursive Resolver:** Obtains DNS answers on behalf of clients.
+- **Root Server:** Directs queries toward the appropriate TLD servers.
+- **TLD Server:** Directs queries toward authoritative servers for a domain.
+- **Authoritative Server:** Provides official DNS records for a zone.
+- **DNS Zone:** An administrative portion of the DNS namespace.
+- **DNS Cache:** Stores previous DNS answers temporarily.
+- **DNS TTL:** Defines how long a DNS record may remain cached.
+- **Negative Caching:** Temporarily caches unsuccessful DNS responses.
+- **Reverse DNS:** Resolves an IP address to a hostname.
+- **Split-Horizon DNS:** Returns different DNS answers depending on the client's network.
+- **DNS Forwarder:** Sends DNS queries to another DNS server.
+- **DNS Round Robin:** Returns multiple addresses to distribute traffic across endpoints.
+- **DNS Propagation:** The process of DNS changes becoming visible as caches expire.
+- **DNSSEC:** Verifies the authenticity and integrity of DNS data.
+- **DoH:** Sends DNS queries over HTTPS.
+- **DoT:** Sends DNS queries over TLS.
+- **EDNS:** Extends DNS capabilities, including support for larger UDP responses.
+
+### DNS Resolution Flow
+
+    Client
+      |
+    Local Cache / Stub Resolver
+      |
+    Recursive Resolver
+      |
+    Root DNS Server
+      |
+    TLD DNS Server
+      |
+    Authoritative DNS Server
+
+The recursive resolver returns the answer to the client and may cache it.
+
+### DNS Records
+
+| Record | Purpose |
+|---|---|
+| A | Hostname to IPv4 |
+| AAAA | Hostname to IPv6 |
+| CNAME | Hostname alias |
+| MX | Mail server |
+| TXT | Text information |
+| NS | Authoritative name server |
+| PTR | Reverse DNS |
+| SRV | Service hostname and port |
+| SOA | Zone administrative information |
+| CAA | Authorized certificate authorities |
+
+### DNS Response Codes
+
+- **NOERROR:** The query completed successfully, possibly without matching records.
+- **NXDOMAIN:** The requested domain name does not exist.
+- **SERVFAIL:** The server could not complete the query.
+- **REFUSED:** The server refuses to process the query.
+- **FORMERR:** The DNS query has an invalid format.
+- **NODATA:** The name exists but has no record of the requested type.
+
+### DNS Troubleshooting Commands
+
+    dig example.com
+    dig example.com A
+    dig example.com AAAA
+    dig example.com CNAME
+    dig example.com MX
+    dig example.com +short
+    dig example.com +trace
+    dig @8.8.8.8 example.com
+    dig example.com +tcp
+    dig -x 8.8.8.8
+    nslookup example.com
+    getent hosts example.com
+    cat /etc/resolv.conf
+    cat /etc/hosts
+    cat /etc/nsswitch.conf
+    resolvectl status
+
+DNS uses both UDP and TCP port 53.
+
+---
+
+## 27. HTTP Fundamentals
+
+Hypertext Transfer Protocol defines how clients and servers exchange requests and responses.
+
+- **HTTP Request:** A message sent by a client requesting an operation.
+- **HTTP Response:** A message returned by a server.
+- **HTTP Method:** Defines the intended operation.
+- **HTTP Header:** Metadata describing a request or response.
+- **HTTP Body:** Data carried inside a request or response.
+- **URI:** Identifies a resource.
+- **URL:** Identifies a resource and how to access it.
+- **Cookie:** Data stored by a client and sent with matching requests.
+- **Session:** Maintains logical interaction state across multiple requests.
+- **Keep-Alive:** Reuses an existing HTTP connection for additional requests.
+- **CORS:** Controls browser access to resources across different origins.
+- **Redirect:** Instructs a client to access another URL.
+- **Compression:** Reduces the amount of transmitted data.
+- **Content Negotiation:** Selects a response representation based on client preferences.
+
+### HTTP Methods
+
+| Method | Purpose |
+|---|---|
+| GET | Retrieve a resource |
+| POST | Submit data for processing |
+| PUT | Create or replace a resource |
+| PATCH | Partially modify a resource |
+| DELETE | Remove a resource |
+| HEAD | Retrieve headers without a response body |
+| OPTIONS | Discover supported communication options |
+
+### HTTP Versions
+
+- **HTTP/1.0:** Commonly uses separate connections for requests.
+- **HTTP/1.1:** Supports persistent connections by default.
+- **HTTP/2:** Multiplexes multiple streams over a single TCP connection.
+- **HTTP/3:** Uses QUIC over UDP to reduce transport-level blocking between streams.
+
+### Important HTTP Headers
+
+- **Host:** Identifies the requested hostname.
+- **Content-Type:** Describes the format of the message body.
+- **Content-Length:** Describes the message body size in bytes.
+- **Authorization:** Carries authentication credentials.
+- **User-Agent:** Identifies the client software.
+- **Cache-Control:** Defines caching behavior.
+- **ETag:** Identifies a specific resource representation for cache validation.
+- **X-Forwarded-For:** Carries original client IP information through proxies.
+- **X-Forwarded-Proto:** Carries the original request protocol.
+- **Retry-After:** Indicates when a client should retry a request.
+
+Forwarded headers should only be trusted when received through trusted proxies.
+
+---
+
+## 28. HTTP Status Codes
+
+| Code | Meaning |
+|---|---|
+| 1xx | Informational |
+| 2xx | Successful |
+| 3xx | Redirection |
+| 4xx | Client error |
+| 5xx | Server error |
+
+### Common Status Codes
+
+- **200 OK:** Request completed successfully.
+- **201 Created:** Resource successfully created.
+- **202 Accepted:** Request accepted for processing.
+- **204 No Content:** Request succeeded without a response body.
+- **301 Moved Permanently:** Resource permanently moved.
+- **302 Found:** Resource temporarily available at another location.
+- **304 Not Modified:** Client can reuse its cached representation.
+- **400 Bad Request:** Request is invalid or malformed.
+- **401 Unauthorized:** Valid authentication credentials are required.
+- **403 Forbidden:** Server refuses to authorize the request.
+- **404 Not Found:** Requested resource does not exist or is not disclosed.
+- **405 Method Not Allowed:** HTTP method is not supported by the resource.
+- **408 Request Timeout:** Server did not receive a complete request in time.
+- **409 Conflict:** Request conflicts with the resource's current state.
+- **413 Content Too Large:** Request body exceeds the allowed size.
+- **429 Too Many Requests:** Client exceeded a request limit.
+- **500 Internal Server Error:** Unexpected server-side failure.
+- **502 Bad Gateway:** Proxy or gateway received an invalid upstream response.
+- **503 Service Unavailable:** Service is temporarily unable to handle requests.
+- **504 Gateway Timeout:** Proxy or gateway did not receive an upstream response in time.
+
+---
+
+## 29. TLS, HTTPS and Certificates
+
+- **HTTPS:** HTTP communication protected by TLS.
+- **TLS:** Provides encryption, integrity, and peer authentication.
+- **SSL:** An obsolete security protocol replaced by TLS.
+- **Encryption:** Converts readable data into protected data using cryptographic keys.
+- **Symmetric Encryption:** Uses the same secret key for encryption and decryption.
+- **Asymmetric Encryption:** Uses public and private keys for cryptographic operations.
+- **Hashing:** Produces a fixed-length value using a one-way function.
+- **Digital Certificate:** Binds an identity to a public key.
+- **CA:** A trusted authority that issues digital certificates.
+- **PKI:** Infrastructure used to manage certificates and trust relationships.
+- **CSR:** A request containing a public key and identity information for certificate issuance.
+- **Certificate Chain:** Connects an endpoint certificate to a trusted certificate authority.
+- **Root Certificate:** A certificate used as a trust anchor.
+- **Intermediate Certificate:** Connects endpoint certificates to a root authority.
+- **Self-Signed Certificate:** A certificate signed using its own private key.
+- **SAN:** Lists hostnames or IP addresses covered by a certificate.
+- **Certificate Expiration:** The time after which a certificate is no longer valid.
+- **Certificate Rotation:** Replaces certificates before expiration or compromise.
+- **SNI:** Indicates the requested hostname during TLS connection establishment.
+- **ALPN:** Negotiates an application protocol such as HTTP/2 during TLS establishment.
+- **mTLS:** Uses certificates to authenticate both client and server.
+- **Cipher Suite:** Defines cryptographic algorithms used to protect a TLS connection.
+- **TLS Termination:** Decrypts incoming TLS traffic at an intermediary.
+- **TLS Passthrough:** Forwards encrypted traffic without decrypting it.
+- **TLS Re-encryption:** Establishes a separate encrypted connection to the backend.
+
+### Simplified TLS Handshake
+
+1. Client proposes supported TLS parameters.
+2. Server selects compatible parameters.
+3. Server presents its certificate.
+4. Client validates the certificate and server identity.
+5. Both sides establish shared encryption keys.
+6. Encrypted application communication begins.
+
+TLS 1.3 is the modern TLS version, while TLS 1.2 remains widely supported.
+
+### TLS Troubleshooting
+
+    openssl s_client -connect example.com:443 -servername example.com
+    openssl s_client -connect example.com:443 -showcerts
+    openssl x509 -in cert.pem -noout -dates
+    openssl x509 -in cert.pem -noout -subject -issuer
+    openssl x509 -in cert.pem -noout -ext subjectAltName
+    curl -v https://example.com
+    curl --tlsv1.2 --tls-max 1.2 https://example.com
+    curl --tlsv1.3 --tls-max 1.3 https://example.com
+
+Common TLS failures:
+
+- Expired certificate.
+- Hostname mismatch.
+- Missing intermediate certificate.
+- Untrusted certificate authority.
+- Unsupported TLS version.
+- Incorrect SNI.
+- Incorrect system time.
+- Missing client certificate when mTLS is required.
+
+---
+
+## 30. APIs and Application Communication
+
+- **API:** A defined interface that allows software systems to communicate.
+- **REST:** An architectural style for resource-oriented communication.
+- **RPC:** Allows a system to invoke a procedure on another system.
+- **gRPC:** An RPC framework commonly using HTTP/2 and Protocol Buffers.
+- **GraphQL:** Allows clients to request specific data from an API.
+- **WebSocket:** Provides persistent, bidirectional communication between client and server.
+- **SSE:** Sends continuous server-to-client events over HTTP.
+- **Webhook:** An HTTP callback triggered by a specific event.
+- **Polling:** Repeatedly requests information to detect changes.
+- **Long Polling:** Keeps a request open until new data becomes available or a timeout occurs.
+- **Streaming:** Continuously transfers data as it becomes available.
+- **Synchronous Communication:** The caller waits for an operation to complete.
+- **Asynchronous Communication:** The caller can continue without waiting for completion.
+- **Publish-Subscribe:** Distributes messages from publishers to interested subscribers.
+- **Message Queue:** Stores messages until consumers process them.
+- **Backpressure:** Slows incoming work when consumers cannot keep up.
+- **Idempotency:** Repeating an operation produces the same intended effect as performing it once.
+
+### Communication Comparison
+
+| Technology | Communication Pattern |
+|---|---|
+| HTTP REST | Request-response |
+| WebSocket | Bidirectional persistent connection |
+| SSE | Server-to-client streaming |
+| gRPC | RPC and streaming |
+| Webhook | Event-triggered HTTP callback |
+| Message Queue | Asynchronous messaging |
+
+---
+
+## 31. Proxies and Traffic Management
+
+- **Proxy:** An intermediary that forwards communication between systems.
+- **Forward Proxy:** Makes requests on behalf of clients.
+- **Reverse Proxy:** Receives requests on behalf of backend servers.
+- **Transparent Proxy:** Intercepts traffic without explicit client configuration.
+- **SOCKS Proxy:** Forwards network connections independently of application protocols.
+- **API Gateway:** Manages and routes API requests through a centralized entry point.
+- **Edge Proxy:** Handles traffic at the boundary of an environment.
+- **Sidecar Proxy:** Runs alongside an application to manage its network communication.
+- **Service Mesh:** Manages service-to-service communication, security, and observability.
+- **CDN:** Delivers content from distributed locations closer to users.
+- **WAF:** Inspects HTTP traffic to protect web applications.
+- **Upstream:** In proxy terminology, a backend service receiving forwarded requests.
+- **Downstream:** In proxy terminology, the client or component sending requests to the proxy.
+
+### Forward Proxy
+
+    Client -> Forward Proxy -> Internet
+
+Represents and protects clients.
+
+### Reverse Proxy
+
+    Client -> Reverse Proxy -> Backend Servers
+
+Represents and protects backend services.
+
+### Common Technologies
+
+- NGINX.
+- HAProxy.
+- Envoy.
+- Traefik.
+- Squid.
+- Kong.
+- Istio.
+
+---
+
+## 32. Load Balancing
+
+A load balancer distributes traffic across multiple backend systems.
 
 Benefits:
 
-* high availability
-* scalability
-* fault tolerance
+- High availability.
+- Horizontal scalability.
+- Traffic distribution.
+- Fault tolerance.
+- Backend isolation.
 
-Types:
+### Load Balancer Types
 
-Layer 4 (TCP)
+- **Layer 4 Load Balancer:** Routes connections using transport information such as IP addresses and ports.
+- **Layer 7 Load Balancer:** Routes requests using application information such as HTTP headers and paths.
+- **Global Load Balancer:** Distributes traffic across geographic locations or regions.
+- **Internal Load Balancer:** Distributes traffic within a private network.
+- **External Load Balancer:** Provides access to services from external networks.
 
-Layer 7 (HTTP)
+### Load Balancing Algorithms
 
-Examples:
+- **Round Robin:** Distributes requests sequentially across available backends.
+- **Weighted Round Robin:** Sends more traffic to backends with higher assigned weights.
+- **Least Connections:** Selects the backend with the fewest active connections.
+- **Weighted Least Connections:** Considers active connections and backend capacity weights.
+- **Least Outstanding Requests:** Selects the backend with the fewest unfinished requests.
+- **Least Response Time:** Selects a backend based on observed response time.
+- **Random:** Selects a backend randomly.
+- **Power of Two Choices:** Selects two random backends and chooses the less loaded one.
+- **IP Hash:** Selects a backend using a hash of the client IP.
+- **Consistent Hashing:** Minimizes traffic reassignment when backends are added or removed.
+- **Resource-Based:** Selects a backend based on available resources.
+- **Geographic Routing:** Routes traffic according to geographic location.
+- **Latency-Based Routing:** Routes traffic toward endpoints expected to provide lower latency.
+- **Failover Routing:** Redirects traffic when a preferred endpoint becomes unavailable.
 
-Nginx
-HAProxy
-Cloud Load Balancers
+### Load Balancer Concepts
+
+- **Backend Pool:** A group of servers available to receive traffic.
+- **Health Check:** Verifies whether a backend can serve traffic.
+- **Active Health Check:** Periodically sends probes to backend services.
+- **Passive Health Check:** Detects backend failures from actual traffic.
+- **Sticky Session:** Routes related client requests to the same backend.
+- **Session Affinity:** Maintains a relationship between clients and selected backends.
+- **Connection Draining:** Allows existing connections to finish before removing a backend.
+- **VIP:** A virtual IP address representing a service or backend group.
+- **DSR:** Allows backend responses to bypass the load balancer.
+- **Host-Based Routing:** Routes requests according to the requested hostname.
+- **Path-Based Routing:** Routes requests according to the URL path.
+- **Header-Based Routing:** Routes requests according to HTTP header values.
+- **Traffic Mirroring:** Sends copies of requests to another backend.
+- **Weighted Routing:** Distributes traffic according to configured percentages or weights.
+
+### Common Algorithm Selection
+
+| Scenario | Suitable Algorithm |
+|---|---|
+| Similar backend capacity | Round Robin |
+| Different backend capacity | Weighted Round Robin |
+| Long-lived connections | Least Connections |
+| Variable request duration | Least Outstanding Requests |
+| Cache locality | Consistent Hashing |
+| Multi-region service | Latency-Based Routing |
 
 ---
 
-# 22. DNS Basics
+## 33. Network Security
 
-DNS translates domain names into IP addresses.
+- **Firewall:** Controls network traffic using security rules.
+- **Stateful Firewall:** Tracks connection state when filtering traffic.
+- **Stateless Firewall:** Evaluates packets independently without tracking connection state.
+- **ACL:** A set of rules that permits or denies access.
+- **Security Group:** A cloud mechanism that controls resource-level network access.
+- **Network ACL:** A cloud mechanism that filters traffic at a network or subnet boundary.
+- **Network Segmentation:** Divides networks to limit access and reduce failure impact.
+- **Microsegmentation:** Applies granular network restrictions between individual workloads.
+- **Zero Trust:** Requires explicit verification rather than assuming network-based trust.
+- **Default Deny:** Blocks traffic unless explicitly permitted.
+- **Allowlist:** Permits only explicitly approved traffic.
+- **Denylist:** Blocks explicitly identified traffic.
+- **IDS:** Detects suspicious network activity.
+- **IPS:** Detects and blocks suspicious network activity.
+- **DDoS:** Attempts to overwhelm services using distributed traffic.
+- **SYN Flood:** Attempts to exhaust connection establishment resources.
+- **DNS Spoofing:** Introduces false DNS responses.
+- **IP Spoofing:** Falsifies the source IP address of network packets.
+- **MITM:** Intercepts communication between systems without authorization.
+- **Network Hardening:** Reduces network exposure and unnecessary access.
+- **Defense in Depth:** Uses multiple security layers to reduce risk.
+- **Least Privilege:** Grants only the access required to perform a task.
+
+---
+
+## 34. VPNs, Tunnels and Overlay Networks
+
+- **VPN:** Provides private network connectivity, commonly through encrypted tunnels.
+- **Site-to-Site VPN:** Connects entire networks through a VPN.
+- **Client-to-Site VPN:** Connects an individual client to a private network.
+- **IPsec:** A protocol suite that protects IP communication.
+- **IKE:** Negotiates security associations and keys for IPsec.
+- **WireGuard:** A lightweight VPN protocol using modern cryptography.
+- **OpenVPN:** A VPN solution commonly using TLS-based security.
+- **GRE:** Encapsulates network traffic inside IP packets without providing encryption by itself.
+- **Tunnel:** Carries one network protocol inside another protocol.
+- **Overlay Network:** A virtual network built on top of another network.
+- **Underlay Network:** The underlying network carrying overlay traffic.
+- **VXLAN:** Encapsulates Layer 2 traffic over a Layer 3 network using UDP.
+- **VTEP:** Encapsulates and decapsulates VXLAN traffic.
+- **VNI:** Identifies a VXLAN network segment.
+- **Geneve:** A network virtualization encapsulation protocol.
+- **SDN:** Manages network behavior through programmable control mechanisms.
+
+---
+
+## 35. Linux Networking Architecture
+
+- **Network Namespace:** Isolates interfaces, routes, sockets, and other networking resources.
+- **veth Pair:** Two connected virtual interfaces that transfer traffic between namespaces.
+- **Linux Bridge:** A software switch that connects network interfaces at Layer 2.
+- **Loopback Interface:** A virtual interface used for local communication.
+- **Netfilter:** A Linux kernel framework for packet filtering and network translation.
+- **iptables:** A tool used to configure Netfilter packet filtering and NAT.
+- **nftables:** A modern Linux packet filtering and NAT framework.
+- **conntrack:** Tracks network connection state for filtering and NAT.
+- **IPVS:** A Linux kernel mechanism for Layer 4 load balancing.
+- **eBPF:** Executes verified programs within the kernel for networking, security, and observability.
+- **XDP:** An eBPF-based mechanism for processing packets early in the receive path.
+- **Traffic Control (tc):** Configures packet scheduling, shaping, and filtering.
+- **IP Forwarding:** Allows Linux to forward packets between network interfaces.
+
+### Common iptables Tables
+
+- **filter:** Allows or blocks packets.
+- **nat:** Performs network address translation.
+- **mangle:** Modifies packet properties.
+- **raw:** Controls early packet processing and connection tracking behavior.
+
+### Common Netfilter Chains
+
+- **PREROUTING:** Processes incoming packets before routing decisions.
+- **INPUT:** Processes packets destined for the local system.
+- **FORWARD:** Processes packets routed through the system.
+- **OUTPUT:** Processes locally generated packets.
+- **POSTROUTING:** Processes packets before they leave the system.
+
+### Simplified Packet Flow
+
+Incoming traffic to local application:
+
+    PREROUTING -> Routing Decision -> INPUT -> Application
+
+Forwarded traffic:
+
+    PREROUTING -> Routing Decision -> FORWARD -> POSTROUTING
+
+Locally generated traffic:
+
+    Application -> OUTPUT -> POSTROUTING
+
+### Useful Commands
+
+    ip netns list
+    ip link show
+    bridge link
+    iptables -L -n -v
+    iptables -t nat -L -n -v
+    nft list ruleset
+    conntrack -L
+    conntrack -S
+    sysctl net.ipv4.ip_forward
+    sysctl net.netfilter.nf_conntrack_count
+    sysctl net.netfilter.nf_conntrack_max
+
+---
+
+## 36. Cloud Networking
+
+- **VPC:** A logically isolated virtual network within a cloud environment.
+- **Region:** A geographic area containing cloud infrastructure.
+- **Availability Zone:** An isolated infrastructure location within a cloud region.
+- **Public Subnet:** A subnet with routing that permits direct internet access when properly configured.
+- **Private Subnet:** A subnet without direct routing to the public internet.
+- **Route Table:** Defines network traffic forwarding paths.
+- **Internet Gateway:** Connects a cloud network to the internet.
+- **NAT Gateway:** Provides outbound connectivity for private resources.
+- **VPC Peering:** Connects separate virtual private networks through private routing.
+- **Transit Gateway:** Provides centralized routing between multiple networks.
+- **Private Endpoint:** Provides private access to a cloud service.
+- **Private Link:** Connects consumers to services through private endpoints.
+- **Elastic IP:** A persistent public IP address that can be reassigned.
+- **Virtual Network Interface:** A virtual interface attached to a cloud resource.
+- **Security Group:** Controls network access at the resource or interface level.
+- **Network ACL:** Controls traffic at the subnet or network boundary.
+- **Flow Logs:** Record network flow metadata for monitoring and troubleshooting.
+- **Direct Connect:** Provides dedicated private connectivity between external infrastructure and AWS.
+- **Hybrid Networking:** Connects cloud environments with on-premises infrastructure.
+- **Cross-Region Networking:** Enables communication between resources in different regions.
+- **CIDR Overlap:** Occurs when connected networks use overlapping address ranges.
+
+### Typical Cloud Architecture
+
+    Internet
+       |
+    Internet Gateway
+       |
+    Public Load Balancer
+       |
+    Private Application Subnet
+       |
+    Private Database Subnet
+
+### Private Outbound Connectivity
+
+    Private Instance
+       |
+    NAT Gateway
+       |
+    Internet Gateway
+       |
+    Internet
+
+### AWS Networking Services
+
+- **Amazon VPC:** Provides isolated virtual networks.
+- **ALB:** Provides application-layer load balancing.
+- **NLB:** Provides transport-layer load balancing.
+- **Route 53:** Provides DNS and traffic routing services.
+- **CloudFront:** Provides global content delivery.
+- **AWS WAF:** Protects web applications.
+- **AWS Shield:** Provides DDoS protection.
+- **Transit Gateway:** Connects multiple networks through centralized routing.
+- **PrivateLink:** Provides private connectivity to supported services.
+- **VPC Flow Logs:** Records network traffic metadata.
+
+### IBM Cloud Networking Concepts
+
+- IBM Cloud VPC.
+- VPC Load Balancers.
+- Public Gateways.
+- Floating IPs.
+- Security Groups.
+- Network ACLs.
+- Virtual Private Endpoints.
+- Transit Gateway.
+- Direct Link.
+
+---
+
+## 37. Kubernetes Networking
+
+Kubernetes provides a networking model that enables communication between Pods, Services, and external systems.
+
+### Core Networking Model
+
+- Pods receive their own IP addresses.
+- Pods can normally communicate across nodes without NAT between Pod IPs.
+- Nodes can communicate with Pods according to the networking model.
+- Network policies may restrict permitted communication.
+- Services provide stable access to changing Pod endpoints.
+
+### Kubernetes Networking Components
+
+- **Pod IP:** The IP address assigned to an individual Pod.
+- **Pod CIDR:** An IP range allocated for Pod networking.
+- **Service CIDR:** An IP range allocated for virtual Service addresses.
+- **Node IP:** The IP address assigned to a Kubernetes node.
+- **CNI:** A standard interface used to configure container networking.
+- **CNI Plugin:** Implements Pod connectivity and potentially network policy enforcement.
+- **kube-proxy:** Implements Kubernetes Service traffic forwarding in conventional clusters.
+- **CoreDNS:** Provides DNS-based service discovery.
+- **EndpointSlice:** Stores backend endpoint information associated with Services.
+- **NetworkPolicy:** Defines permitted Pod ingress and egress traffic.
+- **Ingress:** Defines HTTP and HTTPS routing rules.
+- **Ingress Controller:** Implements Ingress routing rules.
+- **Gateway API:** Provides extensible APIs for managing network traffic.
+- **Service Mesh:** Manages communication between application services.
+- **hostNetwork:** Allows a Pod to use the node's network namespace.
+- **hostPort:** Exposes a container port through a port on the node.
+- **Network Namespace:** Isolates a Pod's networking resources.
+
+### CNI Plugins
+
+- **Calico:** Provides Pod networking and network policy enforcement.
+- **Flannel:** Provides basic Pod networking without native NetworkPolicy enforcement.
+- **Cilium:** Provides eBPF-based networking, security, and observability.
+- **Antrea:** Provides networking and policy enforcement using Open vSwitch.
+- **Multus:** Allows Pods to attach multiple network interfaces.
+
+### Kubernetes Service Types
+
+- **ClusterIP:** Exposes a Service through an internal virtual IP.
+- **NodePort:** Exposes a Service through a port on Kubernetes nodes.
+- **LoadBalancer:** Requests an external or internal load balancer from a supported implementation.
+- **ExternalName:** Returns a DNS alias pointing to an external hostname.
+- **Headless Service:** Exposes endpoint addresses through DNS without a virtual ClusterIP.
+
+### Service Ports
+
+- **port:** The port exposed by the Service.
+- **targetPort:** The destination port on the backend Pod.
+- **nodePort:** The port exposed on Kubernetes nodes.
+- **containerPort:** Declares the port used by a container but does not expose it by itself.
+
+### Service Traffic Flow
+
+    Client -> Service ClusterIP -> Selected Pod
+
+### External Traffic Flow
+
+    Client
+      |
+    Cloud Load Balancer
+      |
+    Ingress Controller / Gateway
+      |
+    Kubernetes Service
+      |
+    Application Pod
+
+### Pod-to-Pod Traffic
+
+Same node:
+
+    Pod A -> Local CNI Datapath -> Pod B
+
+Different nodes:
+
+    Pod A -> Source Node -> Network -> Destination Node -> Pod B
+
+The exact path depends on the CNI implementation.
+
+### Kubernetes DNS
+
+Service DNS format:
+
+    service.namespace.svc.cluster.local
 
 Example:
 
-example.com → 93.184.216.34
+    database.production.svc.cluster.local
 
-Important DNS records:
+- **Cluster Domain:** The DNS suffix used by the Kubernetes cluster.
+- **Search Domain:** A suffix automatically appended during hostname resolution.
+- **ndots:** Controls when DNS queries are attempted as absolute names before applying search domains.
+- **ClusterFirst:** Uses cluster DNS for Pod name resolution by default.
+- **NodeLocal DNSCache:** Runs local DNS caching agents on nodes to improve DNS performance.
 
-A record
-AAAA record
-CNAME
-MX
-TXT
+### NetworkPolicy
+
+- NetworkPolicies are additive.
+- Policies select Pods using labels.
+- Ingress and egress isolation are evaluated independently.
+- Communication must satisfy applicable source egress and destination ingress policies.
+- A CNI that supports policy enforcement is required.
+- NetworkPolicies do not provide general Layer 7 HTTP filtering.
+
+### Ingress vs Gateway API
+
+- **Ingress:** Provides basic HTTP and HTTPS routing to Services.
+- **GatewayClass:** Defines the controller responsible for implementing Gateways.
+- **Gateway:** Defines network listeners and traffic entry points.
+- **HTTPRoute:** Defines HTTP routing rules and backend destinations.
+- **GRPCRoute:** Defines gRPC routing rules.
+- **ReferenceGrant:** Allows supported cross-namespace resource references.
+- **Gateway Controller:** Implements Gateway API resources.
+
+### Kubernetes Service Traffic Policies
+
+- **externalTrafficPolicy: Cluster:** Allows external Service traffic to reach eligible endpoints across the cluster.
+- **externalTrafficPolicy: Local:** Restricts external Service traffic to local endpoints and can preserve client source IP.
+- **internalTrafficPolicy: Cluster:** Allows internal Service traffic to reach endpoints across the cluster.
+- **internalTrafficPolicy: Local:** Restricts internal Service traffic to node-local endpoints.
+- **SessionAffinity: ClientIP:** Attempts to route connections from the same client IP to the same backend.
+
+### Kubernetes Troubleshooting Commands
+
+    kubectl get nodes -o wide
+    kubectl get pods -A -o wide
+    kubectl get svc -A
+    kubectl get endpointslices -A
+    kubectl get networkpolicy -A
+    kubectl get ingress -A
+    kubectl get gateway -A
+    kubectl get httproute -A
+    kubectl get gatewayclass
+    kubectl get pods -n kube-system
+    kubectl describe svc SERVICE -n NAMESPACE
+    kubectl describe pod POD -n NAMESPACE
+    kubectl logs -n kube-system -l k8s-app=kube-dns
+    kubectl exec -n NAMESPACE POD -- cat /etc/resolv.conf
+    kubectl exec -n NAMESPACE POD -- nslookup SERVICE
+    kubectl exec -n NAMESPACE POD -- curl -v http://SERVICE:PORT
+    kubectl port-forward -n NAMESPACE svc/SERVICE 8080:80
+
+Temporary troubleshooting Pod:
+
+    kubectl run netshoot \
+      --image=nicolaka/netshoot \
+      --restart=Never \
+      --rm -it \
+      -n NAMESPACE \
+      -- bash
+
+Use an approved image and the affected namespace when troubleshooting production environments.
 
 ---
 
-# 23. Observability for Networking
+## 38. Service Mesh
 
-SRE teams monitor networking using:
+A service mesh manages service-to-service communication independently of application business logic.
 
-* latency metrics
-* packet loss
-* request rates
-* connection errors
+- **Data Plane:** Processes actual service traffic.
+- **Control Plane:** Configures traffic management and security behavior.
+- **Sidecar Proxy:** Runs alongside an application to intercept or manage traffic.
+- **Sidecarless Mesh:** Manages workload traffic without requiring a dedicated proxy in every Pod.
+- **mTLS:** Encrypts and authenticates communication between services.
+- **Traffic Splitting:** Distributes traffic between service versions.
+- **Service Identity:** Identifies a workload independently of its IP address.
+- **Service Discovery:** Automatically locates available service instances.
+- **Authorization Policy:** Controls which workloads may communicate.
+- **Outlier Detection:** Removes unhealthy backends based on observed failures.
+- **Circuit Breaking:** Limits traffic toward unhealthy or overloaded dependencies.
+- **Distributed Tracing:** Tracks requests across multiple services.
 
-Tools commonly used:
+Common technologies:
 
-Prometheus
-Grafana
-tcpdump
-Wireshark
+- Istio.
+- Linkerd.
+- Consul.
+- Cilium Service Mesh.
+- Envoy.
 
 ---
 
-# Conclusion
+## 39. Network Performance
 
-Networking knowledge is critical for Senior Site Reliability Engineers.
+- **Latency:** The time required to complete an operation.
+- **RTT:** The time required to send data and receive a response.
+- **Bandwidth:** The maximum data transfer capacity of a network link.
+- **Throughput:** The actual amount of data transferred per unit of time.
+- **Goodput:** The amount of useful application data successfully transferred per unit of time.
+- **Packet Loss:** Packets that fail to reach their destination.
+- **Jitter:** Variation in packet delay.
+- **Congestion:** Occurs when network demand exceeds available capacity.
+- **Saturation:** The degree to which a resource is approaching or exceeding its capacity.
+- **Bottleneck:** A component that limits overall network performance.
+- **Queueing Delay:** Time spent waiting in network queues.
+- **Propagation Delay:** Time required for a signal to travel through a medium.
+- **Transmission Delay:** Time required to place packet bits onto a network link.
+- **Processing Delay:** Time required to inspect and process a packet.
+- **Bufferbloat:** Excessive buffering that causes high latency under load.
+- **Bandwidth-Delay Product:** The amount of data required in flight to fully utilize a network path.
+- **QoS:** Prioritizes traffic according to defined service requirements.
+- **Traffic Shaping:** Delays traffic to control its transmission rate.
+- **Traffic Policing:** Enforces traffic limits by dropping or marking excess traffic.
+- **Rate Limiting:** Restricts the number of requests or amount of traffic within a period.
+- **PPS:** The number of packets processed per second.
+- **RPS:** The number of requests processed per second.
+- **Connection Rate:** The number of new connections established per unit of time.
 
-Key skills include:
+### Latency Percentiles
 
-* understanding TCP/IP
-* routing protocols
-* DNS infrastructure
-* packet analysis
-* troubleshooting production incidents
+- **P50:** 50% of observations are at or below this value.
+- **P95:** 95% of observations are at or below this value.
+- **P99:** 99% of observations are at or below this value.
+- **Tail Latency:** The high-latency portion of a response time distribution.
+
+---
+
+## 40. Network Resilience Patterns
+
+- **Timeout:** Limits how long a network operation may wait.
+- **Deadline:** Defines the latest time by which an operation must complete.
+- **Retry:** Repeats a failed operation when recovery may be possible.
+- **Exponential Backoff:** Progressively increases the delay between retries.
+- **Jitter:** Randomizes retry delays to prevent synchronized retry attempts.
+- **Retry Budget:** Limits additional traffic generated by retries.
+- **Retry Storm:** Excessive retries that overload an already unhealthy system.
+- **Circuit Breaker:** Temporarily stops requests to an unhealthy dependency.
+- **Bulkhead:** Isolates resources to prevent failures from spreading.
+- **Load Shedding:** Rejects excess requests to protect system stability.
+- **Backpressure:** Slows incoming work when downstream systems cannot keep up.
+- **Connection Pooling:** Reuses existing connections to reduce connection overhead.
+- **Graceful Degradation:** Preserves essential functionality during partial failures.
+- **Failover:** Redirects traffic to a healthy alternative.
+- **Failback:** Returns traffic to the original system after recovery.
+- **Health Checking:** Verifies whether a component can serve traffic.
+- **Connection Draining:** Allows active connections to complete before backend removal.
+- **Network Partition:** Prevents parts of a distributed system from communicating.
+- **Cascading Failure:** A failure that spreads across dependent components.
+
+Retries should be bounded and used only when the operation can be safely repeated.
+
+---
+
+## 41. Linux Networking Troubleshooting Commands
+
+### Interfaces and IP Addresses
+
+    ip a
+    ip -br a
+    ip link show
+    ip -s link
+    ethtool eth0
+    ethtool -S eth0
+
+- **ip a:** Displays interfaces and IP addresses.
+- **ip -br a:** Displays a compact interface summary.
+- **ip link:** Displays interface configuration and state.
+- **ip -s link:** Displays interface traffic, errors, and dropped packets.
+- **ethtool:** Displays network interface settings and hardware statistics.
+
+### Routing
+
+    ip route
+    ip route get 8.8.8.8
+    ip rule
+    traceroute example.com
+    traceroute -T -p 443 example.com
+    tracepath example.com
+    mtr -rw -c 20 example.com
+
+- **ip route:** Displays the routing table.
+- **ip route get:** Shows the selected route for a destination.
+- **ip rule:** Displays policy-based routing rules.
+- **traceroute:** Identifies routing hops toward a destination.
+- **tracepath:** Traces network paths and discovers path MTU.
+- **mtr:** Combines path tracing with latency and packet loss measurements.
+
+### Connectivity
+
+    ping -c 4 example.com
+    nc -vz -w 5 example.com 443
+    curl -v https://example.com
+    curl -I https://example.com
+    curl --connect-timeout 5 --max-time 15 https://example.com
+
+- **ping:** Tests ICMP reachability and round-trip time.
+- **nc:** Tests TCP or UDP communication.
+- **curl:** Tests application protocols and inspects responses.
+
+### Connections and Listening Ports
+
+    ss -lntp
+    ss -lunp
+    ss -ant
+    ss -s
+    ss -tin
+    ss -ant state established
+    ss -ant state time-wait
+    ss -ant state close-wait
+    ss -ant state syn-sent
+    lsof -i :443
+
+- **ss -lntp:** Displays listening TCP sockets and processes.
+- **ss -lunp:** Displays listening UDP sockets and processes.
+- **ss -ant:** Displays all TCP sockets numerically.
+- **ss -s:** Displays socket statistics.
+- **ss -tin:** Displays detailed TCP connection information.
+- **lsof -i:** Identifies processes using network sockets.
+
+### DNS
+
+    dig example.com
+    dig @8.8.8.8 example.com
+    dig example.com +trace
+    dig example.com +tcp
+    getent hosts example.com
+    cat /etc/resolv.conf
+    cat /etc/hosts
+    resolvectl status
+
+### Firewall and Connection Tracking
+
+    iptables -L -n -v
+    iptables -t nat -L -n -v
+    nft list ruleset
+    conntrack -S
+    sysctl net.netfilter.nf_conntrack_count
+    sysctl net.netfilter.nf_conntrack_max
+
+### Network Statistics
+
+    nstat
+    netstat -s
+    sar -n DEV 1 5
+    sar -n TCP,ETCP 1 5
+    ip -s link
+
+### Bandwidth Testing
+
+On the destination:
+
+    iperf3 -s
+
+On the source:
+
+    iperf3 -c SERVER_IP
+
+Reverse direction:
+
+    iperf3 -c SERVER_IP -R
+
+iperf3 generates network traffic and should be used carefully in production.
+
+---
+
+## 42. Packet Capture and Analysis
+
+Packet capture allows SREs to inspect actual network communication.
+
+- **tcpdump:** Captures and inspects network packets from the command line.
+- **Wireshark:** Provides graphical packet analysis.
+- **tshark:** Provides command-line packet analysis using Wireshark capabilities.
+- **PCAP:** A file format used to store captured network packets.
+- **Capture Filter:** Limits which packets are collected.
+- **Display Filter:** Limits which captured packets are displayed.
+
+### tcpdump Examples
+
+Capture all interfaces:
+
+    tcpdump -ni any
+
+Capture a specific interface:
+
+    tcpdump -ni eth0
+
+Capture traffic involving a specific host:
+
+    tcpdump -ni any host 192.168.1.10
+
+Capture HTTPS traffic:
+
+    tcpdump -ni any tcp port 443
+
+Capture DNS traffic:
+
+    tcpdump -ni any port 53
+
+Capture ICMP traffic:
+
+    tcpdump -ni any icmp
+
+Capture traffic between specific systems:
+
+    tcpdump -ni any host 10.0.0.10 and host 10.0.0.20
+
+Capture TCP SYN packets:
+
+    tcpdump -ni any 'tcp[tcpflags] & tcp-syn != 0'
+
+Capture TCP reset packets:
+
+    tcpdump -ni any 'tcp[tcpflags] & tcp-rst != 0'
+
+Capture a limited number of packets:
+
+    tcpdump -ni any -c 100
+
+Save packets to a file:
+
+    tcpdump -ni any -c 1000 -w capture.pcap
+
+Read a capture file:
+
+    tcpdump -nn -r capture.pcap
+
+### Common Wireshark Display Filters
+
+    dns
+    tcp
+    udp
+    icmp
+    tcp.port == 443
+    ip.addr == 192.168.1.10
+    tcp.flags.reset == 1
+    tcp.analysis.retransmission
+    tcp.analysis.duplicate_ack
+    tcp.analysis.zero_window
+
+Packet captures may contain sensitive information and must be collected and stored securely.
+
+---
+
+## 43. HTTP Performance Troubleshooting
+
+curl can measure the time spent during different phases of an HTTP request.
+
+    curl -sS -o /dev/null \
+      -w 'DNS: %{time_namelookup}\nTCP: %{time_connect}\nTLS: %{time_appconnect}\nTTFB: %{time_starttransfer}\nTotal: %{time_total}\n' \
+      https://example.com
+
+- **DNS:** Time from request start until name resolution completes.
+- **TCP:** Time from request start until connection establishment completes.
+- **TLS:** Time from request start until the TLS handshake completes.
+- **TTFB:** Time from request start until the first response byte arrives.
+- **Total:** Total request duration.
+
+These values are cumulative; subtract previous timestamps to estimate individual phase durations.
+
+### Bypass DNS While Preserving Hostname and SNI
+
+    curl -v \
+      --resolve example.com:443:192.168.1.10 \
+      https://example.com
+
+Useful for testing a specific backend or load balancer IP without changing DNS.
+
+### Inspect HTTP Response Headers
+
+    curl -I https://example.com
+
+### Inspect Request and Response Details
+
+    curl -v https://example.com
+
+### Test a Specific HTTP Version
+
+    curl --http1.1 https://example.com
+    curl --http2 https://example.com
+
+HTTP/2 support depends on the curl build and server configuration.
+
+---
+
+## 44. Network Observability
+
+Network observability helps determine whether communication is healthy and identify where failures occur.
+
+### Key Network Metrics
+
+- Network throughput.
+- Network utilization.
+- Packet loss.
+- Packet drops.
+- Packet errors.
+- Network latency.
+- TCP retransmissions.
+- TCP connection count.
+- Connection establishment failures.
+- DNS query latency.
+- DNS error rate.
+- TLS handshake failures.
+- HTTP request rate.
+- HTTP error rate.
+- HTTP response latency.
+- Load balancer healthy backend count.
+- Connection tracking utilization.
+- Socket utilization.
+- Ephemeral port utilization.
+
+### Monitoring Tools
+
+- **Prometheus:** Collects and queries time-series metrics.
+- **Grafana:** Visualizes metrics and operational data.
+- **Node Exporter:** Exposes Linux system and network metrics.
+- **Blackbox Exporter:** Performs HTTP, TCP, DNS, and ICMP probes.
+- **SNMP Exporter:** Collects metrics from network devices.
+- **Hubble:** Provides network flow visibility for Cilium environments.
+- **OpenTelemetry:** Collects and exports application telemetry.
+- **Wireshark:** Analyzes captured network packets.
+- **tcpdump:** Captures network traffic.
+- **Flow Logs:** Provide network communication metadata.
+
+### Prometheus Examples
+
+Network receive throughput in bits per second:
+
+    rate(node_network_receive_bytes_total[5m]) * 8
+
+Network transmit throughput in bits per second:
+
+    rate(node_network_transmit_bytes_total[5m]) * 8
+
+Received packet drops per second:
+
+    rate(node_network_receive_drop_total[5m])
+
+Transmitted packet drops per second:
+
+    rate(node_network_transmit_drop_total[5m])
+
+TCP retransmissions per second:
+
+    rate(node_netstat_Tcp_RetransSegs[5m])
+
+Current established TCP connections:
+
+    node_netstat_Tcp_CurrEstab
+
+Connection tracking utilization percentage:
+
+    100 * node_nf_conntrack_entries
+      / node_nf_conntrack_entries_limit
+
+Blackbox probe success:
+
+    probe_success
+
+Blackbox probe duration:
+
+    probe_duration_seconds
+
+Metric availability depends on enabled exporters and collectors.
+
+---
+
+## 45. End-to-End Request Flow
+
+### What Happens When a User Opens an HTTPS Website?
+
+Typical flow:
+
+1. The browser checks its DNS cache.
+2. DNS resolves the hostname to an IP address.
+3. The operating system selects a network route.
+4. ARP or NDP resolves the local next-hop address if required.
+5. A TCP connection is established for HTTP/1.1 or HTTP/2.
+6. The TLS handshake establishes secure communication.
+7. The browser sends an HTTP request.
+8. A load balancer or reverse proxy receives the request.
+9. Traffic is forwarded to an available backend.
+10. The application processes the request.
+11. The application may query databases or other dependencies.
+12. The server returns an HTTP response.
+13. The browser processes the response.
+
+HTTP/3 uses QUIC over UDP instead of a separate TCP connection.
+
+Cached resources, persistent connections, and other optimizations may skip some steps.
+
+### Typical Production Architecture
+
+    User
+      |
+    DNS
+      |
+    CDN / WAF
+      |
+    Public Load Balancer
+      |
+    Reverse Proxy / Ingress
+      |
+    Application Service
+      |
+    Application Instances
+      |
+    Cache / Database / External Dependencies
+
+A Senior SRE should be able to identify failures at every stage.
+
+---
+
+## 46. Production Network Troubleshooting Methodology
+
+Always troubleshoot systematically rather than making random changes.
+
+### Step 1 - Define the Problem
+
+- What service is affected?
+- Which users are affected?
+- When did the issue begin?
+- Is the failure constant or intermittent?
+- Is the problem limited to a node, namespace, zone, or region?
+- Were there recent deployments or configuration changes?
+
+### Step 2 - Validate DNS
+
+    dig example.com
+    getent hosts example.com
+
+Confirm that the hostname resolves to the expected address.
+
+### Step 3 - Validate Routing
+
+    ip route get DESTINATION_IP
+    traceroute DESTINATION_IP
+
+Confirm that the system has a valid route.
+
+### Step 4 - Validate Basic Reachability
+
+    ping -c 4 DESTINATION_IP
+
+Remember that ICMP may be blocked.
+
+### Step 5 - Validate the Destination Port
+
+    nc -vz -w 5 DESTINATION_IP PORT
+
+Confirm that the required TCP port is reachable.
+
+### Step 6 - Validate the Listening Service
+
+Run on the destination:
+
+    ss -lntp
+
+Confirm that the application is listening on the expected address and port.
+
+### Step 7 - Validate Security Rules
+
+    iptables -L -n -v
+    nft list ruleset
+
+Also inspect cloud security groups, network ACLs, and Kubernetes NetworkPolicies.
+
+### Step 8 - Validate TLS
+
+    openssl s_client \
+      -connect example.com:443 \
+      -servername example.com
+
+Confirm that the certificate and TLS handshake are valid.
+
+### Step 9 - Validate Application Communication
+
+    curl -v https://example.com
+
+Inspect the HTTP status, response headers, and application behavior.
+
+### Step 10 - Validate Load Balancer and Backends
+
+- Check backend health.
+- Verify listeners and routing rules.
+- Verify backend ports.
+- Inspect health check configuration.
+- Test backends directly when permitted.
+- Compare healthy and unhealthy instances.
+
+### Step 11 - Analyze Packets
+
+    tcpdump -ni any host DESTINATION_IP
+
+Capture traffic at the source and destination when possible.
+
+### Step 12 - Validate Recovery
+
+- Confirm service availability.
+- Check user-facing error rates.
+- Verify latency.
+- Confirm traffic distribution.
+- Monitor for recurrence.
+
+---
+
+## 47. Common Production Troubleshooting Scenarios
+
+### Scenario 1 - DNS Resolution Failure
+
+Symptoms:
+
+- Could not resolve host.
+- NXDOMAIN.
+- SERVFAIL.
+- DNS timeout.
+
+Investigate:
+
+- Resolver configuration.
+- DNS server availability.
+- Incorrect or missing DNS records.
+- DNS cache.
+- Search domains.
+- Firewall or NetworkPolicy restrictions.
+- CoreDNS health.
+
+Commands:
+
+    cat /etc/resolv.conf
+    dig example.com
+    dig @DNS_SERVER example.com
+    getent hosts example.com
+
+---
+
+### Scenario 2 - Connection Refused
+
+Meaning:
+
+The destination actively rejected the connection, commonly because no service is listening.
+
+Investigate:
+
+- Application process status.
+- Incorrect destination port.
+- Incorrect listening address.
+- Application startup failures.
+- Firewall reject rules.
+
+Commands:
+
+    nc -vz HOST PORT
+    ss -lntp
+    systemctl status SERVICE
+    journalctl -u SERVICE
+
+---
+
+### Scenario 3 - Connection Timeout
+
+Meaning:
+
+The connection could not be established within the allowed time.
+
+Investigate:
+
+- Firewall dropping packets.
+- Missing routes.
+- NetworkPolicy restrictions.
+- Unreachable destination.
+- Asymmetric routing.
+- Overloaded connection queues.
+
+Commands:
+
+    ip route get DESTINATION_IP
+    nc -vz -w 5 HOST PORT
+    traceroute HOST
+    tcpdump -ni any host DESTINATION_IP
+
+---
+
+### Scenario 4 - Connection Reset
+
+Meaning:
+
+A TCP connection was abruptly terminated.
+
+Investigate:
+
+- Application restarts.
+- Load balancer idle timeouts.
+- Firewall behavior.
+- Backend failures.
+- Application closing sockets unexpectedly.
+
+Commands:
+
+    ss -ant
+    tcpdump -ni any 'tcp[tcpflags] & tcp-rst != 0'
+
+---
+
+### Scenario 5 - High Network Latency
+
+Investigate:
+
+- Network congestion.
+- Packet retransmissions.
+- Routing changes.
+- DNS delays.
+- TLS handshake delays.
+- Backend processing delays.
+- Resource saturation.
+
+Commands:
+
+    ping -c 10 HOST
+    mtr -rw -c 20 HOST
+    ss -tin
+    ip -s link
+    curl -v https://HOST
+
+Use curl timing metrics to distinguish network delays from application processing delays.
+
+---
+
+### Scenario 6 - Packet Loss
+
+Investigate:
+
+- Interface errors.
+- Congested links.
+- Network device failures.
+- Incorrect MTU.
+- Firewall drops.
+- Resource saturation.
+
+Commands:
+
+    ping -c 20 HOST
+    mtr -rw -c 20 HOST
+    ip -s link
+    ethtool -S eth0
+    nstat
+
+Intermediate-hop loss in mtr may indicate ICMP rate limiting rather than actual forwarding loss.
+
+---
+
+### Scenario 7 - MTU Mismatch
+
+Symptoms:
+
+- Small requests succeed.
+- Large requests fail or hang.
+- TLS connections stall.
+- VPN or overlay traffic behaves inconsistently.
+
+Commands:
+
+    ip link show
+    tracepath HOST
+    ping -M do -s 1472 HOST
+
+Investigate path MTU, tunnel overhead, ICMP filtering, and TCP MSS.
+
+---
+
+### Scenario 8 - TLS Certificate Failure
+
+Investigate:
+
+- Certificate expiration.
+- Incorrect hostname.
+- Missing certificate chain.
+- Untrusted CA.
+- Unsupported TLS version.
+- Incorrect SNI.
+- System clock.
+
+Commands:
+
+    openssl s_client -connect HOST:443 -servername HOST
+    openssl x509 -in cert.pem -noout -dates
+    curl -v https://HOST
+    timedatectl status
+
+---
+
+### Scenario 9 - HTTP 502 Bad Gateway
+
+Investigate:
+
+- Backend connection failures.
+- Incorrect backend protocol.
+- Invalid upstream responses.
+- Backend application crashes.
+- TLS mismatch between proxy and backend.
+
+Check proxy logs and test the upstream service directly.
+
+---
+
+### Scenario 10 - HTTP 503 Service Unavailable
+
+Investigate:
+
+- No healthy backends.
+- Failed readiness checks.
+- Application overload.
+- Maintenance mode.
+- Insufficient capacity.
+- Load shedding.
+
+Check backend health, application logs, and resource metrics.
+
+---
+
+### Scenario 11 - HTTP 504 Gateway Timeout
+
+Investigate:
+
+- Slow backend processing.
+- Database latency.
+- Network delays.
+- Unresponsive dependencies.
+- Incorrect timeout configuration.
+
+Compare gateway timeout settings with actual upstream response times.
+
+---
+
+### Scenario 12 - Kubernetes Service Not Reachable
+
+Commands:
+
+    kubectl get svc -n NAMESPACE
+    kubectl describe svc SERVICE -n NAMESPACE
+    kubectl get pods -n NAMESPACE -o wide
+    kubectl get pods -n NAMESPACE --show-labels
+    kubectl get endpointslices -n NAMESPACE \
+      -l kubernetes.io/service-name=SERVICE
+    kubectl get networkpolicy -n NAMESPACE
+
+Investigate:
+
+- Service selector.
+- Pod labels.
+- Service port and targetPort.
+- Pod readiness.
+- EndpointSlice availability.
+- Application listening address.
+- NetworkPolicy.
+- CNI and Service datapath.
+
+---
+
+### Scenario 13 - Kubernetes DNS Failure
+
+Commands:
+
+    kubectl get pods -n kube-system
+    kubectl get svc kube-dns -n kube-system
+    kubectl logs -n kube-system -l k8s-app=kube-dns
+    kubectl exec POD -n NAMESPACE -- cat /etc/resolv.conf
+    kubectl exec POD -n NAMESPACE -- nslookup kubernetes.default
+
+Investigate:
+
+- CoreDNS health.
+- DNS Service endpoints.
+- Pod DNS configuration.
+- NetworkPolicy restrictions.
+- Upstream DNS servers.
+- DNS resource saturation.
+
+---
+
+### Scenario 14 - Pod Communication Fails Across Nodes
+
+Investigate:
+
+- CNI health.
+- Pod CIDR configuration.
+- Node routing.
+- Overlay tunnel connectivity.
+- BGP peering if applicable.
+- Node firewall rules.
+- NetworkPolicy.
+- MTU mismatch.
+
+Commands:
+
+    kubectl get nodes -o wide
+    kubectl get pods -A -o wide
+    kubectl get pods -n kube-system
+    ip route
+    ip link show
+    tcpdump -ni any host POD_IP
+
+---
+
+### Scenario 15 - Kubernetes Ingress Returns 503
+
+Investigate:
+
+- Service endpoints.
+- Pod readiness.
+- Incorrect backend port.
+- Incorrect Ingress configuration.
+- NetworkPolicy.
+- Ingress controller health.
+
+Commands:
+
+    kubectl describe ingress INGRESS -n NAMESPACE
+    kubectl describe svc SERVICE -n NAMESPACE
+    kubectl get endpointslices -n NAMESPACE
+    kubectl get pods -n NAMESPACE -o wide
+
+---
+
+### Scenario 16 - Connection Tracking Exhaustion
+
+Symptoms:
+
+- Intermittent connection failures.
+- New connections fail.
+- Existing connections may continue working.
+- Kernel reports connection tracking table exhaustion.
+
+Commands:
+
+    sysctl net.netfilter.nf_conntrack_count
+    sysctl net.netfilter.nf_conntrack_max
+    conntrack -S
+    dmesg | grep -i conntrack
+
+Investigate connection churn, traffic spikes, NAT usage, and connection tracking capacity.
+
+---
+
+### Scenario 17 - Ephemeral Port Exhaustion
+
+Symptoms:
+
+- New outbound connections fail.
+- High connection churn.
+- Large numbers of TIME_WAIT sockets.
+- Cannot assign requested address errors.
+
+Commands:
+
+    ss -s
+    ss -ant state time-wait
+    sysctl net.ipv4.ip_local_port_range
+
+Investigate connection pooling, destination concentration, NAT limits, and socket lifecycle.
+
+---
+
+### Scenario 18 - File Descriptor Exhaustion
+
+Symptoms:
+
+- Too many open files.
+- New sockets cannot be created.
+- Application fails to accept connections.
+
+Commands:
+
+    ulimit -n
+    cat /proc/PID/limits
+    ls /proc/PID/fd | wc -l
+    cat /proc/sys/fs/file-nr
+
+Investigate process limits, socket leaks, and application connection management.
+
+---
+
+### Scenario 19 - Load Balancer Health Check Failure
+
+Investigate:
+
+- Incorrect health check path.
+- Incorrect health check port.
+- HTTP versus HTTPS mismatch.
+- Unexpected response status.
+- Firewall blocking health check sources.
+- Application readiness.
+- Health check timeout.
+
+Test the exact health check endpoint from an equivalent network location.
+
+---
+
+### Scenario 20 - Intermittent Network Failures
+
+Investigate:
+
+- Unhealthy backend instances.
+- DNS returning multiple addresses.
+- Packet loss.
+- Connection tracking exhaustion.
+- NAT port exhaustion.
+- Connection pool issues.
+- Load balancer idle timeouts.
+- Routing changes.
+- Resource saturation.
+
+Compare successful and failed requests by destination IP, backend, node, zone, and timestamp.
+
+---
+
+## 48. Senior SRE Networking Interview Questions
+
+### Networking Fundamentals
+
+**What is a network protocol?**
+
+A set of rules that defines how systems communicate.
+
+**What is the OSI model?**
+
+A conceptual model that divides network communication into seven layers.
+
+**What is the difference between Layer 2 and Layer 3?**
+
+Layer 2 uses MAC addresses for local communication, while Layer 3 uses IP addresses to route traffic between networks.
+
+**What is the difference between Layer 4 and Layer 7?**
+
+Layer 4 handles transport connections, while Layer 7 understands application protocols.
+
+**What is the difference between a switch and a router?**
+
+A switch forwards frames within a network, while a router forwards packets between networks.
+
+**What is a subnet?**
+
+A logical division of an IP network.
+
+**What is CIDR?**
+
+A notation that defines an IP network and its prefix length.
+
+**What is a default gateway?**
+
+The router used to reach destinations outside the local network.
+
+**What is ARP?**
+
+A protocol that resolves local IPv4 addresses to MAC addresses.
+
+**What is a VLAN?**
+
+A logical separation of devices into different Layer 2 networks.
+
+**What is the difference between overlay and underlay networking?**
+
+The underlay provides network connectivity, while the overlay builds virtual networks on top of it.
+
+### TCP and UDP
+
+**What is the difference between TCP and UDP?**
+
+TCP provides reliable ordered communication, while UDP provides connectionless communication without built-in delivery guarantees.
+
+**How does the TCP handshake work?**
+
+The client sends SYN, the server responds with SYN-ACK, and the client completes the handshake with ACK.
+
+**What is the difference between flow control and congestion control?**
+
+Flow control protects the receiver, while congestion control protects the network.
+
+**What is TCP retransmission?**
+
+Resending data that has not been acknowledged.
+
+**What is TCP keepalive?**
+
+A mechanism that uses probes to detect inactive or unreachable TCP peers.
+
+**What is TIME_WAIT?**
+
+A TCP state that prevents delayed packets from interfering with future connections.
+
+**What does CLOSE_WAIT mean?**
+
+The remote peer closed its connection, but the local application has not closed its socket.
+
+**What is an ephemeral port?**
+
+A temporary source port assigned to a network connection.
+
+**What is the difference between MTU and MSS?**
+
+MTU limits the IP packet size, while MSS limits the TCP payload size.
+
+### DNS
+
+**How does DNS work?**
+
+A resolver obtains DNS records from caches or DNS servers and returns the result to the client.
+
+**Why does DNS use both TCP and UDP?**
+
+UDP handles many normal queries, while TCP supports larger responses, fallback, and zone transfers.
+
+**What is the difference between recursive and authoritative DNS?**
+
+Recursive servers obtain answers for clients, while authoritative servers provide official zone records.
+
+**What is DNS TTL?**
+
+The amount of time a DNS record may remain cached.
+
+**What is the difference between NXDOMAIN and SERVFAIL?**
+
+NXDOMAIN means the name does not exist, while SERVFAIL means the query could not be completed.
+
+**What is the difference between an A record and a CNAME?**
+
+An A record maps a name to an IPv4 address, while a CNAME maps a name to another name.
+
+### Routing and Security
+
+**What is NAT?**
+
+A mechanism that translates IP addresses between networks.
+
+**What is the difference between SNAT and DNAT?**
+
+SNAT changes the source address, while DNAT changes the destination address.
+
+**What is BGP?**
+
+A routing protocol that exchanges network reachability and applies routing policies.
+
+**What is the difference between OSPF and BGP?**
+
+OSPF calculates internal routes using topology, while BGP exchanges routes using path information and policies.
+
+**What is longest prefix match?**
+
+Selecting the most specific matching network route.
+
+**What is asymmetric routing?**
+
+Forward and return traffic use different network paths.
+
+**What is the difference between stateful and stateless firewalls?**
+
+Stateful firewalls track connections, while stateless firewalls evaluate packets independently.
+
+**What is a VPN?**
+
+A mechanism that provides private connectivity, commonly through encrypted tunnels.
+
+### HTTP and TLS
+
+**What is the difference between HTTP and HTTPS?**
+
+HTTPS protects HTTP communication using TLS.
+
+**How does TLS work?**
+
+TLS negotiates security parameters, authenticates peers, and establishes encryption keys.
+
+**What is mTLS?**
+
+TLS communication where both client and server authenticate using certificates.
+
+**What is SNI?**
+
+A TLS extension that indicates the hostname requested by the client.
+
+**What is the difference between HTTP/1.1, HTTP/2, and HTTP/3?**
+
+HTTP/1.1 uses persistent connections, HTTP/2 multiplexes streams over TCP, and HTTP/3 uses QUIC over UDP.
+
+**What is the difference between HTTP 502, 503, and 504?**
+
+502 indicates an invalid upstream response, 503 indicates temporary unavailability, and 504 indicates an upstream timeout.
+
+**What is a WebSocket?**
+
+A protocol providing persistent, bidirectional communication between client and server.
+
+**What is gRPC?**
+
+An RPC framework commonly using HTTP/2 and Protocol Buffers.
+
+### Load Balancing and Proxies
+
+**What is a proxy?**
+
+An intermediary that forwards communication between systems.
+
+**What is the difference between a forward and reverse proxy?**
+
+A forward proxy represents clients, while a reverse proxy represents backend servers.
+
+**What is a load balancer?**
+
+A component that distributes traffic across multiple backend systems.
+
+**What is the difference between L4 and L7 load balancing?**
+
+L4 uses transport information, while L7 uses application information such as HTTP paths and headers.
+
+**What is the difference between Round Robin and Least Connections?**
+
+Round Robin distributes traffic sequentially, while Least Connections selects the least-connected backend.
+
+**What is consistent hashing?**
+
+A distribution technique that minimizes reassignment when backends change.
+
+**What is session affinity?**
+
+A mechanism that routes related client requests to the same backend.
+
+**What is connection draining?**
+
+Allowing existing connections to finish before removing a backend.
+
+**What is TLS termination?**
+
+Decrypting TLS traffic at an intermediary.
+
+**What is the difference between an API Gateway and a load balancer?**
+
+A load balancer distributes traffic, while an API Gateway additionally manages API routing, policies, and access.
+
+### Linux Networking
+
+**What is a network namespace?**
+
+An isolated Linux networking environment.
+
+**What is a veth pair?**
+
+Two connected virtual interfaces used to transfer traffic between networking environments.
+
+**What is conntrack?**
+
+A Linux mechanism that tracks network connection state.
+
+**What is iptables?**
+
+A tool used to configure Linux packet filtering and NAT.
+
+**What is eBPF?**
+
+A technology that executes verified kernel programs for networking, security, and observability.
+
+**How do you check listening ports?**
+
+Use ss -lntp for TCP and ss -lunp for UDP.
+
+**How do you identify which process is using a port?**
+
+Use ss -lntp or lsof -i :PORT.
+
+**How do you inspect network packets?**
+
+Use tcpdump, Wireshark, or tshark.
+
+### Cloud Networking
+
+**What is a VPC?**
+
+A logically isolated network within a cloud environment.
+
+**What is the difference between a public and private subnet?**
+
+A public subnet has routing that permits direct internet access, while a private subnet does not.
+
+**What is the difference between an Internet Gateway and a NAT Gateway?**
+
+An Internet Gateway connects a cloud network to the internet, while a NAT Gateway provides translated outbound connectivity for private resources.
+
+**What is VPC peering?**
+
+Private connectivity between separate virtual networks.
+
+**What is a private endpoint?**
+
+An endpoint that provides private network access to a cloud service.
+
+**What are VPC Flow Logs?**
+
+Records containing metadata about network traffic flows.
+
+### Kubernetes Networking
+
+**How do Pods communicate across nodes?**
+
+The CNI implements connectivity using routing, tunneling, or another supported networking mechanism.
+
+**What is CNI?**
+
+A standard interface used to configure container networking.
+
+**What is the difference between Calico and Flannel?**
+
+Calico provides networking and policy enforcement, while basic Flannel provides networking without native NetworkPolicy enforcement.
+
+**What is kube-proxy?**
+
+A component that implements Kubernetes Service traffic forwarding in conventional clusters.
+
+**What is the difference between ClusterIP, NodePort, and LoadBalancer?**
+
+ClusterIP provides internal access, NodePort exposes a node port, and LoadBalancer requests a load balancer.
+
+**What is an EndpointSlice?**
+
+A resource containing backend endpoint information for a Service.
+
+**What is a headless Service?**
+
+A Service that exposes endpoint addresses through DNS without a virtual ClusterIP.
+
+**What is a NetworkPolicy?**
+
+A Kubernetes resource that controls permitted Pod ingress and egress traffic.
+
+**What is the difference between Ingress and Gateway API?**
+
+Ingress provides basic HTTP routing, while Gateway API provides more extensible and role-oriented traffic management.
+
+**What is a service mesh?**
+
+An infrastructure layer that manages communication, security, and observability between services.
+
+**How would you troubleshoot a Kubernetes Service?**
+
+Verify selectors, Pod labels, readiness, EndpointSlices, ports, policies, and direct backend connectivity.
+
+### Performance and Troubleshooting
+
+**What is the difference between bandwidth and throughput?**
+
+Bandwidth is the maximum transfer capacity, while throughput is the actual transfer rate.
+
+**What is the difference between latency and jitter?**
+
+Latency is communication delay, while jitter is variation in that delay.
+
+**What is packet loss?**
+
+Network packets failing to reach their destination.
+
+**What is the difference between connection refused and connection timeout?**
+
+Connection refused indicates active rejection, while timeout indicates no successful connection before the deadline.
+
+**What is the difference between ping and curl?**
+
+Ping tests ICMP reachability, while curl tests application-level communication.
+
+**Can ping succeed while an application is unavailable?**
+
+Yes, because ICMP reachability does not verify application health or port availability.
+
+**How would you troubleshoot high latency?**
+
+Measure DNS, TCP, TLS, application response time, packet loss, and resource utilization.
+
+**How would you troubleshoot intermittent connection failures?**
+
+Compare successful and failed connections across backends, routes, DNS responses, and resource limits.
+
+**How would you troubleshoot a website that is not responding?**
+
+Validate DNS, routing, TCP connectivity, TLS, HTTP responses, load balancer health, and backend dependencies.
+
+**What happens when you enter a URL in a browser?**
+
+The browser resolves DNS, establishes a connection, negotiates security, sends an HTTP request, and processes the response.
+
+**What is the difference between retries and circuit breakers?**
+
+Retries repeat failed operations, while circuit breakers temporarily stop requests to unhealthy dependencies.
+
+**What is exponential backoff?**
+
+A retry strategy that progressively increases the delay between attempts.
+
+**What is connection pooling?**
+
+Reusing existing connections to reduce connection establishment overhead.
+
+**What is network saturation?**
+
+A condition where network resources approach or exceed their processing or transmission capacity.
+
+---
+
+## 49. Essential Senior SRE Networking Skills Checklist
+
+### Fundamentals
+
+- [ ] OSI and TCP/IP models.
+- [ ] IPv4 and IPv6.
+- [ ] CIDR and subnetting.
+- [ ] MAC addressing and ARP.
+- [ ] Switching and VLANs.
+- [ ] Routing and longest prefix match.
+- [ ] BGP and OSPF fundamentals.
+- [ ] NAT, SNAT, DNAT, and PAT.
+
+### Transport Layer
+
+- [ ] TCP and UDP.
+- [ ] TCP handshake and termination.
+- [ ] TCP connection states.
+- [ ] TCP flow and congestion control.
+- [ ] Retransmissions.
+- [ ] MTU and MSS.
+- [ ] Socket and port exhaustion.
+
+### Application Networking
+
+- [ ] DNS resolution and caching.
+- [ ] HTTP methods and status codes.
+- [ ] HTTP/1.1, HTTP/2, and HTTP/3.
+- [ ] TLS certificates and handshakes.
+- [ ] mTLS and SNI.
+- [ ] REST, gRPC, and WebSockets.
+
+### Traffic Management
+
+- [ ] Forward and reverse proxies.
+- [ ] Layer 4 and Layer 7 load balancing.
+- [ ] Load balancing algorithms.
+- [ ] Health checks.
+- [ ] Connection draining.
+- [ ] API Gateways.
+- [ ] CDNs and WAFs.
+
+### Linux Networking
+
+- [ ] Network interfaces.
+- [ ] Routing tables.
+- [ ] Network namespaces.
+- [ ] veth pairs and bridges.
+- [ ] iptables and nftables.
+- [ ] Connection tracking.
+- [ ] eBPF fundamentals.
+- [ ] Packet capture and analysis.
+
+### Cloud Networking
+
+- [ ] VPCs and subnets.
+- [ ] Internet and NAT gateways.
+- [ ] Security groups and ACLs.
+- [ ] VPC peering.
+- [ ] Private endpoints.
+- [ ] Cloud load balancers.
+- [ ] Flow logs.
+- [ ] Hybrid networking.
+
+### Kubernetes Networking
+
+- [ ] Pod and Service networking.
+- [ ] CNI plugins.
+- [ ] kube-proxy and alternative datapaths.
+- [ ] CoreDNS.
+- [ ] Services and EndpointSlices.
+- [ ] NetworkPolicies.
+- [ ] Ingress.
+- [ ] Gateway API.
+- [ ] Service Mesh.
+
+### Production Troubleshooting
+
+- [ ] DNS failures.
+- [ ] Connection refused.
+- [ ] Connection timeout.
+- [ ] Connection reset.
+- [ ] Packet loss.
+- [ ] High latency.
+- [ ] MTU mismatch.
+- [ ] TLS failures.
+- [ ] HTTP 502, 503, and 504.
+- [ ] Load balancer failures.
+- [ ] Kubernetes networking failures.
+- [ ] Connection tracking exhaustion.
+- [ ] Ephemeral port exhaustion.
+- [ ] File descriptor exhaustion.
+- [ ] Network observability.
+
+---
+
+## 50. Recommended Hands-On Labs
+
+- [ ] Capture and analyze a TCP three-way handshake.
+- [ ] Capture and analyze a TCP connection reset.
+- [ ] Troubleshoot a service listening only on localhost.
+- [ ] Compare DNS resolution using different resolvers.
+- [ ] Simulate a DNS resolution failure.
+- [ ] Configure and troubleshoot a reverse proxy.
+- [ ] Configure different load balancing algorithms.
+- [ ] Generate and validate a self-signed TLS certificate.
+- [ ] Configure HTTPS and inspect the TLS handshake.
+- [ ] Troubleshoot a certificate hostname mismatch.
+- [ ] Create Linux network namespaces and veth pairs.
+- [ ] Inspect Linux routing and NAT rules.
+- [ ] Simulate latency and packet loss in an isolated lab.
+- [ ] Troubleshoot a Kubernetes Service with incorrect selectors.
+- [ ] Troubleshoot a Kubernetes Service with incorrect targetPort.
+- [ ] Configure default-deny Kubernetes NetworkPolicies.
+- [ ] Allow specific Pod-to-Pod communication.
+- [ ] Troubleshoot Kubernetes DNS resolution.
+- [ ] Configure Kubernetes Ingress with TLS.
+- [ ] Configure Gateway API with HTTPRoute.
+- [ ] Monitor network metrics using Prometheus and Grafana.
+- [ ] Configure HTTP, TCP, and DNS probes using Blackbox Exporter.
+
+---
+
+## 51. Recommended Documentation
+
+- Cloudflare Learning Center: https://www.cloudflare.com/learning/
+- Kubernetes Networking: https://kubernetes.io/docs/concepts/cluster-administration/networking/
+- Kubernetes Services: https://kubernetes.io/docs/concepts/services-networking/service/
+- Kubernetes Network Policies: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+- Gateway API: https://gateway-api.sigs.k8s.io/
+- Cilium Documentation: https://docs.cilium.io/
+- Calico Documentation: https://docs.tigera.io/
+- AWS VPC Documentation: https://docs.aws.amazon.com/vpc/
+- Linux Manual Pages: https://man7.org/linux/man-pages/
+- Wireshark Documentation: https://www.wireshark.org/docs/
+- Prometheus Documentation: https://prometheus.io/docs/
+- Google SRE Books: https://sre.google/books/
+
+---
+
+## 52. Final Principles
+
+A Senior SRE must understand how network traffic flows from the client to the application and its dependencies.
+
+The objective is not to memorize every protocol, port, or command.
+
+The objective is to understand:
+
+- How systems communicate.
+- How traffic is routed.
+- How connections are established.
+- How communication is secured.
+- How traffic is distributed.
+- How network failures affect applications.
+- How to isolate and resolve production incidents.
+
+Always follow the request path:
+
+    DNS -> Routing -> TCP/QUIC -> TLS -> HTTP
+        -> Load Balancer -> Application -> Dependencies
+
+Understand the system, collect evidence, isolate the failure, mitigate the impact, and validate recovery.
